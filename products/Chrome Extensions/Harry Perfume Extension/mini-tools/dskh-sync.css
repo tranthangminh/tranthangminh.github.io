@@ -1,5 +1,5 @@
 /* ==========================================================================
-   (M) ĐỒNG BỘ DSKH - STYLE RIÊNG
+   .ĐỒNG BỘ DSKH - STYLE RIÊNG
    Khung cửa sổ, toolbar, bảng Excel, toast dùng chung: common/tool-base.css
    ========================================================================== */
 
@@ -391,8 +391,33 @@
   color: var(--text-primary);
 }
 
-.dskh-filter-count {
+/* Chữ bộ lọc giống ô trên bảng: ⁉️ vàng, 💎 xanh dương, ➕ xanh lá, ⚠️ cam, ☎ viền đỏ như ô Điện thoại trùng */
+.dskh-filter-text.is-changed {
   color: var(--gold-primary);
+}
+
+.dskh-filter-text.is-new {
+  color: var(--c-blue);
+}
+
+.dskh-filter-text.is-plus {
+  color: var(--c-green);
+}
+
+.dskh-filter-text.is-raised {
+  color: var(--c-orange);
+}
+
+.dskh-filter-text.is-dup {
+  padding: 1px 5px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px var(--c-red);
+}
+
+/* Số dòng: chữ thường màu phụ, không lẫn với màu nhãn */
+.dskh-filter-count {
+  color: var(--text-secondary);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 

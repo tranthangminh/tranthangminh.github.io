@@ -17,11 +17,11 @@ const detailView = document.getElementById("detailView");
 
 // (Các hàm cleanString, removeAccents, escHtml, formatters, toast được nạp từ common/ - Single Source of Truth)
 
-// Hàm tính tổng số lượng tồn kho (Fullbox 1->5 & Gốc 1->5)
+// Hàm tính tổng số lượng tồn kho (Fullbox 1->10 & Gốc 1->5)
 function getProductTotalStock(prod) {
   let totalStock = 0;
   let hasValidStock = false;
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 10; i++) {
     const rawVal = cleanString(prod['tonkhofull' + i]);
     if (rawVal && rawVal !== "-") {
       const num = parseInt(rawVal, 10);
@@ -30,7 +30,7 @@ function getProductTotalStock(prod) {
         hasValidStock = true;
       }
     }
-    const rawGoc = cleanString(prod['tonkhogoc' + i]);
+    const rawGoc = i <= 5 ? cleanString(prod['tonkhogoc' + i]) : "";
     if (rawGoc && rawGoc !== "-") {
       const num = parseInt(rawGoc, 10);
       if (!isNaN(num)) {
@@ -259,8 +259,9 @@ async function fetchSheetData() {
     }
 
     // Tải thành công 100% & Dữ liệu hợp lệ -> Tiến hành ghi đè dữ liệu
-    allProducts = data;
-    await StorageHelper.set("cachedProducts", data);
+    // Sản phẩm luôn theo bảng chữ cái tên (Văn mẫu giữ thứ tự sheet), lưu cache đã sắp cho mọi tab / Mini Tools
+    allProducts = sortProductsByName(data);
+    await StorageHelper.set("cachedProducts", allProducts);
     syncPromotionsFromProducts(allProducts);
 
     resetRefreshButtonUI(false);
@@ -632,7 +633,7 @@ async function loadCachedProducts() {
   try {
     const cached = await StorageHelper.get("cachedProducts");
     if (cached && Array.isArray(cached)) {
-      allProducts = cached;
+      allProducts = sortProductsByName(cached);
       syncPromotionsFromProducts(allProducts);
       return true;
     }

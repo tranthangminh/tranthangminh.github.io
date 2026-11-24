@@ -109,7 +109,49 @@ function debounce(fn, delay = 200) {
   };
 }
 
+// Dữ liệu tab Nước Hoa (Apps Script trả theo thứ tự dòng sheet): sắp sản phẩm theo tên (brand_n_name -> trường name)
+// A -> Z tiếng Việt, không phân biệt hoa thường, số so theo giá trị (Set 2 trước Set 10); dòng không có tên để cuối.
+// Văn mẫu (nhom, tieu_de, anh, noi_dung) + text tư vấn nằm chung dòng với sản phẩm nhưng là danh sách riêng:
+// GIỮ NGUYÊN thứ tự dòng sheet (tách ra, sắp phần sản phẩm, ghép lại theo vị trí). Sắp lại nhiều lần vẫn ra như nhau
+const SHEET_ORDER_FIELDS = ["nhom", "tieu_de", "anh", "noi_dung", "text_mau_tu_van", "text_freeship", "text_tang5ml"];
+const PRODUCT_NAME_COLLATOR = new Intl.Collator("vi", { sensitivity: "base", numeric: true });
+
+function sortProductsByName(list) {
+  if (!Array.isArray(list) || list.length < 2) return list;
+  const sheetParts = list.map(item => {
+    const part = {};
+    SHEET_ORDER_FIELDS.forEach(k => { if (item && k in item) part[k] = item[k]; });
+    return part;
+  });
+  const productParts = list.map((item, i) => {
+    const part = { ...(item || {}) };
+    SHEET_ORDER_FIELDS.forEach(k => { delete part[k]; });
+    return { part, name: cleanString(part.name), i };
+  });
+  productParts.sort((a, b) => {
+    if (!a.name || !b.name) return (a.name ? 0 : 1) - (b.name ? 0 : 1) || a.i - b.i;
+    return PRODUCT_NAME_COLLATOR.compare(a.name, b.name) || a.i - b.i;
+  });
+  return productParts.map((p, i) => ({ ...p.part, ...sheetParts[i] }));
+}
+
+// Link trang nước hoa trên Fragrantica từ fragrantica_id (cột Frangratica_ID). Chỉ cần đúng ID, phần chữ trong link tùy ý.
+// Không có ID / ID không phải số -> ""
+function getFragranticaUrl(prod) {
+  const id = cleanString(prod && prod.fragrantica_id);
+  return /^\d+$/.test(id) ? `https://www.fragrantica.com/perfume/x/x-${id}.html` : "";
+}
+
+// Ảnh thẻ nước hoa của Fragrantica (ảnh social card) từ fragrantica_id. Không có ID / ID không phải số -> ""
+function getFragranticaImgUrl(prod) {
+  const id = cleanString(prod && prod.fragrantica_id);
+  return /^\d+$/.test(id) ? `https://fimgs.net/mdimg/perfume-social-cards/en-p_c_${id}.jpeg` : "";
+}
+
 if (typeof window !== "undefined") {
+  window.sortProductsByName = sortProductsByName;
+  window.getFragranticaUrl = getFragranticaUrl;
+  window.getFragranticaImgUrl = getFragranticaImgUrl;
   window.cleanString = cleanString;
   window.removeAccents = removeAccents;
   window.escHtml = escHtml;

@@ -1,5 +1,5 @@
 /**
- * COST-CHECKER.JS - Bộ điều phối cửa sổ Kiểm Tra Giá Vốn (Giao diện Bảng tính Excel)
+ * COST-CHECKER.JS - Bộ điều phối cửa sổ Nhập Chi phí Vốn (Giao diện Bảng tính Excel)
  * - Giao diện bảng tính Excel thống nhất, thanh cuộn chung duy nhất
  * - Hỗ trợ Word Wrap và text luôn căn giữa dọc (middle) hoàn hảo
  * - Cột Hình thumbnail chai nước hoa nằm giữa cột 1 (Output) và cột 2 (Input)
@@ -62,7 +62,18 @@
   // Khởi tạo
   document.addEventListener("DOMContentLoaded", initCostChecker);
 
+  // Cột của bảng (đúng thứ tự thead) cho nút "Cột"; mặc định hiện tất cả
+  const COLUMN_DEFS = [
+    { key: "num", label: "#", locked: true },
+    { key: "thumb", label: "Hình" },
+    { key: "name", label: "Input / Output Name", locked: true },
+    { key: "cost", label: "Input / Output Vốn" },
+    { key: "merge", label: "Merge Vốn" }
+  ];
+
   async function initCostChecker() {
+    ToolShell.initColumnPicker(document.getElementById("btnColumns"), { storageKey: "costCheckerColumns", columns: COLUMN_DEFS, defaults: null },
+      picker => ToolShell.applyHiddenColumns(document.getElementById("excelTable"), COLUMN_DEFS, picker.isVisible));
     ToolShell.initThemeToggle(btnToggleTheme, themeIcon);
     ToolShell.initImagePreview(spreadsheetContainer, btnTogglePreview, STORAGE_KEY_LARGE_IMG_PREVIEW);
     bindEvents();
@@ -274,9 +285,9 @@
     // Full Nobox / Tester Nobox (không hộp): không có cột giá vốn trên Sheet -> để trống
     if (t === "full nobox" || t === "tester nobox") return "";
 
-    // Nhóm Tester (có hộp): cột giavontest1..5 (quét slot 1..5)
+    // Nhóm Tester (có hộp): cột giavontest1..10 (quét slot 1..10)
     if (t === "tester") {
-      for (let i = 1; i <= 5; i++) {
+      for (let i = 1; i <= 10; i++) {
         const slotVol = parseInt(String(product["dungtich" + i] || "").replace(/\D/g, ""), 10);
         if (slotVol && slotVol === volNum) {
           return formatOutputCost(product["giavontest" + i]);
@@ -288,8 +299,8 @@
       return "";
     }
 
-    // Nhóm Full (có hộp), Refill, Mini hoặc mặc định: cột giavonfull1..5 (quét slot 1..5)
-    for (let i = 1; i <= 5; i++) {
+    // Nhóm Full (có hộp), Refill, Mini hoặc mặc định: cột giavonfull1..10 (quét slot 1..10)
+    for (let i = 1; i <= 10; i++) {
       const slotVol = parseInt(String(product["dungtich" + i] || "").replace(/\D/g, ""), 10);
       if (slotVol && slotVol === volNum) {
         return formatOutputCost(product["giavonfull" + i]);
@@ -609,8 +620,9 @@
       return;
     }
     const lines = rowOutputs.slice(0, lastIdx + 1);
-    await ToolShell.copyText(lines.join("\n"));
-    showToast(`📋 Đã copy cột Output Name (${lines.length} dòng)! Dán trực tiếp vào Google Sheet.`);
+    const copied = await ToolShell.copyLines(lines, "cột Output Name");
+    if (!copied) return;
+    showToast(`📋 Đã copy cột Output Name ${ToolShell.copiedRangeText(copied, lines.length)}! Dán trực tiếp vào Google Sheet.`);
   }
 
   async function pasteCol2() {
@@ -664,8 +676,9 @@
       return;
     }
     const lines = rowSysCosts.slice(0, lastIdx + 1);
-    await ToolShell.copyText(lines.join("\n"));
-    showToast(`📋 Đã copy cột Output Vốn (${lines.length} dòng)! Dán trực tiếp vào Google Sheet.`);
+    const copied = await ToolShell.copyLines(lines, "cột Output Vốn");
+    if (!copied) return;
+    showToast(`📋 Đã copy cột Output Vốn ${ToolShell.copiedRangeText(copied, lines.length)}! Dán trực tiếp vào Google Sheet.`);
   }
 
   async function copyColMerge() {
@@ -678,8 +691,9 @@
     for (let i = 0; i <= lastIdx; i++) {
       lines.push(computeMergedCost(rowSysCosts[i], rowCosts[i]));
     }
-    await ToolShell.copyText(lines.join("\n"));
-    showToast(`📋 Đã copy cột Merge Vốn (${lines.length} dòng)! Dán trực tiếp vào Google Sheet.`);
+    const copied = await ToolShell.copyLines(lines, "cột Merge Vốn");
+    if (!copied) return;
+    showToast(`📋 Đã copy cột Merge Vốn ${ToolShell.copiedRangeText(copied, lines.length)}! Dán trực tiếp vào Google Sheet.`);
   }
 
   // 12. Xóa trắng toàn bộ

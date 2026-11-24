@@ -715,6 +715,142 @@ html, body {
   filter: brightness(1.1);
 }
 
+/* Nút đồng ý thường (Copy...): vàng */
+.btn-action.tool-modal-primary {
+  background-color: var(--gold-primary);
+  border-color: var(--gold-primary);
+  color: var(--text-dark);
+}
+
+.btn-action.tool-modal-primary:hover {
+  background-color: var(--gold-light);
+  border-color: var(--gold-light);
+  color: var(--text-dark);
+}
+
+/* Nút "Cột" + menu chọn cột hiển thị (ToolShell.initColumnPicker) */
+.tool-colpicker {
+  position: relative;
+  display: inline-flex;
+}
+
+.tool-colpicker-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 260px; /* đủ chỗ cho "Cột hiển thị" + Hiện hết + Mặc định khi có thanh cuộn dọc */
+  max-height: 420px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.tool-colpicker-menu[hidden] {
+  display: none;
+}
+
+.tool-colpicker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 6px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid var(--border-color);
+  color: var(--gold-primary);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+/* Nút "Hiện hết" + "Mặc định" cạnh nhau bên phải tiêu đề menu */
+.tool-colpicker-actions {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tool-colpicker-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 4px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tool-colpicker-item:hover {
+  background-color: var(--bg-hover);
+}
+
+.tool-colpicker-item input {
+  accent-color: var(--gold-primary);
+  cursor: pointer;
+}
+
+.tool-colpicker-item.is-locked {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* Popup chọn dòng để Copy (ToolShell.pickCopyRange): "Copy tất cả" / "Copy từ dòng … đến dòng …" */
+.copy-range-overlay[hidden] {
+  display: none;
+}
+
+.copy-range-option {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.copy-range-option input[type="radio"] {
+  accent-color: var(--gold-primary);
+  cursor: pointer;
+}
+
+.copy-range-total {
+  color: var(--text-secondary);
+}
+
+.copy-range-input {
+  width: 72px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.copy-range-input:focus {
+  border-color: var(--gold-primary);
+}
+
+.copy-range-error {
+  min-height: 16px;
+  margin-bottom: 8px;
+  color: var(--c-red);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
 /* 7. Thanh cuộn */
 .spreadsheet-container::-webkit-scrollbar,
 .tool-scroll::-webkit-scrollbar {

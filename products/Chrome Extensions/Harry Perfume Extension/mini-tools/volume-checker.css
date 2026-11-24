@@ -1,12 +1,82 @@
 /* ==========================================================================
-   (M) KIỂM TRA DUNG TÍCH - STYLE RIÊNG
+   .KIỂM TRA TÊN & DUNG TÍCH - STYLE RIÊNG
    Khung cửa sổ, toolbar, bảng Excel, ô 2 hàng (.cell-result), tiêu đề 2 dòng, toast dùng chung: common/tool-base.css
    ========================================================================== */
 
-/* Cột Tên không đặt width để nhận phần còn lại; 5 cột dung tích cố định */
-.th-vol {
-  width: 64px;
+/* Thanh tab dưới header (cùng kiểu tab của .Đồng bộ DSKH): Data Sets & Nhập | Data Sets & Sapo Web */
+.vc-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 16px 0;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  flex-shrink: 0;
+}
+
+.vc-tab {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 14px;
+  margin-bottom: -1px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px 6px 0 0;
+  background-color: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.vc-tab:hover {
+  color: var(--text-primary);
+  border-color: var(--gold-primary);
+}
+
+.vc-tab.active {
+  background-color: var(--bg-primary);
+  border-color: var(--gold-primary);
+  border-bottom-color: var(--bg-primary);
+  color: var(--gold-primary);
+}
+
+/* Chỉ hiện bảng của tab đang mở */
+.excel-table[hidden] {
+  display: none;
+}
+
+/* Tab Sapo Web - cột SL (số lần tên lặp trong dữ liệu dán) */
+.th-count {
+  width: 56px;
   text-align: right !important;
+}
+
+.excel-table tbody td.vc-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+
+/* Cột Tên không đặt width để nhận phần còn lại; 10 cột dung tích cố định, rộng đủ cho "100 (Refill)".
+   Bảng tab Nhập rộng tối thiểu để cột Tên còn ~280px, cửa sổ hẹp hơn thì cuộn ngang */
+#tableNhap {
+  min-width: 1320px;
+}
+
+.th-vol {
+  width: 95px;
+  text-align: right !important;
+}
+
+/* Chữ "(Refill)" sau số dung tích: cùng màu ô, nhỏ hơn số một chút */
+.vc-refill {
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 /* Ghi chú số dòng Chiết / Gốc bị bỏ qua */

@@ -655,8 +655,8 @@ function extractProductVariants(prod) {
     return parsePriceToNumber(pStr);
   };
 
-  // 1. Fullbox 1..5
-  for (let i = 1; i <= 5; i++) {
+  // 1. Fullbox 1..10
+  for (let i = 1; i <= 10; i++) {
     const p = prod['giafull' + i];
     const dt = prod['dungtich' + i];
     const pNum = getPriceNum(p);
@@ -667,8 +667,8 @@ function extractProductVariants(prod) {
     }
   }
 
-  // 2. Tester 1..5
-  for (let i = 1; i <= 5; i++) {
+  // 2. Tester 1..10
+  for (let i = 1; i <= 10; i++) {
     const p = prod['giatester' + i];
     const dt = prod['dungtich' + i];
     const pNum = getPriceNum(p);

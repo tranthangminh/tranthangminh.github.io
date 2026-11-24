@@ -4,6 +4,61 @@ const prodMetaCountry = document.getElementById("prodMetaCountry");
 const prodMetaYear = document.getElementById("prodMetaYear");
 const prodImgContainer = document.getElementById("prodImgContainer");
 const prodMetaTonKho = document.getElementById("prodMetaTonKho");
+const prodFragrantica = document.getElementById("prodFragrantica");
+const prodFragImg = document.getElementById("prodFragImg");
+
+// ---------- Ảnh Fragrantica dưới ảnh chính + khung xem ảnh lớn ----------
+const imgViewer = document.getElementById("imgViewer");
+const imgViewerImg = document.getElementById("imgViewerImg");
+let imgViewerUrl = "";
+
+function openImgViewer(url) {
+  if (!imgViewer || !url) return;
+  imgViewerUrl = url;
+  imgViewerImg.src = url;
+  imgViewer.style.display = "flex";
+}
+
+function closeImgViewer() {
+  if (!imgViewer) return;
+  imgViewer.style.display = "none";
+  imgViewerImg.removeAttribute("src");
+  imgViewerUrl = "";
+}
+
+if (imgViewer) {
+  // Click ra ngoài ảnh và 2 nút (nền mờ, khoảng trống quanh ảnh) -> ẩn
+  imgViewer.addEventListener("click", (e) => {
+    if (e.target.closest(".img-viewer-img, .img-viewer-actions")) return;
+    closeImgViewer();
+  });
+  document.getElementById("btnImgViewerClose").addEventListener("click", closeImgViewer);
+  document.getElementById("btnImgViewerCopy").addEventListener("click", () => { if (imgViewerUrl) copyImage(imgViewerUrl); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && imgViewer.style.display !== "none") closeImgViewer();
+  });
+}
+
+if (prodFragImg) {
+  const fragImgEl = prodFragImg.querySelector("img");
+  // Ảnh lỗi (Fragrantica chưa có ảnh cho ID này) -> ẩn
+  fragImgEl.addEventListener("error", () => { prodFragImg.style.display = "none"; });
+  prodFragImg.addEventListener("click", () => openImgViewer(fragImgEl.getAttribute("src")));
+}
+
+// Chỉ hiện khi sản phẩm có fragrantica_id
+function showFragranticaImg(prod) {
+  if (!prodFragImg) return;
+  const url = getFragranticaImgUrl(prod);
+  const fragImgEl = prodFragImg.querySelector("img");
+  if (!url) {
+    prodFragImg.style.display = "none";
+    fragImgEl.removeAttribute("src");
+    return;
+  }
+  prodFragImg.style.display = "";
+  fragImgEl.src = url;
+}
 
 const scentMain = document.getElementById("scentMain");
 const scentTop = document.getElementById("scentTop");
@@ -14,6 +69,18 @@ const rowScentMain = document.getElementById("rowScentMain");
 const rowScentTop = document.getElementById("rowScentTop");
 const rowScentMiddle = document.getElementById("rowScentMiddle");
 const rowScentBase = document.getElementById("rowScentBase");
+
+// Click tiêu đề tên sản phẩm -> copy tên (prod.name, không kèm icon giới tính / tên rút gọn).
+// Đang bôi đen 1 đoạn trong tiêu đề thì không copy đè, để copy tay phần đã chọn.
+if (prodName) {
+  prodName.title = "Click để copy tên";
+  prodName.addEventListener("click", () => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed && prodName.contains(sel.anchorNode)) return;
+    if (!currentProduct) return;
+    copyText(cleanString(currentProduct.name), "tên sản phẩm");
+  });
+}
 
 const similarBlock = document.getElementById("similarBlock");
 const similarList = document.getElementById("similarList");
@@ -165,6 +232,12 @@ async function showDetail(prod) {
   await saveToRecent(prod);
   await renderRecentBar();
   prodName.innerHTML = getProductDisplayNameHTML(prod);
+  // Nút Fragrantica bên phải tên: chỉ hiện khi có fragrantica_id
+  if (prodFragrantica) {
+    const fragUrl = getFragranticaUrl(prod);
+    prodFragrantica.style.display = fragUrl ? "" : "none";
+    prodFragrantica.href = fragUrl || "#";
+  }
   
   const quocgia = cleanString(prod.quocgia);
   const namramat = cleanString(prod.namramat);
@@ -191,6 +264,7 @@ async function showDetail(prod) {
   } else {
     prodImgContainer.innerHTML = `<img src="svg/logo.svg" class="product-img product-img-placeholder" alt="${cleanString(prod.name)}">`;
   }
+  showFragranticaImg(prod);
   
   renderScentRow(rowScentMain, scentMain, prod.huongchinh);
   renderScentRow(rowScentTop, scentTop, prod.huongdau);
@@ -336,8 +410,8 @@ async function showDetail(prod) {
     });
   }
 
-  // 1. Fullbox 1..5
-  for (let i = 1; i <= 5; i++) {
+  // 1. Fullbox 1..10
+  for (let i = 1; i <= 10; i++) {
     const p = cleanString(prod['giafull' + i]);
     const cost = cleanString(prod['giavonfull' + i]);
     const dt = cleanString(prod['dungtich' + i]);
@@ -345,8 +419,8 @@ async function showDetail(prod) {
     addOption("Full", dt, p, `full_${i}`, st, cost);
   }
 
-  // 2. Tester 1..5
-  for (let i = 1; i <= 5; i++) {
+  // 2. Tester 1..10
+  for (let i = 1; i <= 10; i++) {
     const p = cleanString(prod['giatester' + i]);
     const cost = cleanString(prod['giavontest' + i]);
     const dt = cleanString(prod['dungtich' + i]);

@@ -1,5 +1,5 @@
 /**
- * NAME-NORMALIZER.JS - Cửa sổ "Chuẩn hóa Tên file Nhập"
+ * NAME-NORMALIZER.JS - Cửa sổ ".Chuẩn hóa Tên file Nhập Hàng"
  * - Danh mục chuẩn: tự lấy cột name + dungtich1 của tab Nước Hoa (sửa được)
  * - Dữ liệu cần chuẩn hóa: tự lấy cột Sản phẩm + Dung tích của tab Nhập, xếp đúng theo số dòng trên Sheet
  *   (dòng trống giữ nguyên) để Copy cột kết quả dán thẳng vào dòng 2 trên Sheet Nhập
@@ -45,7 +45,20 @@
 
   document.addEventListener("DOMContentLoaded", init);
 
+  // Cột của bảng chính (đúng thứ tự thead) cho nút "Cột"; mặc định hiện tất cả
+  const COLUMN_DEFS = [
+    { key: "num", label: "#", locked: true },
+    { key: "date", label: "Ngày" },
+    { key: "thumb", label: "Hình" },
+    { key: "name", label: "Input / Output Sản phẩm", locked: true },
+    { key: "capacity", label: "Input / Output Dung Tích" },
+    { key: "price", label: "Giá" },
+    { key: "match", label: "Khớp" }
+  ];
+
   async function init() {
+    ToolShell.initColumnPicker(document.getElementById("btnColumns"), { storageKey: "nameNormalizerColumns", columns: COLUMN_DEFS, defaults: null },
+      picker => ToolShell.applyHiddenColumns(spreadsheetContainer.querySelector("table"), COLUMN_DEFS, picker.isVisible));
     ToolShell.initThemeToggle(document.getElementById("btnToggleTheme"), document.getElementById("themeIcon"));
     ToolShell.initImagePreview(spreadsheetContainer, document.getElementById("btnTogglePreview"), STORAGE_KEYS.largeImage);
     bindEvents();
@@ -340,7 +353,9 @@
       return;
     }
     const lines = results.slice(0, lastIdx + 1).map(r => (r ? r[field] : ""));
-    await ToolShell.copyText(lines.join("\n"));
-    showToast(`📋 Đã copy ${lines.length.toLocaleString("vi-VN")} dòng ${label}! Dán vào dòng 2 trên Sheet Nhập.`, 3500);
+    const copied = await ToolShell.copyLines(lines, `cột ${label}`);
+    if (!copied) return;
+    // Dòng 1 của bảng = dòng 2 trên Sheet Nhập (dòng 1 là tiêu đề)
+    showToast(`📋 Đã copy ${label} ${ToolShell.copiedRangeText(copied, lines.length)}! Dán vào dòng ${(copied.from + 1).toLocaleString("vi-VN")} trên Sheet Nhập.`, 3500);
   }
 })();

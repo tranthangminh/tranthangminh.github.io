@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="utf-8">
-  <title>(M) Kiểm Tra Dung Tích - Harry Perfume</title>
+  <title>.Kiểm tra Tên &amp; Dung Tích - Harry Perfume</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="stylesheet" href="../theme.css">
   <link rel="stylesheet" href="common/tool-base.css">
@@ -15,10 +15,10 @@
     <header class="tool-header">
       <div class="tool-brand">
         <span class="tool-logo-icon">📏</span>
-        <h1 class="tool-title">(M) Kiểm Tra Dung Tích</h1>
+        <h1 class="tool-title">.Kiểm tra Tên &amp; Dung Tích</h1>
       </div>
       <div class="tool-header-actions">
-        <div class="db-status-badge" id="dbStatusBadge" title="Tên chuẩn và dungtich1..5 lấy từ tab Nước Hoa">
+        <div class="db-status-badge" id="dbStatusBadge" title="Tên chuẩn và dungtich1..10 lấy từ tab Nước Hoa">
           <span class="status-dot"></span>
           <span id="dbCountText">Đang nạp dữ liệu...</span>
         </div>
@@ -28,6 +28,12 @@
       </div>
     </header>
 
+    <!-- Tab: mỗi tab dữ liệu dán, cột hiển thị, bộ lọc lưu riêng -->
+    <nav class="vc-tabs" id="vcTabs">
+      <button type="button" class="vc-tab active" data-tab="nhap" title="So danh sách Nhập -> Bảng làm giá với tên chuẩn + dung tích tab Nước Hoa">Data Sets &amp; Nhập</button>
+      <button type="button" class="vc-tab" data-tab="sapo" title="So tên sản phẩm trên Sapo Web với tên chuẩn tab Nước Hoa">Data Sets &amp; Sapo Web</button>
+    </nav>
+
     <!-- Toolbar -->
     <section class="tool-toolbar">
       <div class="toolbar-left">
@@ -35,29 +41,31 @@
         <span class="vc-skip-note" id="skipNote"></span>
       </div>
       <div class="toolbar-right">
+        <button type="button" class="btn-action" id="btnColumns">Cột</button>
         <select id="filterSelect" class="toolbar-select" title="Lọc dòng hiển thị">
           <option value="all">Tất Cả</option>
           <option value="ok">Đã Đúng</option>
           <option value="review">Cần Xem Xét</option>
           <option value="fix">Cần Sửa</option>
         </select>
-        <button type="button" class="btn-action" id="btnPaste" title="Dán danh sách tên sản phẩm (Thương hiệu - Tên - Dung tích), thay toàn bộ dữ liệu cũ. Cũng có thể bấm Ctrl + V">Dán</button>
+        <button type="button" class="btn-action" id="btnPaste">Dán</button>
         <button type="button" class="btn-action btn-toolbar-icon" id="btnTogglePreview" title="Ảnh lớn: Bật (bấm để tắt)" aria-label="Ảnh lớn"><span class="icon-mask tool-icon" style="mask-image:url('../svg/images.svg');-webkit-mask-image:url('../svg/images.svg')"></span></button>
-        <button type="button" class="btn-action btn-clear btn-toolbar-icon" id="btnClearAll" title="Xóa trắng toàn bộ nội dung - bấm 2 lần" aria-label="Xóa trắng"><span class="icon-mask tool-icon" style="mask-image:url('../svg/delete.svg');-webkit-mask-image:url('../svg/delete.svg')"></span></button>
+        <button type="button" class="btn-action btn-clear btn-toolbar-icon" id="btnClearAll" title="Xóa trắng nội dung tab đang mở - bấm 2 lần" aria-label="Xóa trắng"><span class="icon-mask tool-icon" style="mask-image:url('../svg/delete.svg');-webkit-mask-image:url('../svg/delete.svg')"></span></button>
       </div>
     </section>
 
-    <!-- Bảng chỉ xem: mỗi ô 2 hàng - trên: tên chuẩn / dungtich1..5 tab Nước Hoa, dưới: dữ liệu dán vào -->
+    <!-- Bảng chỉ xem, mỗi tab 1 bảng (chỉ hiện bảng của tab đang mở). Ô 2 hàng - trên: tab Nước Hoa, dưới: dữ liệu dán vào -->
     <main class="spreadsheet-container" id="spreadsheetContainer">
-      <table class="excel-table">
+      <!-- Tab Data Sets & Nhập -->
+      <table class="excel-table" id="tableNhap">
         <thead>
           <tr>
             <th class="th-num">#</th>
             <th class="th-thumb">Hình</th>
             <th class="th-name">
               <div class="th-stack">
-                <div class="th-line th-line-input">Tên chuẩn</div>
-                <div class="th-line th-line-output">Tên nhập</div>
+                <div class="th-line th-line-input">Tên Chuẩn (Data Sets)</div>
+                <div class="th-line th-line-output">Tên Nhập (Nhập -&gt; Bảng làm giá)</div>
               </div>
             </th>
             <th class="th-vol">DT1</th>
@@ -65,9 +73,31 @@
             <th class="th-vol">DT3</th>
             <th class="th-vol">DT4</th>
             <th class="th-vol">DT5</th>
+            <th class="th-vol">DT6</th>
+            <th class="th-vol">DT7</th>
+            <th class="th-vol">DT8</th>
+            <th class="th-vol">DT9</th>
+            <th class="th-vol">DT10</th>
           </tr>
         </thead>
-        <tbody id="rowsTableBody"></tbody>
+        <tbody id="rowsNhap"></tbody>
+      </table>
+      <!-- Tab Data Sets & Sapo Web: mỗi tên unique 1 dòng, SL = số lần tên lặp trong dữ liệu dán -->
+      <table class="excel-table" id="tableSapo" hidden>
+        <thead>
+          <tr>
+            <th class="th-num">#</th>
+            <th class="th-thumb">Hình</th>
+            <th class="th-name">
+              <div class="th-stack">
+                <div class="th-line th-line-input">Tên Chuẩn (Data Sets)</div>
+                <div class="th-line th-line-output">Tên Sapo Web</div>
+              </div>
+            </th>
+            <th class="th-count" title="Số lần tên này lặp lại trong dữ liệu dán (Sapo Web)">SL</th>
+          </tr>
+        </thead>
+        <tbody id="rowsSapo"></tbody>
       </table>
     </main>
 

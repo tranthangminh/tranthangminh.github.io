@@ -1,0 +1,75 @@
+/* ==========================================================================
+   CẬP NHẬT THÔNG TIN SẢN PHẨM - STYLE RIÊNG
+   Khung cửa sổ, toolbar, bảng Excel, ảnh lớn, toast dùng chung: common/tool-base.css
+   ========================================================================== */
+
+/* Cột do nút "Cột" chọn, vẽ bằng JS: Tên sản phẩm và Tags không đặt width (chia đều phần còn lại), cột khác width cố định
+   (COL_WIDTHS trong product-update.js); bảng có min-width nên nhiều cột thì cuộn ngang */
+/* Tiêu đề dài (Giá trị thuộc tính 1...) xuống dòng thay vì bị cắt */
+.pu-th {
+  white-space: normal;
+  line-height: 1.25;
+  word-break: normal;
+}
+
+/* Cột thêm (Nội dung, Giá, Đường dẫn...): 1 dòng, dài thì "..." (rê chuột xem đủ) */
+.excel-table tbody td.pu-plain {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Thanh tổng: số dòng · dòng đổi (xanh) · tên không có trong Nước Hoa / thiếu cột (đỏ) */
+.pu-summary {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pu-sum-changed {
+  color: var(--c-green);
+}
+
+.pu-sum-missing {
+  color: var(--c-red);
+}
+
+/* Tên sản phẩm: không có trong Nước Hoa = đỏ; dòng không có tên (dòng phụ) để trống */
+.excel-table tbody td.pu-name.is-missing {
+  color: var(--c-red);
+}
+
+/* Ô đổi: 2 hàng - trên giá trị mới chữ xanh, dưới giá trị cũ chữ mờ (cũ trống thì hàng dưới trống) */
+.pu-new {
+  color: var(--c-green);
+  font-weight: 700;
+}
+
+.pu-old {
+  margin-top: 2px;
+  padding-top: 2px;
+  border-top: 1px dashed color-mix(in srgb, var(--border-color) 50%, transparent);
+  color: var(--text-secondary);
+  opacity: 0.75;
+}
+
+.pu-old:empty::before {
+  content: "\200b";
+}
+
+/* Không đọc được Giá trị thuộc tính 1 để thêm hậu tố SKU: giữ cũ, chữ đỏ */
+.excel-table tbody td.pu-cell.is-badoption {
+  color: var(--c-red);
+}
+
+/* Tab Nước Hoa chưa có giá trị: giữ cũ, chữ vàng */
+.excel-table tbody td.pu-cell.is-nosource {
+  color: var(--gold-primary);
+}
+
+/* Chưa có dữ liệu */
+.excel-table tbody td.pu-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  padding: 24px 10px;
+}

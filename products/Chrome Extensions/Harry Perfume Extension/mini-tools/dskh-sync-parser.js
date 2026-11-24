@@ -1,6 +1,6 @@
 /**
- * DSKH-SYNC-PARSER.JS - Chi nhánh, đọc dữ liệu dán và danh sách tab Đồng bộ cho "(M) Đồng bộ DSKH"
- * Cần nạp trước: common/formatters.js (removeAccents)
+ * DSKH-SYNC-PARSER.JS - Chi nhánh, đọc dữ liệu dán và danh sách tab Đồng bộ cho ".Đồng bộ DSKH"
+ * Cần nạp trước: common/formatters.js (removeAccents), mini-tools/common/tool-shell.js (parseHeaderTable, toTsv)
  * - MASTER: tab 🛑DSKH (danh sách tổng), luôn có
  * - Chi nhánh: tab "DSKH-<Tên>", danh sách do người dùng thêm / xóa. Mọi thông tin suy ra từ <Tên> (branchFromName):
  *     key          tên bỏ dấu, viết thường, chỉ giữ chữ + số   Quân -> quan
@@ -60,77 +60,10 @@ const DskhParser = (function () {
   }
 
   // ---------- Đọc dữ liệu dán ----------
-  // So tên cột: bỏ khoảng trắng thừa, không phân biệt hoa thường, gom 2 cách gõ dấu (dựng sẵn / tổ hợp)
-  function headerKey(text) {
-    return String(text || "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
-  }
-
-  // Tách văn bản dán thành lưới ô: Tab = sang ô, xuống dòng = sang dòng.
-  // Ô bắt đầu bằng " là ô trong ngoặc kép (có thể chứa Tab / xuống dòng, "" = 1 dấu ")
-  function parseTsv(text) {
-    const s = String(text || "").replace(/\r\n?/g, "\n");
-    const grid = [];
-    let row = [];
-    let cell = "";
-    let inQuotes = false;
-    let atCellStart = true;
-    for (let i = 0; i < s.length; i++) {
-      const ch = s[i];
-      if (inQuotes) {
-        if (ch !== '"') {
-          cell += ch;
-        } else if (s[i + 1] === '"') {
-          cell += '"';
-          i++;
-        } else {
-          inQuotes = false;
-        }
-      } else if (ch === '"' && atCellStart) {
-        inQuotes = true;
-        atCellStart = false;
-      } else if (ch === "\t") {
-        row.push(cell);
-        cell = "";
-        atCellStart = true;
-      } else if (ch === "\n") {
-        row.push(cell);
-        grid.push(row);
-        row = [];
-        cell = "";
-        atCellStart = true;
-      } else {
-        cell += ch;
-        atCellStart = false;
-      }
-    }
-    if (cell !== "" || row.length > 0) {
-      row.push(cell);
-      grid.push(row);
-    }
-    return grid;
-  }
-
-  // Trả về { error, rows, missing }:
-  //   error   "" | "empty" (không có chữ) | "no-header" (không thấy cột Mã khách hàng)
-  //   rows    mảng dòng, mỗi dòng đủ COLUMNS.length ô theo đúng thứ tự COLUMNS; bỏ dòng trống hoàn toàn
-  //   missing tên các cột trong COLUMNS không có trong dữ liệu dán
+  // Bảng có dòng tiêu đề chứa "Mã khách hàng", cột xếp lại theo COLUMNS, giá trị cắt khoảng trắng 2 đầu
+  // (ToolShell.parseHeaderTable: { error: "" | "empty" | "no-header", rows, missing })
   function parseTable(text) {
-    if (!String(text || "").trim()) return { error: "empty", rows: [], missing: [] };
-    const grid = parseTsv(text);
-    const codeKey = headerKey(COLUMNS[0]);
-    const headerIdx = grid.findIndex(r => r.some(c => headerKey(c) === codeKey));
-    if (headerIdx < 0) return { error: "no-header", rows: [], missing: [] };
-
-    const header = grid[headerIdx].map(headerKey);
-    const colIndex = COLUMNS.map(name => header.indexOf(headerKey(name)));
-    const missing = COLUMNS.filter((_, i) => colIndex[i] < 0);
-    const rows = [];
-    for (let r = headerIdx + 1; r < grid.length; r++) {
-      const src = grid[r];
-      const values = colIndex.map(ci => (ci < 0 || src[ci] === undefined ? "" : src[ci].trim()));
-      if (values.some(v => v)) rows.push(values);
-    }
-    return { error: "", rows, missing };
+    return ToolShell.parseHeaderTable(text, COLUMNS, COLUMNS[0], { trim: true });
   }
 
   // ---------- Tab Đồng bộ ----------
@@ -161,11 +94,9 @@ const DskhParser = (function () {
     return digits.length === 11 && digits.startsWith("84") ? "0" + digits.slice(2) : digits;
   }
 
-  // Ghi bảng ra dạng dán được (Tab giữa ô, ô có Tab / xuống dòng / dấu " thì bọc ngoặc kép) - đọc lại bằng parseTable.
-  // rows: mảng dòng theo đúng thứ tự COLUMNS
+  // Ghi bảng ra dạng dán được (kèm dòng tiêu đề COLUMNS) - đọc lại bằng parseTable. rows: mảng dòng theo thứ tự COLUMNS
   function toTsv(rows) {
-    const cell = v => (/[\t\n\r"]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
-    return [COLUMNS, ...rows].map(r => r.map(v => cell(String(v))).join("\t")).join("\n");
+    return ToolShell.toTsv(COLUMNS, rows);
   }
 
   // Bảng tra mã -> vị trí dòng (0 = dòng dữ liệu đầu tiên). Như MATCH(...; 0) của Sheet:
@@ -382,7 +313,7 @@ const DskhParser = (function () {
 
   return {
     COLUMNS, MASTER, BRANCH_LABEL_PREFIX, DEFAULT_BRANCH_NAMES, PHONE_COL,
-    branchFromName, validateBranchName, parseTsv, parseTable, toTsv, dateValue, dateTimeValue, normalizePhone,
+    branchFromName, validateBranchName, parseTable, toTsv, dateValue, dateTimeValue, normalizePhone,
     sameText, mergeText, rankFromPoints, parseNumber, mergeNumber, pointsFloor, buildSyncList
   };
 })();

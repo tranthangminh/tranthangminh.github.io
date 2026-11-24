@@ -350,6 +350,14 @@
   object-fit: contain;
 }
 
+/* Icon/nhãn giới tính: không bôi đen, không copy, không bấm được (click xuyên xuống phần tử cha) */
+.gender-icon,
+.gender-text {
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+}
+
 .search-item .item-text {
   font-weight: 600;
   color: var(--text-primary);
@@ -382,6 +390,93 @@
   border-radius: 8px;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+/* Bảng giá + nút Fragrantica cùng 1 hàng (icon bên phải, bảng giá co lại 240 - 250px để chừa chỗ) */
+.item-price-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* Chỉ trong hàng có icon: bảng giá co từ 250px xuống tối thiểu 240px (đặt flex cho bảng ở ngoài hàng này sẽ
+   kéo cao bảng vì .item-info xếp dọc) */
+.item-price-line .product-price-table {
+  flex: 0 1 250px;
+  min-width: 240px;
+}
+
+/* Ẩn sẵn (vẫn giữ chỗ để dòng không nhảy), rê chuột vào dòng mới hiện; căn mép trên với bảng giá */
+.item-fragrantica {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-self: flex-start;
+  width: 25px;
+  height: 25px;
+  margin-top: 5px; /* bằng margin-top của .product-price-table để mép trên thẳng hàng */
+  margin-left: auto; /* căn phải thẻ, thẳng hàng badge tồn kho */
+  border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.search-item:hover .item-fragrantica,
+.item-fragrantica:focus-visible {
+  opacity: 0.85;
+}
+
+.search-item .item-fragrantica:hover {
+  opacity: 1;
+  transform: scale(1.1);
+}
+
+.item-fragrantica img {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Dòng không có bảng giá (sản phẩm chưa có giá, hoặc đang bật ẩn giá): 2 cột.
+   Cột 1 = tên, căn giữa trên dưới. Cột 2 = tồn kho trên, icon Fragrantica dưới, cả cụm căn giữa trên dưới.
+   display: contents để tên / tồn kho / icon nằm thẳng trong lưới của .item-info. */
+.search-item.no-price .item-info,
+.prices-hidden .search-item .item-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto auto 1fr;
+  column-gap: 8px;
+  row-gap: 4px;
+  align-self: stretch;
+}
+
+.search-item.no-price .item-name-row,
+.search-item.no-price .item-price-line,
+.prices-hidden .search-item .item-name-row,
+.prices-hidden .search-item .item-price-line {
+  display: contents;
+}
+
+.search-item.no-price .item-text,
+.prices-hidden .search-item .item-text {
+  grid-column: 1;
+  grid-row: 1 / 5;
+  align-self: center;
+}
+
+.search-item.no-price .item-stock,
+.prices-hidden .search-item .item-stock {
+  grid-column: 2;
+  grid-row: 2;
+  justify-self: center;
+}
+
+.search-item.no-price .item-fragrantica,
+.prices-hidden .search-item .item-fragrantica {
+  grid-column: 2;
+  grid-row: 3;
+  justify-self: center;
+  margin: 0;
 }
 
 .item-stock-zero {

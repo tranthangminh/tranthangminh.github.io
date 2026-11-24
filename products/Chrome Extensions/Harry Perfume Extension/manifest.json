@@ -5,11 +5,15 @@
   "description": "Tiện ích tìm kiếm và copy nội dung tư vấn sản phẩm siêu nhanh.",
   "permissions": [
     "sidePanel",
-    "unlimitedStorage"
+    "storage",
+    "unlimitedStorage",
+    "scripting"
   ],
   "host_permissions": [
     "https://script.google.com/*",
-    "https://script.googleusercontent.com/*"
+    "https://script.googleusercontent.com/*",
+    "https://www.fragrantica.com/*",
+    "https://fimgs.net/*"
   ],
   "background": {
     "service_worker": "background.js"

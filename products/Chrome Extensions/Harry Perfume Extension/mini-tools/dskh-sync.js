@@ -1,5 +1,5 @@
 /**
- * DSKH-SYNC.JS - Cửa sổ "(M) Đồng bộ DSKH"
+ * DSKH-SYNC.JS - Cửa sổ ".Đồng bộ DSKH"
  * - Tab nhập: 🛑DSKH (luôn có) + các tab chi nhánh "DSKH-<Tên>" (thêm bằng nút +, xóa bằng nút trên toolbar có popup xác nhận).
  *   Mỗi tab dán 1 bảng khách hàng (nút Dán hoặc Ctrl + V), thay toàn bộ dữ liệu cũ của tab đó. Bảng chỉ xem: # + 42 cột
  * - Tab Đồng bộ (chỉ xem, tự tính từ các tab nhập): # · Mã khách hàng · Nguồn · 🛑DSKH · DSKH-<chi nhánh>… · 41 cột còn lại.
@@ -24,6 +24,7 @@
   const FREEZE_KEYS = { input: "dskhSyncFreezeInput", sync: "dskhSyncFreezeSync" };
   const DEFAULT_FREEZE = 1; // mặc định cố định cột Mã khách hàng
   const FREEZE_MAX_RATIO = 0.6; // vùng cố định (gồm cột #) không quá 60% bề ngang bảng
+  const COLUMNS_KEYS = { input: "dskhSyncColumnsInput", sync: "dskhSyncColumnsSync" }; // cột đang ẩn (nút "Cột")
   const BACKUP_KEY = "dskhSyncMasterBackup"; // 🛑DSKH trước lần Nhập vào 🛑DSKH gần nhất (để Hoàn tác / Khôi phục)
   const FILTERS_KEY = "dskhSyncFilters";
   const UNDO_MS = 10000;
@@ -123,7 +124,10 @@
   let filters = {}; // key FILTER_DEFS -> đang tick
   let hasBackup = false; // có bản 🛑DSKH trước lần nhập (BACKUP_KEY)
   let undoTimer = null;
-  let viewColumns = []; // tên cột của bảng đang xem
+  let columnPicker = null; // ToolShell.initColumnPicker
+  let viewAllColumns = []; // mọi cột của bảng đang xem (kể cả cột ẩn)
+  let viewColIdx = []; // vị trí trong dòng của các cột đang hiện
+  let viewColumns = []; // tên cột đang hiện của bảng đang xem
   let viewWidths = []; // độ rộng cột tương ứng (colWidth)
   let viewEmptyHtml = "";
   let viewRows = []; // các dòng (mảng ô) của tab đang xem
@@ -151,6 +155,13 @@
     hasBackup = (await StorageHelper.get(BACKUP_KEY, null)) !== null;
     const savedTab = await StorageHelper.get(ACTIVE_TAB_KEY, activeTab);
     if (savedTab === SYNC_TAB || findInputTab(savedTab)) activeTab = savedTab;
+    // Nút "Cột": nạp sẵn lựa chọn của cả 2 bộ cột để đổi tab là áp ngay (setConfig trong renderTable); đổi cột thì vẽ lại
+    let pickerReady = false;
+    columnPicker = await ToolShell.initColumnPicker(document.getElementById("btnColumns"), columnConfig(COLUMNS), () => {
+      if (pickerReady) redrawKeepScroll();
+    });
+    await columnPicker.preload(Object.values(COLUMNS_KEYS));
+    pickerReady = true;
     bindEvents();
     renderTabs();
     renderActiveTab();
@@ -397,9 +408,10 @@
   }
 
   function renderFilters(counts) {
+    // Chữ bộ lọc tô giống ô trên bảng (dskh-sync.css: .dskh-filter-text.is-<key>)
     syncFilters.innerHTML = FILTER_DEFS.map(f => `<label class="dskh-filter${filters[f.key] ? " is-on" : ""}" title="${escAttr(f.title)}">` +
       `<input type="checkbox" data-filter="${f.key}"${filters[f.key] ? " checked" : ""}>` +
-      `<span>${escHtml(f.label)}</span><span class="dskh-filter-count">${countText(counts[f.key])}</span></label>`).join("");
+      `<span class="dskh-filter-text is-${f.key}">${escHtml(f.label)}</span><span class="dskh-filter-count">${countText(counts[f.key])}</span></label>`).join("");
   }
 
   function renderSyncView() {
@@ -581,30 +593,51 @@
     redrawKeepScroll();
   }
 
-  // Vẽ lại bảng đang xem (đổi cố định / đổi cỡ cửa sổ), giữ số dòng đã vẽ và vị trí cuộn
+  // Vẽ lại bảng đang xem (đổi cố định / đổi cột hiển thị / đổi cỡ cửa sổ), giữ số dòng đã vẽ và vị trí cuộn
   function redrawKeepScroll() {
     const top = spreadsheetContainer.scrollTop;
     const left = spreadsheetContainer.scrollLeft;
     const count = renderedCount;
-    renderTable(viewColumns, viewRows, viewEmptyHtml);
-    while (renderedCount < count) appendNextBatch();
+    renderTable(viewAllColumns, viewRows, viewEmptyHtml);
+    while (renderedCount < count && renderedCount < viewRows.length) appendNextBatch();
     spreadsheetContainer.scrollTop = top;
     spreadsheetContainer.scrollLeft = left;
   }
 
+  // ---------- Chọn cột hiển thị (nút "Cột", ToolShell.initColumnPicker) ----------
+  // Lưu riêng: các tab nhập chung 1 bộ (COLUMNS_KEYS.input), tab Đồng bộ 1 bộ; Mã khách hàng luôn hiện.
+  // Mặc định (chưa chỉnh / bấm "Mặc định"): DEFAULT_VISIBLE + mọi cột mã theo tab (🛑DSKH, DSKH-Quân, DSKH-Hà, chi nhánh thêm sau)
+  const DEFAULT_VISIBLE = [
+    "Mã khách hàng", SOURCE_COLUMN, "Tên khách hàng *", "Điện thoại", "Địa chỉ", "Ngày tạo", "Nợ hiện tại", "Điểm hiện tại",
+    "SL đơn hàng", "Tổng chi tiêu", "Tổng SL sản phẩm đã mua", "Tổng SL sản phẩm hoàn trả", "Ngày mua cuối cùng", "Hạng thẻ hiện tại"
+  ];
+  function columnConfig(columns) {
+    const tabLabels = inputTabs().map(t => t.label);
+    return {
+      storageKey: activeTab === SYNC_TAB ? COLUMNS_KEYS.sync : COLUMNS_KEYS.input,
+      columns: columns.map(name => ({ key: name, label: name, locked: name === COLUMNS[0] })),
+      defaults: columns.filter(name => DEFAULT_VISIBLE.includes(name) || tabLabels.includes(name))
+    };
+  }
+
   // ---------- Bảng chung ----------
-  // columns: tên cột (cột đầu là Mã khách hàng); rows: mảng ô theo columns; ô là chuỗi hoặc { kind: "ref" | "new" | "merge", ... } (cellHtml)
+  // columns: tên mọi cột (cột đầu là Mã khách hàng); rows: mảng ô theo columns; ô là chuỗi hoặc
+  // { kind: "ref" | "new" | "merge" | "number" | "plain", ... } (cellHtml). Chỉ vẽ cột đang hiện (viewColIdx);
+  // vị trí hiển thị (pos) dùng cho cố định cột, vị trí trong dòng (ci) dùng để tra ô
   function renderTable(columns, rows, emptyHtml) {
-    viewColumns = columns;
-    viewWidths = columns.map(colWidth);
+    if (columnPicker) columnPicker.setConfig(columnConfig(columns));
+    viewAllColumns = columns;
+    viewColIdx = columns.map((_, i) => i).filter(i => !columnPicker || columnPicker.isVisible(columns[i]));
+    viewColumns = viewColIdx.map(i => columns[i]);
+    viewWidths = viewColumns.map(colWidth);
     viewEmptyHtml = emptyHtml;
     computeSticky();
     sourceTable.style.width = (NUM_COL_WIDTH + viewWidths.reduce((a, b) => a + b, 0)) + "px";
     const numEdge = frozenEdge < 0 ? " dskh-freeze-edge" : "";
     tableHeadRow.innerHTML = `<th class="th-num dskh-sticky dskh-sticky-num${numEdge}" style="width:${NUM_COL_WIDTH}px">#</th>` +
-      columns.map((name, i) => {
-        const sticky = stickyAttrs(i);
-        return `<th class="dskh-th${sticky.cls}" style="width:${viewWidths[i]}px;${sticky.style}" title="${escAttr(name)}"><span class="dskh-th-text">${escHtml(name)}</span></th>`;
+      viewColumns.map((name, pos) => {
+        const sticky = stickyAttrs(pos);
+        return `<th class="dskh-th${sticky.cls}" style="width:${viewWidths[pos]}px;${sticky.style}" title="${escAttr(name)}"><span class="dskh-th-text">${escHtml(name)}</span></th>`;
       }).join("");
 
     viewRows = rows;
@@ -627,8 +660,8 @@
     renderedCount = end;
   }
 
-  // Ô ⁉️: mỗi giá trị 1 dòng "✓ nguồn giá trị"; data-r / data-c để bấm chọn biết ô nào
-  function mergeCellHtml(cell, colIdx, rowIdx) {
+  // Ô ⁉️: mỗi giá trị 1 dòng "✓ nguồn giá trị"; data-r / data-c / data-p để bấm chọn biết ô nào
+  function mergeCellHtml(cell, pos, ci, rowIdx) {
     const manual = cell.chosen !== cell.pick;
     const lines = cell.options.map((o, k) => {
       const picked = k === cell.chosen;
@@ -639,7 +672,7 @@
     }).join("");
     const dup = dupInfo(cell);
     const title = (manual ? "Đã chọn tay. Bấm dòng khác để đổi" : "Giá trị khác nhau: bấm 1 dòng để chọn giá trị lấy") + dup.title;
-    return tdHtml(`dskh-merge is-changed${manual ? " is-manual" : ""}${dup.cls}`, colIdx, title, ` data-r="${rowIdx}" data-c="${colIdx}"`, lines);
+    return tdHtml(`dskh-merge is-changed${manual ? " is-manual" : ""}${dup.cls}`, pos, ci, title, ` data-r="${rowIdx}" data-c="${ci}" data-p="${pos}"`, lines);
   }
 
   // Ô Điện thoại trùng khách khác (markDuplicatePhones): viền đỏ + ghi mã trùng khi rê chuột
@@ -648,17 +681,17 @@
     return { cls: " dskh-dup", title: `\nTrùng SĐT với: ${cell.dupWith.join(", ")}` };
   }
 
-  // Thẻ td chung: thêm cố định cột (stickyAttrs), cột đầu (Mã khách hàng) chữ đậm
-  function tdHtml(cls, colIdx, title, extraAttrs, innerHtml) {
-    const sticky = stickyAttrs(colIdx);
-    const classes = `td-text${cls ? ` ${cls}` : ""}${colIdx === 0 ? " dskh-code" : ""}${sticky.cls}`;
+  // Thẻ td chung: thêm cố định cột theo vị trí hiển thị (stickyAttrs(pos)), cột Mã khách hàng (ci = 0) chữ đậm
+  function tdHtml(cls, pos, ci, title, extraAttrs, innerHtml) {
+    const sticky = stickyAttrs(pos);
+    const classes = `td-text${cls ? ` ${cls}` : ""}${ci === 0 ? " dskh-code" : ""}${sticky.cls}`;
     const style = sticky.style ? ` style="${sticky.style}"` : "";
     return `<td class="${classes}"${style}${title ? ` title="${escAttr(title)}"` : ""}${extraAttrs}>${innerHtml}</td>`;
   }
 
   // Ô số (5 cột Điểm … Tổng SL hoàn trả): căn phải; Điểm ⚠️ (nâng theo chi tiêu) chữ cam, ➕ (khác 🛑) chữ xanh lá.
   // Rê chuột: giá trị ở từng nguồn -> kết quả gộp
-  function numberCellHtml(cell, colIdx) {
+  function numberCellHtml(cell, pos, ci) {
     const fmt = n => (n === null ? "—" : n.toLocaleString("vi-VN"));
     const sourcesText = cell.sources.map(s => `${sourceTag(s.key)} ${fmt(s.num)}`).join(" · ");
     let title = `${sourcesText} → ${cell.value}`;
@@ -666,44 +699,44 @@
       title = `Nâng theo Tổng chi tiêu ${fmt(cell.total)} → ${cell.value} điểm (gộp được ${fmt(cell.merged)})\n${sourcesText}`;
     }
     const flagCls = cell.flag ? ` is-${cell.flag}` : "";
-    return tdHtml(`dskh-num${flagCls}`, colIdx, title, "", escHtml(cell.value));
+    return tdHtml(`dskh-num${flagCls}`, pos, ci, title, "", escHtml(cell.value));
   }
 
-  function cellHtml(cell, colIdx, rowIdx) {
-    if (typeof cell === "string") return tdHtml("", colIdx, cell, "", escHtml(cell));
-    if (cell.kind === "number") return numberCellHtml(cell, colIdx);
-    if (cell.kind === "merge") return mergeCellHtml(cell, colIdx, rowIdx);
+  function cellHtml(cell, pos, ci, rowIdx) {
+    if (typeof cell === "string") return tdHtml("", pos, ci, cell, "", escHtml(cell));
+    if (cell.kind === "number") return numberCellHtml(cell, pos, ci);
+    if (cell.kind === "merge") return mergeCellHtml(cell, pos, ci, rowIdx);
     if (cell.kind === "new" || cell.kind === "plain") {
       const dup = dupInfo(cell);
       const isNew = cell.kind === "new";
       const title = (isNew ? `Khách mới: ${cell.text}` : cell.text) + dup.title;
-      return tdHtml(`${isNew ? "dskh-merge is-new" : ""}${dup.cls}`.trim(), colIdx, title, "", escHtml(cell.text));
+      return tdHtml(`${isNew ? "dskh-merge is-new" : ""}${dup.cls}`.trim(), pos, ci, title, "", escHtml(cell.text));
     }
     const data = cell.data ? ` data-tab="${escAttr(cell.data.tab)}" data-row="${cell.data.row}"` : "";
-    return tdHtml(cell.cls, colIdx, cell.title, data, escHtml(cell.text));
+    return tdHtml(cell.cls, pos, ci, cell.title, data, escHtml(cell.text));
   }
 
   function rowHtml(cells, i) {
     const numEdge = frozenEdge < 0 ? " dskh-freeze-edge" : "";
     const num = cells.num || i + 1; // tab Đồng bộ: số thứ tự gốc (giữ nguyên khi lọc)
-    return `<tr class="excel-row"><td class="td-num dskh-sticky dskh-sticky-num${numEdge}">${num}</td>${cells.map((c, col) => cellHtml(c, col, i)).join("")}</tr>`;
+    return `<tr class="excel-row"><td class="td-num dskh-sticky dskh-sticky-num${numEdge}">${num}</td>${viewColIdx.map((ci, pos) => cellHtml(cells[ci], pos, ci, i)).join("")}</tr>`;
   }
 
   // Bấm 1 dòng trong ô ⁉️: chọn giá trị đó (bấm dòng công thức chọn = bỏ chọn tay), lưu lại, vẽ lại riêng ô đó
   function pickOption(td, optIdx) {
     const rowIdx = Number(td.dataset.r);
-    const colIdx = Number(td.dataset.c);
-    const cell = viewRows[rowIdx][colIdx];
+    const ci = Number(td.dataset.c);
+    const pos = Number(td.dataset.p);
+    const cell = viewRows[rowIdx][ci];
     if (optIdx === cell.chosen) return;
     cell.chosen = optIdx;
     if (optIdx === cell.pick) delete choices[cell.key];
     else choices[cell.key] = cell.options[optIdx].value;
     StorageHelper.set(CHOICES_KEY, choices);
     // Đổi ✓ ở cột Điện thoại làm thay đổi Trùng SĐT -> vẽ lại cả bảng; cột khác chỉ vẽ lại ô
-    if (viewColumns[colIdx] === COLUMNS[DskhParser.PHONE_COL]) refreshSyncKeepScroll();
-    else td.outerHTML = mergeCellHtml(cell, colIdx, rowIdx);
+    if (viewAllColumns[ci] === COLUMNS[DskhParser.PHONE_COL]) refreshSyncKeepScroll();
+    else td.outerHTML = mergeCellHtml(cell, pos, ci, rowIdx);
   }
-
   // Chuyển sang tab nhập, vẽ đủ tới dòng cần xem, cuộn tới và nháy sáng dòng đó
   function jumpToRow(tabKey, rowIdx) {
     selectTab(tabKey);
@@ -733,9 +766,13 @@
     }
     tables[activeTab] = parsed;
     invalidateSync();
-    await StorageHelper.set(inputKey(activeTab), text);
+    const saved = await StorageHelper.set(inputKey(activeTab), text);
     renderTabs();
     renderSourceView();
+    if (!saved) {
+      showToast("⚠️ Không lưu được dữ liệu vừa dán - đóng cửa sổ sẽ mất. Tải lại tiện ích rồi thử lại!", 5000);
+      return;
+    }
     const missing = parsed.missing.length ? ` (thiếu ${parsed.missing.length} cột)` : "";
     showToast(`📋 Đã dán ${countText(parsed.rows.length)} khách hàng vào ${findInputTab(activeTab).label}${missing}!`, 3000);
   }

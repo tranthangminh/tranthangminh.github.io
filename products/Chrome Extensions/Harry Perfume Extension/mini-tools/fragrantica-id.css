@@ -1,0 +1,299 @@
+/* ==========================================================================
+   .TÌM ID FRAGRANTICA (TẠM) - STYLE RIÊNG
+   Khung cửa sổ, toolbar, bảng Excel, ô 2 hàng (.cell-result), toast dùng chung: common/tool-base.css
+   ========================================================================== */
+
+.th-id {
+  width: 142px;
+}
+
+/* Tiêu đề + nút Dán + nút X trên 1 dòng */
+#fiTable thead .th-line {
+  white-space: nowrap;
+}
+
+/* Năm / Giới tính: trên = sheet, dưới = Fragrantica. Rộng đủ cho tiêu đề + nút Dán + nút X */
+.th-pair {
+  width: 152px;
+}
+
+.fi-pair .fi-top,
+.fi-pair .cell-result,
+.fi-pair .fi-plain {
+  text-align: center;
+}
+
+/* Hàng dưới không rõ trùng / lệch: chữ thường, không phải ô kết quả (không tính vào bộ lọc) */
+.fi-plain {
+  padding: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  border-top: 1px dashed var(--border-color);
+}
+
+.th-pick {
+  width: 26%;
+}
+
+.th-note {
+  width: 180px;
+}
+
+/* Bề ngang cột cố định (px, đặt trong fragrantica-id.js COLUMNS), bảng rộng = tổng cột đang hiện, cửa sổ hẹp thì cuộn ngang */
+
+/* Thanh công cụ nhiều nút: chữ nút không xuống dòng */
+.tool-toolbar .btn-action {
+  white-space: nowrap;
+}
+
+
+/* Nút Chạy / Dừng */
+.btn-action.fi-run {
+  min-width: 64px;
+  border-color: var(--gold-primary);
+  color: var(--gold-primary);
+  font-weight: 700;
+}
+
+.btn-action.fi-run.is-running {
+  border-color: var(--c-red);
+  color: var(--c-red);
+}
+
+.fi-progress {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-left: 12px;
+}
+
+/* Ô 2 hàng: trên = tên dán vào (chữ phụ), dưới = tên trên Fragrantica (.cell-result, link) */
+.excel-table tbody td.fi-cell {
+  padding: 0;
+}
+
+.fi-top {
+  padding: 4px 8px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  word-break: break-word;
+  user-select: text;
+}
+
+.fi-cell .cell-result:empty::before {
+  content: "\200b";
+}
+
+/* Link mở trang Fragrantica: giữ màu ô kết quả, gạch chân khi rê chuột */
+a.fi-link {
+  display: block;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.fi-link:hover {
+  text-decoration: underline;
+}
+
+.fi-meta {
+  font-size: 11px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.fi-id .fi-top,
+.fi-id .cell-result {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+/* ID có sẵn trên sheet (hàng trên, chữ xám) */
+.fi-id .fi-top {
+  font-weight: 600;
+}
+
+/* Chọn kết quả khác */
+.fi-pick {
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Ô gõ ID tay (dưới ô chọn) */
+.fi-manual {
+  display: block;
+  width: 100%;
+  height: 26px;
+  margin-top: 4px;
+  padding: 0 8px;
+  border: 1px dashed var(--border-color);
+  border-radius: 6px;
+  background-color: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.fi-manual::placeholder {
+  color: var(--text-secondary);
+}
+
+.fi-pick:focus,
+.fi-manual:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+}
+
+.excel-table tbody td.fi-note {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+/* Nút Tìm lại + Xóa cùng hàng */
+.fi-row-actions {
+  display: flex;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.fi-row-actions .fi-rerun {
+  margin-top: 0;
+}
+
+/* Nút Tìm / Tìm lại riêng 1 dòng (cột Ghi chú) */
+.fi-rerun {
+  display: flex;
+  margin-top: 4px;
+}
+
+.fi-rerun-wait {
+  margin-top: 4px;
+  font-size: 11px;
+  font-style: italic;
+}
+
+/* Dòng đang tìm */
+tr.excel-row.fi-searching td {
+  background-color: color-mix(in srgb, var(--gold-primary) 10%, var(--bg-card));
+}
+
+/* Hướng dẫn lúc trống: giữ trong khung nhìn khi bảng rộng hơn cửa sổ */
+.fi-empty-box {
+  position: sticky;
+  left: 10px;
+  max-width: calc(100vw - 60px);
+}
+
+/* Chưa có dữ liệu */
+.excel-table tbody td.fi-empty {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  padding: 24px 10px;
+  line-height: 1.7;
+}
+
+/* Cột dữ liệu Fragrantica (Main Accords, Love..., Top Notes...): tiêu đề được xuống dòng, ô tối đa 3 dòng (rê chuột xem đủ) */
+#fiTable thead th.th-extra .th-line {
+  white-space: normal;
+  line-height: 1.25;
+}
+
+.fi-extra .fi-top {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fi-extra-num .fi-top,
+.fi-extra-num .cell-result,
+#fiTable thead th.th-extra-num {
+  text-align: center;
+}
+/* Cột số hẹp: tiêu đề 1 dòng, dài thì cắt (rê chuột xem đủ ở title) */
+#fiTable thead th.th-extra-num .th-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Nút Get ID / Get Data + menu 3 lựa chọn */
+.fi-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.btn-action.fi-run:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fi-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 230px;
+  padding: 4px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-card);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+.fi-menu[hidden] {
+  display: none;
+}
+
+.fi-menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.fi-menu button:hover {
+  background-color: var(--bg-hover);
+  color: var(--gold-primary);
+}
+
+/* Trạng thái Get Data trong cột Ghi chú */
+.fi-data-note {
+  margin-top: 3px;
+  font-size: 11.5px;
+}
+
+.fi-data-note.is-ok {
+  color: var(--c-green);
+}
+
+.fi-data-note.is-review {
+  color: var(--gold-primary);
+}
+
+.fi-data-note.is-fix {
+  color: var(--c-red);
+}
+
+.fi-row-actions {
+  flex-wrap: wrap;
+}

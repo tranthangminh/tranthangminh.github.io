@@ -1039,14 +1039,14 @@ function getProductCapacityNumbers(prodName) {
   const cleanName = removeAccents(prodName);
   const prod = cleanName ? allProducts.find(p => p && p.name && removeAccents(p.name) === cleanName) : null;
   if (!prod) return nums;
-  for (let i = 1; i <= 5; i++) {
+  for (let i = 1; i <= 10; i++) {
     const num = sanitizeCapacityNum(formatDungTichValue(prod['dungtich' + i]));
     if (num && !nums.includes(num)) nums.push(num);
   }
   return nums;
 }
 
-// Gợi ý cho ô Số ml: Chiết -> 5/10/20; còn lại -> dungtich1..5 của chai trùng tên trong tab Nước Hoa.
+// Gợi ý cho ô Số ml: Chiết -> 5/10/20; còn lại -> dungtich1..10 của chai trùng tên trong tab Nước Hoa.
 // Tên chưa có trong tab Nước Hoa (sản phẩm mới) -> không gợi ý
 function getCapacityNumberSuggestions(prodName, type) {
   const nums = removeAccents(type) === "chiet" ? ["5", "10", "20"] : getProductCapacityNumbers(prodName);

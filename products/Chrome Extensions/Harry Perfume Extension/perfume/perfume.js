@@ -6,19 +6,15 @@ window.currentPerfumeList = [];
 
 
 // Hàm tạo icon giới tính từ file SVG (Nam -> male.svg, Nữ -> female.svg, Unisex -> unisex.svg)
+// alt rỗng + CSS user-select/pointer-events none: bôi đen copy tên không dính chữ "Unisex", icon không tương tác được
 function getGenderIconHTML(rawSex) {
   const sex = cleanString(rawSex).trim().toLowerCase();
-  if (sex === "nam") {
-    return `<img src="svg/male.svg" class="gender-icon" alt="Nam" title="Nam">`;
-  }
-  if (sex === "nữ" || sex === "nu") {
-    return `<img src="svg/female.svg" class="gender-icon" alt="Nữ" title="Nữ">`;
-  }
-  if (sex === "unisex") {
-    return `<img src="svg/unisex.svg" class="gender-icon" alt="Unisex" title="Unisex">`;
-  }
+  const icon = file => `<img src="svg/${file}" class="gender-icon" alt="" aria-hidden="true" draggable="false">`;
+  if (sex === "nam") return icon("male.svg");
+  if (sex === "nữ" || sex === "nu") return icon("female.svg");
+  if (sex === "unisex") return icon("unisex.svg");
   if (rawSex && rawSex !== "-") {
-    return `<span class="gender-text">${cleanString(rawSex)}</span>`;
+    return `<span class="gender-text">${escAttr(cleanString(rawSex))}</span>`;
   }
   return "";
 }
@@ -69,8 +65,8 @@ function updateProductCount(visibleCount, totalCount) {
 function renderProductPriceTable(prod, isCost) {
   const rows = [];
 
-  // 1. Fullbox 1..5
-  for (let i = 1; i <= 5; i++) {
+  // 1. Fullbox 1..10
+  for (let i = 1; i <= 10; i++) {
     const p = cleanString(isCost ? prod['giavonfull' + i] : prod['giafull' + i]);
     const dt = cleanString(prod['dungtich' + i]);
     const st = cleanString(prod['tonkhofull' + i]);
@@ -92,8 +88,8 @@ function renderProductPriceTable(prod, isCost) {
     }
   }
 
-  // 2. Tester 1..5
-  for (let i = 1; i <= 5; i++) {
+  // 2. Tester 1..10
+  for (let i = 1; i <= 10; i++) {
     const p = cleanString(isCost ? prod['giavontest' + i] : prod['giatester' + i]);
     const dt = cleanString(prod['dungtich' + i]);
     if (p && p !== "-") {
@@ -190,7 +186,16 @@ function renderList(products) {
       ? `<span class="item-stock${stockInfo.total === 0 ? ' item-stock-zero' : ''}">📦${stockInfo.total}</span>`
       : "";
 
-    const priceRow = renderProductPriceTable(prod, isCost);
+    // Nút Fragrantica cùng hàng, bên phải bảng giá (chỉ khi có fragrantica_id): mở trang ở tab mới, không mở chi tiết
+    const fragUrl = getFragranticaUrl(prod);
+    const fragLink = fragUrl
+      ? `<a class="item-fragrantica" href="${escAttr(fragUrl)}" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>`
+      : "";
+
+    const priceTable = renderProductPriceTable(prod, isCost);
+    const priceRow = fragLink ? `<div class="item-price-line">${priceTable}${fragLink}</div>` : priceTable;
+    // Không có bảng giá: CSS xếp 2 cột (tên | tồn kho + icon), xem .search-item.no-price trong perfume.css
+    if (!priceTable) item.classList.add("no-price");
 
     item.innerHTML = `
       ${imgHTML}
@@ -202,7 +207,10 @@ function renderList(products) {
         ${priceRow}
       </div>
     `;
-    item.addEventListener("click", () => showDetail(prod));
+    item.addEventListener("click", (e) => {
+      if (e.target.closest(".item-fragrantica")) return;
+      showDetail(prod);
+    });
     searchResult.appendChild(item);
   });
 }

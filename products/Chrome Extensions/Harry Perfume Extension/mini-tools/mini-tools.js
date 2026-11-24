@@ -79,9 +79,9 @@ function initMiniToolsModule() {
   });
 }
 
-// Thẻ có tên bắt đầu bằng "(M)" chỉ dành cho tài khoản Minh: tài khoản khác ẩn hẳn
+// Thẻ có tên bắt đầu bằng dấu "." (vd ".Kiểm tra Tên & Dung Tích") chỉ dành cho tài khoản Minh: tài khoản khác ẩn hẳn
 // (display: none - không thấy, không bấm, không Tab tới được). Áp cho cả thẻ Tools lẫn thẻ Google Sheet.
-const OWNER_ONLY_PREFIX = "(M)";
+const OWNER_ONLY_PREFIX = ".";
 
 async function applyOwnerOnlyCards() {
   const isMinh = (await checkIsAdminLoggedIn()) && (await getCurrentAdminUser()) === "Minh";

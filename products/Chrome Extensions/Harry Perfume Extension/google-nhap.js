@@ -1,5 +1,6 @@
 // ==========================================================================
-// GOOGLE APPS SCRIPT - API XUẤT & ĐỒNG BỘ DỮ LIỆU NHẬP HÀNG (TAB NHẬP)
+// GOOGLE-NHAP.JS - Apps Script của sheet Nhập, deploy làm Web App (IMPORT_API_URL)
+// API XUẤT & ĐỒNG BỘ DỮ LIỆU NHẬP HÀNG (TAB NHẬP)
 // Hỗ trợ:
 // 1. 12 Cột dữ liệu kiện hàng: Ngày, Người nhập, Nguồn tiền, Dung tích, Sản Phẩm, Giá,
 //    SL, Thành tiền, Tình Trạng, Đã Thanh Toán, Người gửi, Ghi chú.

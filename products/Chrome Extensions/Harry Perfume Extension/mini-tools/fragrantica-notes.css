@@ -1,0 +1,67 @@
+/* ==========================================================================
+   .TÌM ID NOTES - STYLE RIÊNG
+   Khung, toolbar, bảng, ô kết quả: common/tool-base.css. Nút Get / menu / ô fi-*: fragrantica-id.css
+   Bề ngang cột cố định (px, đặt trong fragrantica-notes.js COLUMNS), cửa sổ hẹp thì cuộn ngang
+   ========================================================================== */
+
+#ntTable thead th {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Ô tìm ID / tên */
+.nt-search {
+  width: 150px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  box-sizing: border-box;
+}
+
+.nt-search:focus {
+  outline: none;
+  border-color: var(--gold-primary);
+}
+
+/* Cột ID: số canh phải, bấm mở trang note */
+#ntTable td.nt-id {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+#ntTable td.nt-id a {
+  color: inherit;
+  text-decoration: none;
+}
+
+#ntTable td.nt-id a:hover {
+  color: var(--gold-primary);
+  text-decoration: underline;
+}
+
+/* Ô dữ liệu: tối đa 3 dòng (rê chuột xem đủ) */
+.nt-cell .cell-result,
+.nt-cell .fi-plain {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  border-top: 0;
+  word-break: break-word;
+}
+
+.excel-table tbody td.nt-cell {
+  padding: 0;
+}
+
+/* Dòng không có trang note (ID bị nhảy): chữ mờ */
+tr.excel-row.nt-missing td {
+  color: var(--text-secondary);
+  opacity: 0.6;
+}

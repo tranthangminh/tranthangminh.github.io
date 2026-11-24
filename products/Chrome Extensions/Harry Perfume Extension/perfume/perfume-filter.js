@@ -392,9 +392,9 @@ performSearch = function(keyword) {
       const hasMatchingPrice = sizesToCheck.some(size => {
         let priceStrs = [];
         if (size === "Full") {
-          priceStrs = [prod.giafull1, prod.giafull2, prod.giafull3, prod.giafull4, prod.giafull5];
+          priceStrs = Array.from({ length: 10 }, (_, i) => prod['giafull' + (i + 1)]);
         } else if (size === "Tester") {
-          priceStrs = [prod.giatester1, prod.giatester2, prod.giatester3, prod.giatester4, prod.giatester5];
+          priceStrs = Array.from({ length: 10 }, (_, i) => prod['giatester' + (i + 1)]);
         } else if (size === "Gốc") {
           priceStrs = [prod.giagoc1, prod.giagoc2, prod.giagoc3, prod.giagoc4, prod.giagoc5];
         } else if (size === "5ml") {
