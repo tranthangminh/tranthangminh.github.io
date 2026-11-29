@@ -1,0 +1,14 @@
+global proc selectHardEdge() 
+{
+string $objList[] = `ls -sl`;
+ConvertSelectionToEdges;
+resetPolySelectConstraint;
+polySelectConstraint -m 0 -dis;
+polySelectConstraint -m 3 -t 0x8000 -sm 1;
+polySelectConstraint -m 0 -dis;
+resetPolySelectConstraint;
+
+hilite $objList;
+}
+
+selectHardEdge;

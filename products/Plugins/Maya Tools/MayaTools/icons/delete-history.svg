@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 48 32">
+  <!-- Generator: Adobe Illustrator 30.2.0, SVG Export Plug-In . SVG Version: 2.1.1 Build 105)  -->
+  <defs>
+    <style>
+      .st0 {
+        fill: #e9595c;
+        stroke: #e9595c;
+      }
+
+      .st0, .st1 {
+        stroke-width: 2px;
+      }
+
+      .st0, .st1, .st2, .st3 {
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      .st4 {
+        fill: #fff;
+      }
+
+      .st5, .st1, .st2, .st3 {
+        fill: none;
+      }
+
+      .st1 {
+        stroke: #fff;
+      }
+
+      .st2 {
+        stroke: #2b2b2b;
+      }
+
+      .st2, .st3 {
+        stroke-width: 4px;
+      }
+
+      .st3 {
+        stroke: #db9456;
+      }
+    </style>
+  </defs>
+  <rect class="st5" width="48" height="32"/>
+  <g>
+    <g>
+      <circle class="st4" cx="23.18" cy="16" r="13.91"/>
+      <path class="st3" d="M9.27,9.77l3.51-3.51c2.81-2.72,6.57-4.27,10.49-4.27,7.73,0,14,6.27,14,14s-6.27,14-14,14-14-6.27-14-14"/>
+      <polyline class="st2" points="23.27 7.09 23.27 16 29.57 22.3"/>
+      <path class="st3" d="M17.05,9.77h-7.77V2"/>
+    </g>
+    <g>
+      <rect class="st0" x="36.09" y="20.09" width="10.91" height="10.91"/>
+      <g>
+        <line class="st1" x1="38.14" y1="22.14" x2="44.95" y2="28.95"/>
+        <line class="st1" x1="44.95" y1="22.14" x2="38.14" y2="28.95"/>
+      </g>
+    </g>
+  </g>
+</svg>

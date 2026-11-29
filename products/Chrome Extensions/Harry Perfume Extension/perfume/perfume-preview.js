@@ -82,99 +82,125 @@ if (prodName) {
   });
 }
 
-const similarBlock = document.getElementById("similarBlock");
-const similarList = document.getElementById("similarList");
-
-// Cấu hình cuộn lăn chuột & Kéo rê chuột (Mouse Drag Scroll) cho similarList
-let isSimilarDragging = false;
-let similarStartX = 0;
-let similarScrollLeft = 0;
-let hasSimilarDragged = false;
-
-if (similarList) {
-  // Ngăn chặn Native Drag Image (Ghost Image)
-  similarList.addEventListener("dragstart", (e) => {
-    e.preventDefault();
-  });
-
-  // 1. Cuộn ngang bằng con lăn chuột (Mouse Wheel)
-  similarList.addEventListener("wheel", (e) => {
-    if (e.deltaY !== 0) {
-      e.preventDefault();
-      similarList.scrollLeft += e.deltaY;
-    }
-  }, { passive: false });
-
-  // 2. Kéo rê chuột (Mouse Drag)
-  similarList.addEventListener("mousedown", (e) => {
-    // Nếu click vào thanh cuộn scrollbar (nằm ở đáy clientHeight), cho phép tương tác scrollbar tự nhiên
-    if (e.offsetY > similarList.clientHeight) return;
-
-    isSimilarDragging = true;
-    hasSimilarDragged = false;
-    similarList.classList.add("dragging");
-    similarStartX = e.pageX - similarList.offsetLeft;
-    similarScrollLeft = similarList.scrollLeft;
-  });
-
-  similarList.addEventListener("mouseleave", () => {
-    isSimilarDragging = false;
-    similarList.classList.remove("dragging");
-  });
-
-  similarList.addEventListener("mouseup", () => {
-    isSimilarDragging = false;
-    similarList.classList.remove("dragging");
-  });
-
-  similarList.addEventListener("mousemove", (e) => {
-    if (!isSimilarDragging) return;
-    e.preventDefault();
-    const x = e.pageX - similarList.offsetLeft;
-    const walk = (x - similarStartX) * 1.5;
-    if (Math.abs(walk) > 4) {
-      hasSimilarDragged = true;
-    }
-    similarList.scrollLeft = similarScrollLeft - walk;
-  });
+// Tên chai luôn 1 dòng: bắt đầu cỡ 15px, không vừa bề ngang thì giảm dần 0,5px tới 10px; vẫn không vừa thì CSS cắt "…"
+// (rê chuột xem đủ). Đo lại khi mở chai khác và khi bề ngang khung tên đổi (kéo panel rộng / hẹp, ResizeObserver);
+// khung đang ẩn (bề ngang 0) thì bỏ qua, lúc hiện lại ResizeObserver tự đo
+const PROD_NAME_MAX = 15;
+const PROD_NAME_MIN = 10;
+function fitProdName() {
+  if (!prodName || !prodName.clientWidth) return;
+  let size = PROD_NAME_MAX;
+  prodName.style.fontSize = `${size}px`;
+  while (size > PROD_NAME_MIN && prodName.scrollWidth > prodName.clientWidth) {
+    size -= 0.5;
+    prodName.style.fontSize = `${size}px`;
+  }
+  prodName.title = prodName.scrollWidth > prodName.clientWidth ? `${prodName.textContent.trim()} - click để copy tên` : "Click để copy tên";
+}
+// Theo dõi khung bao tên (bề ngang không phụ thuộc cỡ chữ), đo ở khung hình kế tiếp: đổi cỡ chữ ngay trong callback
+// làm Chrome báo "ResizeObserver loop completed with undelivered notifications"
+if (prodName && prodName.parentElement && typeof ResizeObserver !== "undefined") {
+  let lastWidth = 0;
+  let raf = 0;
+  new ResizeObserver(() => {
+    const w = prodName.parentElement.clientWidth;
+    if (w === lastWidth) return;
+    lastWidth = w;
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(fitProdName);
+  }).observe(prodName.parentElement);
 }
 
-// Hàm tìm kiếm sản phẩm theo tên chính xác hoặc mờ
-function findProductByName(nameStr) {
-  const target = cleanString(nameStr);
-  if (!target || !Array.isArray(allProducts) || allProducts.length === 0) return null;
-  
-  const targetLower = target.toLowerCase();
-  
-  // 1. Khớp chính xác tên sản phẩm hoặc tên hiển thị
-  let found = allProducts.find(p => {
-    const fullName = cleanString(p.name).toLowerCase();
-    const dispName = getProductDisplayName(p).toLowerCase();
-    const shortName = cleanString(p.tenrutgon).toLowerCase();
-    return fullName === targetLower || dispName === targetLower || (shortName && shortName === targetLower);
-  });
-  if (found) return found;
+const similarBlock = document.getElementById("similarBlock");
+const similarList = document.getElementById("similarList");
+const alsoLikeBlock = document.getElementById("alsoLikeBlock");
+const alsoLikeList = document.getElementById("alsoLikeList");
 
-  // 2. Khớp theo không dấu (removeAccents)
-  const targetNormalized = removeAccents(target);
-  found = allProducts.find(p => {
-    const normName = removeAccents(p.name);
-    const normDisp = removeAccents(getProductDisplayName(p));
-    const normShort = removeAccents(p.tenrutgon);
-    return normName === targetNormalized || normDisp === targetNormalized || (normShort && normShort === targetNormalized);
+// Cuộn lăn chuột + kéo rê chuột (Mouse Drag Scroll) cho dải thẻ ngang (Mùi tương tự, Người thích chai này cũng thích).
+// listEl._dragged = vừa kéo (bấm thẻ sau khi kéo thì không mở chi tiết)
+function enableDragScroll(listEl) {
+  if (!listEl) return;
+  let dragging = false;
+  let startX = 0;
+  let startScroll = 0;
+  listEl._dragged = false;
+  // Ngăn chặn Native Drag Image (Ghost Image)
+  listEl.addEventListener("dragstart", (e) => e.preventDefault());
+  // 1. Cuộn ngang bằng con lăn chuột
+  listEl.addEventListener("wheel", (e) => {
+    if (e.deltaY !== 0) {
+      e.preventDefault();
+      listEl.scrollLeft += e.deltaY;
+    }
+  }, { passive: false });
+  // 2. Kéo rê chuột (bấm vào thanh cuộn ở đáy thì để thanh cuộn tự xử lý)
+  listEl.addEventListener("mousedown", (e) => {
+    if (e.offsetY > listEl.clientHeight) return;
+    dragging = true;
+    listEl._dragged = false;
+    listEl.classList.add("dragging");
+    startX = e.pageX - listEl.offsetLeft;
+    startScroll = listEl.scrollLeft;
   });
-  if (found) return found;
+  const stop = () => {
+    dragging = false;
+    listEl.classList.remove("dragging");
+  };
+  listEl.addEventListener("mouseleave", stop);
+  listEl.addEventListener("mouseup", stop);
+  listEl.addEventListener("mousemove", (e) => {
+    if (!dragging) return;
+    e.preventDefault();
+    const walk = (e.pageX - listEl.offsetLeft - startX) * 1.5;
+    if (Math.abs(walk) > 4) listEl._dragged = true;
+    listEl.scrollLeft = startScroll - walk;
+  });
+}
+enableDragScroll(similarList);
+enableDragScroll(alsoLikeList);
 
-  // 3. Khớp mờ theo tất cả các từ khóa
-  const tokens = targetNormalized.split(/\s+/).filter(t => t.length > 0);
-  if (tokens.length > 0) {
-    found = allProducts.find(p => {
-      const combined = `${removeAccents(p.name)} ${removeAccents(p.tenrutgon)} ${removeAccents(getProductDisplayName(p))}`;
-      return tokens.every(token => combined.includes(token));
-    });
+// Dải thẻ chai theo ID Fragrantica (perfume_similar_id / perfume_also_like_id, "256, 4512, ..."): ghép với
+// fragrantica_id của tab Nước Hoa, giữ thứ tự ID (thứ tự vote trên Fragrantica), 1 ID khớp nhiều chai thì hiện hết,
+// bỏ chính chai đang xem. Chỉ hiện chai shop đang có; không có chai nào thì ẩn cả khối. Bấm thẻ = mở chi tiết chai đó
+function renderIdCarousel(blockEl, listEl, idsRaw, prod) {
+  if (!blockEl || !listEl) return;
+  const ids = Array.from(new Set(String(idsRaw || "").split(/[^\d]+/).filter(x => x && x !== "0")));
+  const byId = new Map();
+  (Array.isArray(allProducts) ? allProducts : []).forEach(p => {
+    const id = cleanString(p && p.fragrantica_id);
+    if (!/^\d+$/.test(id) || p === prod || (prod && p.name === prod.name)) return;
+    if (!byId.has(id)) byId.set(id, []);
+    byId.get(id).push(p);
+  });
+  const matched = [];
+  ids.forEach(id => (byId.get(id) || []).forEach(p => { if (!matched.includes(p)) matched.push(p); }));
+  listEl.innerHTML = "";
+  listEl.scrollLeft = 0;
+  if (!matched.length) {
+    blockEl.style.display = "none";
+    return;
   }
-
-  return found || null;
+  matched.forEach(p => {
+    const itemEl = document.createElement("div");
+    itemEl.className = "similar-item";
+    const name = cleanString(p.name);
+    const shortName = cleanString(p.tenrutgon);
+    const displayName = shortName && shortName !== "-" ? `${name} (${shortName})` : name;
+    const imgUrl = cleanString(p.img);
+    const imgHTML = imgUrl && imgUrl !== "-" && imgUrl.startsWith("http")
+      ? `<img src="${escAttr(imgUrl)}" class="similar-thumb" alt="${escAttr(name)}" loading="lazy" draggable="false">`
+      : `<img src="svg/logo.svg" class="similar-thumb similar-thumb-placeholder" alt="${escAttr(name)}" draggable="false">`;
+    itemEl.innerHTML = `${imgHTML}<span class="similar-name" title="${escAttr(displayName)}">${escHtml(displayName)}</span>`;
+    itemEl.addEventListener("click", (e) => {
+      if (listEl._dragged) {
+        e.preventDefault();
+        return;
+      }
+      showDetail(p);
+    });
+    listEl.appendChild(itemEl);
+  });
+  blockEl.style.display = "block";
 }
 
 const tagsBlock = document.getElementById("tagsBlock");
@@ -232,6 +258,7 @@ async function showDetail(prod) {
   await saveToRecent(prod);
   await renderRecentBar();
   prodName.innerHTML = getProductDisplayNameHTML(prod);
+  fitProdName();
   // Nút Fragrantica bên phải tên: chỉ hiện khi có fragrantica_id
   if (prodFragrantica) {
     const fragUrl = getFragranticaUrl(prod);
@@ -270,56 +297,12 @@ async function showDetail(prod) {
   renderScentRow(rowScentTop, scentTop, prod.huongdau);
   renderScentRow(rowScentMiddle, scentMiddle, prod.huonggiua);
   renderScentRow(rowScentBase, scentBase, prod.huongcuoi);
-  
-  const muituongtu = cleanString(prod.muituongtu);
-  if (muituongtu && muituongtu !== "-") {
-    const lines = muituongtu.split(/\r?\n/).map(l => cleanString(l)).filter(l => l.length > 0);
-    if (lines.length > 0 && similarList) {
-      similarList.innerHTML = "";
-      lines.forEach(lineText => {
-        const matchedProd = findProductByName(lineText);
-        const itemEl = document.createElement("div");
-        itemEl.className = "similar-item";
-        
-        let imgUrl = matchedProd ? cleanString(matchedProd.img) : "";
-        let imgHTML = "";
-        if (imgUrl && imgUrl !== "-" && imgUrl.startsWith("http")) {
-          imgHTML = `<img src="${imgUrl}" class="similar-thumb" alt="${lineText}" loading="lazy" draggable="false">`;
-        } else {
-          imgHTML = `<img src="svg/logo.svg" class="similar-thumb similar-thumb-placeholder" alt="${lineText}" draggable="false">`;
-        }
+  // Tên note có ID: rê chuột hiện ảnh note, bấm sang tab Note Hương (perfume/perfume-note-link.js)
+  if (window.PerfumeNoteLinks) window.PerfumeNoteLinks.apply(prod);
 
-        let displayName = lineText;
-        if (matchedProd) {
-          const name = cleanString(matchedProd.name);
-          const shortName = cleanString(matchedProd.tenrutgon);
-          displayName = (shortName && shortName !== "-") ? `${name} (${shortName})` : name;
-        }
-
-        itemEl.innerHTML = `
-          ${imgHTML}
-          <span class="similar-name" title="${displayName}">${displayName}</span>
-        `;
-
-        itemEl.addEventListener("click", (e) => {
-          if (hasSimilarDragged) {
-            e.preventDefault();
-            return;
-          }
-          if (matchedProd) {
-            showDetail(matchedProd);
-          }
-        });
-
-        similarList.appendChild(itemEl);
-      });
-      similarBlock.style.display = "block";
-    } else {
-      similarBlock.style.display = "none";
-    }
-  } else {
-    similarBlock.style.display = "none";
-  }
+  // Mùi tương tự = perfume_similar_id (thay hẳn cột muituongtu gõ tay); Người thích chai này cũng thích = perfume_also_like_id
+  renderIdCarousel(similarBlock, similarList, prod.perfume_similar_id, prod);
+  renderIdCarousel(alsoLikeBlock, alsoLikeList, prod.perfume_also_like_id, prod);
 
   // Tồn kho (Tổng của 5 dung tích Fullbox)
   const stockInfo = getProductTotalStock(prod);
@@ -333,16 +316,12 @@ async function showDetail(prod) {
 
   // Quản lý hiển thị hàng badge
   const metaRow = document.querySelector(".product-meta-row");
-  const headerRow = document.querySelector(".product-header-row");
   if (metaRow) {
     const hasTonKho = stockInfo.hasValid;
     const hasCountry = (quocgia && quocgia !== "-");
     const hasYear = (namramat && namramat !== "-");
     const isVisible = (hasTonKho || hasCountry || hasYear);
-    metaRow.style.display = isVisible ? "grid" : "none";
-    if (headerRow) {
-      headerRow.classList.toggle("no-border", isVisible);
-    }
+    metaRow.style.display = isVisible ? "flex" : "none";
   }
 
   // Tags mùa & thời điểm
@@ -554,6 +533,9 @@ async function showDetail(prod) {
   } else {
     if (priceConsultationArea) priceConsultationArea.style.display = "none";
   }
+
+  // 2 tab Thông tin / Giá và Tư vấn (perfume/perfume-detail-tabs.js): giữ tab đang chọn, báo chai có giá hay không
+  if (window.PerfumeDetailTabs) window.PerfumeDetailTabs.refresh(activeBadges.length > 0);
 }
 
 // Nút copy trong khu vực tư vấn

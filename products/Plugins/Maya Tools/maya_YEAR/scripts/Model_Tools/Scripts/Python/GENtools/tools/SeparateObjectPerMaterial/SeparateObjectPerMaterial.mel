@@ -1,0 +1,368 @@
+// Create MultiExtractFaces Shelf Button
+global proc SOPM_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polySeparate.png\" ";
+		$cmd += "-l \"Separate Object Per Material\" ";
+		$cmd += "-ann \"Separate Object Per Material\" ";
+		$cmd += "-c \"if (`exists SeparateObjectPerMaterial`) SeparateObjectPerMaterial();\" ";
+		$cmd += "-dcc \"if (`exists SeparateObjectPerMaterial_Options`) SeparateObjectPerMaterial_Options();\" ";
+		$cmd += "-mi \"Fix Object Materials\" ( \"if (`exists FixObjectMaterials`) FixObjectMaterials();\" ) ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc SOPM_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("SeparateObjectPerMaterial", "GENtools.Mesh.Separate Object Per Material", "Separate Object Per Material", "mel", "if (`exists SeparateObjectPerMaterial`) SeparateObjectPerMaterial();");
+		GENtools_CreateRunTimeCommand("SeparateObjectPerMaterialOptions", "GENtools.Mesh.Separate Object Per Material", "Separate Object Per Material Options", "mel", "if (`exists SeparateObjectPerMaterial_Options`) SeparateObjectPerMaterial_Options();");
+		GENtools_CreateRunTimeCommand("FixObjectMaterials", "GENtools.Mesh.Separate Object Per Material", "Fix Object Materials", "mel", "if (`exists FixObjectMaterials`) FixObjectMaterials();");
+	}
+}
+SOPM_CreateRunTimeCommand();
+
+global proc string GetShortName (string $objectSel){
+	string $dagPath[];
+	string $shortName = $objectSel;
+	int $dagPathSize = `tokenize $objectSel "|" $dagPath`;
+	if ($dagPathSize > 0){
+		$shortName = $dagPath[$dagPathSize-1];
+	}
+	return $shortName ;
+}
+
+global proc FixObjectMaterials(){
+	python("import GENtools.tools.SeparateObjectPerMaterial.SeparateObjectPerMaterial as sopm");
+	python("sopm.SOPM_FixObjectMaterials()");
+	repeatLast -ac "FixObjectMaterials();" -acl "Fix Object Materials";
+}
+
+global proc SeparateObjectPerMaterial(){
+	python("import GENtools.tools.SeparateObjectPerMaterial.SeparateObjectPerMaterial as sopm");
+	python("sopm.SOPM_SeparateObjectPerMaterial()");
+	repeatLast -ac "SeparateObjectPerMaterial();" -acl "Separate Object Per Material";
+}
+
+global proc SeparateObjectPerMaterial_Legacy(){
+	// Import python script
+	python("import GENtools.tools.SeparateObjectPerMaterial.SeparateObjectPerMaterial as sopm");
+	// Get selected objects shapes
+    string $objectShapes[] = `ls -sl -fl -o -dag -g`;
+	$objectShapes = `filterExpand -fp 1 -sm 12 $objectShapes`;
+	if ((size($objectShapes)) > 0){
+		// Get progress bar length
+		int $progressBarMax;
+		for ($obj=0; $obj<size($objectShapes); ++$obj){
+			string $shadingGroups[] = `listConnections -t "shadingEngine" $objectShapes[$obj]`;
+			$shadingGroups = stringArrayRemoveDuplicates($shadingGroups);
+			$progressBarMax += size($shadingGroups);
+		}
+		if ($progressBarMax > 1){
+			// Progress bar
+			global string $gMainProgressBar;
+			progressBar -e -bp -ii 1 -st "Mesh extraction in progress..." -max $progressBarMax $gMainProgressBar;
+			undoInfo -ock;
+			// For each object shape
+			for ($obj=0; $obj<size($objectShapes); ++$obj){
+				// Get object materials
+				//string $objectSel[1] = `filterExpand -fp 1 -sm 12 $objectShapes[$obj]`;
+				string $objectSel[1] = `listRelatives -f -p $objectShapes[$obj]`;
+				string $objectName = GetShortName($objectSel[0]);
+				string $shadingGroups[] = `listConnections -t "shadingEngine" $objectShapes[$obj]`;
+				$shadingGroups = stringArrayRemoveDuplicates($shadingGroups);
+				if (size($shadingGroups) > 1){
+					// Create empty group at same hierarchy level than the object
+					string $objectParent[1] = `listRelatives -f -p $objectSel[0]`;
+					string $objectTransforms;
+					if (size($objectParent) > 0){
+						$objectTransforms = `group -em -p $objectParent[0]`;
+					}
+					else {
+						$objectTransforms = `group -em -w`;
+					}
+					copyAttr -v -ic -ksc -oc $objectSel[0] $objectTransforms;
+					// Get object's children(s)
+					string $objectShapes[1] = `listRelatives -f -s $objectSel[0]`;
+					string $objectChildrens[] = `listRelatives -f -c -ni $objectSel[0]`;
+					$objectChildrens = stringArrayRemove($objectShapes, $objectChildrens);
+					// Parent children(s) under object's group
+					if (size($objectChildrens) > 0){
+						parent $objectChildrens $objectTransforms;
+					}
+					string $extractedMeshes[];
+					// For each materials
+					for ($i=0; $i<size($shadingGroups); ++$i){
+						// Progress bar
+						if(`progressBar -q -ic $gMainProgressBar`){
+							break;
+						}
+						// Duplicate object
+						string $materialName[1] = ls("-mat",`listConnections $shadingGroups[$i]`);
+						$materialName = stringArrayRemoveDuplicates($materialName);
+						string $duplicatedObject[1] = `duplicate -rc $objectSel[0]`;
+						// Transfer shading sets
+						if (`optionVar -q "SOPM_FixMaterials"` == 1){
+							transferShadingSets -spa 0 -sm 3 $objectSel[0] $duplicatedObject[0];
+						}
+						// Transfer shading sets
+						transferShadingSets -spa 0 -sm 3 $objectSel[0] $duplicatedObject[0];
+						string $newObject = `rename $duplicatedObject[0] ($objectName+"_"+$materialName[0])`;
+						string $materialFaces[] = `sets -q $shadingGroups[$i]`;
+						string $materialFacesString = "[\""+stringArrayToString($materialFaces, "\", \"")+"\"]";
+						//print $materialFacesString;
+						$materialFaces = python("sopm.GetValidSelection("+$materialFacesString+")");
+						//print $materialFaces;
+						if (size($materialFaces) > 0){
+							// Get faces with current material
+							string $objectFaces[] = `polyListComponentConversion -tf $newObject`;
+							string $objectFacesSet = `sets -fc 1 $objectFaces`;
+							sets -rm $objectFacesSet $materialFaces;
+							$materialFaces = `filterExpand -ex 0 -fp 1 -sm 34 $materialFaces`;
+							// Lock Normals
+							if (`optionVar -q "SOPM_LockNormals"` == 1){
+								string $vertexSel[] = `polyListComponentConversion -ff -tv -bo $materialFaces`;
+								if (size($vertexSel)>0){
+									polyNormalPerVertex -fn 1 $vertexSel;
+								}
+							}
+							// Delete faces
+							string $deleteFaces[] = `sets -q $objectFacesSet`;
+							if (size($deleteFaces) > 0){
+								delete $deleteFaces;
+							}
+							delete $objectFacesSet;
+							stringArrayInsertAtIndex(size($extractedMeshes), $extractedMeshes, $newObject);
+							// Assign material to object
+							sets -e -fe $shadingGroups[$i] $newObject;
+						}
+						else{
+							delete $newObject;
+						}
+						// Progress bar
+						progressBar -e -s 1 -st "Mesh extraction in progress..." $gMainProgressBar;
+					}
+					// Parent extracted meshes under object's group
+					parent $extractedMeshes $objectTransforms;
+					// Delete object
+					delete $objectSel[0];
+					// Rename group
+					rename $objectTransforms $objectName;
+				}
+			}
+			undoInfo -cck;
+			// Progress bar
+			progressBar -e -ep $gMainProgressBar;
+			// Print message
+			inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Faces extracted") -fade -pos midCenterTop -fontSize 9;
+			print ("Faces extracted.\n");
+		}
+	}
+}
+
+global proc DuplicateAndTransferMaterials(){
+	string $restoreSelection[];
+	string $currentSel[] = `ls -sl -fl -l`;		
+    string $currentSelShapes[] = `ls -sl -fl -o -dag -g`;
+	$currentSelShapes = `filterExpand -fp 1 -sm 12 $currentSelShapes`;
+    string $currentSelObjects[] = stringArrayRemoveDuplicates(`listRelatives -f -p $currentSelShapes`);
+	if (size($currentSel) > 0){
+		// Progress bar
+		global string $gMainProgressBar;
+		progressBar -e -bp -ii 1 -st "Duplicating meshes in progress..." -max (size($currentSel)+size($currentSelObjects)) $gMainProgressBar;
+		for ($i=0; $i<size($currentSel); ++$i){
+			// Progress bar
+			if(`progressBar -q -ic $gMainProgressBar`){
+				break;
+			}
+			// Duplicate
+			string $currentSelName = GetShortName($currentSel[$i]);
+			string $duplicatedSel[1] = `duplicate $currentSel[$i]`;
+			stringArrayInsertAtIndex(size($restoreSelection), $restoreSelection, $duplicatedSel[0]);
+			
+			// Get polygon objects from duplicate		
+			string $objectShapes[] = `ls -fl -o -dag -g $duplicatedSel[0]`;
+			$objectShapes = `filterExpand -fp 1 -sm 12 $objectShapes`;
+			string $objectSel[] = stringArrayRemoveDuplicates(`listRelatives -f -p $objectShapes`);
+			
+			// Delete polygon objects
+			for ($obj=0; $obj<size($objectSel); ++$obj){
+				if (!catchQuiet(`listRelatives -f -p $objectSel[$obj]`)){
+				// If object is not a transform, get transform name
+					if (`nodeType $objectSel[$obj]` == "mesh"){
+						string $objectParent[1] = `listRelatives -f -p $objectSel[$obj]`;
+						$objectSel[$obj] = $objectParent[0];
+					}
+					delete $objectSel[$obj];
+				}
+			}
+			
+			// Get polygon object
+			$objectShapes = `ls -fl -o -dag -g $currentSel[$i]`;
+			$objectShapes = `filterExpand -fp 1 -sm 12 $objectShapes`;
+			$objectSel = stringArrayRemoveDuplicates(`listRelatives -f -p $objectShapes`);
+			
+			progressBar -e -s 1 -st "Duplicating meshes in progress..." $gMainProgressBar;
+			// For each object
+			for ($obj=0; $obj<size($objectSel); ++$obj){
+				// Progress bar
+				if(`progressBar -q -ic $gMainProgressBar`){
+					break;
+				}
+				// Duplicate object
+				string $duplicatedObject[1] = `duplicate $objectSel[$obj]`;
+				//string $objectChildrens[] = `listRelatives -f -ad -typ "transform" $duplicatedObject[0]`;
+				string $objectChildrens[] = `listRelatives -f -ad -typ "mesh" $duplicatedObject[0]`;
+				$objectChildrens = stringArrayRemove(`listRelatives -f -s $duplicatedObject[0]`, $objectChildrens);
+				$objectChildrens = stringArrayRemoveDuplicates(`listRelatives -f -p $objectChildrens`);
+				if (size($objectChildrens) > 0){
+					delete $objectChildrens;
+				}
+				// Transfer shading sets
+				transferShadingSets -spa 0 -sm 3 $objectSel[$obj] $duplicatedObject[0];
+				// If object is not a transform, get transform name
+				string $objectParent[1] = `listRelatives -f -p $objectSel[$obj]`;
+				if (`nodeType $objectSel[$obj]` == "mesh"){
+					$objectSel[$obj] = $objectParent[0];
+				}
+				// Get object parent
+				$objectParent = `listRelatives -f -p $objectSel[$obj]`;
+				// Set new parent path 
+				string $parentPath = `substitute $currentSel[$i] $objectParent[0] $duplicatedSel[0]`;
+				// If object has a parent
+				if ($parentPath != $objectParent[0]){
+					// Parent object
+					$duplicatedObject = `parent $duplicatedObject[0] $parentPath`;
+					// Rename object
+					string $objectName = GetShortName($objectSel[$obj]);
+					rename $duplicatedObject[0] $objectName;
+				}
+				else{
+					// Add object to array
+					stringArrayInsertAtIndex(size($restoreSelection), $restoreSelection, $duplicatedObject[0]);
+				}
+				progressBar -e -s 1 -st "Duplicating meshes in progress..." $gMainProgressBar;
+			}
+			
+		}
+		// Restore selection
+		select -r $restoreSelection;
+		// Progress bar
+		progressBar -e -ep $gMainProgressBar;
+		// Print message
+		inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Objects duplicated") -fade -pos midCenterTop -fontSize 9;
+		print ("Objects duplicated.\n");
+	}
+	repeatLast -ac "DuplicateAndTransferMaterials();" -acl "Duplicate and Transfer Materials";
+}
+
+global proc SOPM_DefaultSettings(int $resetSettings){
+	if ($resetSettings || !`optionVar -ex SOPM_FixMaterials`){
+		optionVar -iv SOPM_FixMaterials 0;
+	}
+	
+	if ($resetSettings || !`optionVar -ex SOPM_LockNormals`){
+		optionVar -iv SOPM_LockNormals 0;
+	}
+}
+
+global proc SOPM_ResetSettings(){
+	SOPM_DefaultSettings(1);
+	checkBoxGrp -e -v1 0 SOPM_FixMaterials;
+	checkBoxGrp -e -v1 0 SOPM_LockNormals;
+	SOPM_SaveSettings();
+}
+
+global proc SOPM_SaveSettings(){
+	int $SOPM_FixMaterials = `checkBoxGrp -q -v1 SOPM_FixMaterials`;
+	optionVar -iv SOPM_FixMaterials $SOPM_FixMaterials;
+	
+	int $SOPM_LockNormals = `checkBoxGrp -q -v1 SOPM_LockNormals`;
+	optionVar -iv SOPM_LockNormals $SOPM_LockNormals;
+}
+
+global proc SeparateObjectPerMaterial_Options(){
+	SOPM_DefaultSettings(0);
+	
+	// User options
+	int $SOPM_FixMaterials = `optionVar -q "SOPM_FixMaterials"`;
+	int $SOPM_LockNormals = `optionVar -q "SOPM_LockNormals"`;
+
+	global string $GENtools_Domain;
+	string $helpUrl = $GENtools_Domain+"/docs/separate-object-per-material/";
+	
+	// Window
+	if (`window -ex SeparateObjectPerMaterial_Options`){
+		deleteUI -window SeparateObjectPerMaterial_Options;
+	}
+	window -t "Separate Object Per Material" -mb 1 -s 0 -mxb 0 -tlb 1 SeparateObjectPerMaterial_Options;
+	
+	menu -l "Edit";
+		menuItem -l "Save Settings" -c "SOPM_SaveSettings();" -ecr 0;
+		menuItem -l "Reset Settings" -c "SOPM_ResetSettings();" -ecr 0;
+	setParent ..;
+	menu -l "Help" -helpMenu 1;
+		menuItem -l "Help on Separate Object Per Material" -i "help.png" -c ("GT_OpenURL(\""+$helpUrl+"\");") -ecr 0;
+	setParent ..;
+	
+	formLayout SOPM_WindowForm;
+		tabLayout -tv 0 SOPM_TabLayout;
+			formLayout SOPM_SettingsForm;
+				frameLayout -l "Settings" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 SOPM_FrameLayout;
+					columnLayout -adj 1 -cat "left" 0;
+						// Transfer Materials
+						checkBoxGrp -l "" -l1 "Fix Materials" -v1 $SOPM_FixMaterials -h 18 -cw2 10 140 -cat 1 "right" 5 -cc "SOPM_SaveSettings();" SOPM_FixMaterials;
+						// Lock Normals
+						checkBoxGrp -l "" -l1 "Lock Normals" -v1 $SOPM_LockNormals -cw2 10 140 -cat 1 "right" 5 -cc "SOPM_SaveSettings();" SOPM_LockNormals;
+					setParent ..;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+		
+		formLayout -nd 100 SOPM_ButtonForm;
+			//iconTextButton -l "Multi Automatic Mapping" -c "SeparateObjectPerMaterial();" -i "" -st "iconOnly" -rpt 1 SOPM_ApplyClose;
+			//button -l "Separate" -c "" -h 26 SOPM_ApplyClose;
+			button -l "Apply" -c "SeparateObjectPerMaterial();" -h 26 SOPM_Apply;
+			button -l "Close" -c "deleteUI -window SeparateObjectPerMaterial_Options;" -h 26 SOPM_Close;
+		setParent ..;
+		
+	setParent ..;
+	
+	formLayout -e
+		-af SOPM_Apply "top" 0
+		-af SOPM_Apply "left" 0
+		-ap SOPM_Apply "right" 2 50
+		-af SOPM_Apply "bottom" 0
+		
+		-af SOPM_Close "top" 0
+		-ap SOPM_Close "left" 2 50
+		-af SOPM_Close "right" 0
+		-af SOPM_Close "bottom" 0
+	SOPM_ButtonForm;
+	
+	formLayout -e
+		-af SOPM_TabLayout "top" 0
+		-af SOPM_TabLayout "left" 0
+		-af SOPM_TabLayout "right" 0
+		-af SOPM_TabLayout "bottom" 36
+		
+		-ac SOPM_ButtonForm "top" 5 SOPM_TabLayout
+		-af SOPM_ButtonForm "left" 5
+		-af SOPM_ButtonForm "right" 5
+		-an SOPM_ButtonForm "bottom"
+	SOPM_WindowForm;
+		
+	formLayout -e
+		-af SOPM_FrameLayout "top" 4
+		-af SOPM_FrameLayout "left" 4
+		-af SOPM_FrameLayout "right" 4
+		-an SOPM_FrameLayout "bottom"
+	SOPM_SettingsForm;
+	
+	SOPM_SaveSettings();
+	showWindow SeparateObjectPerMaterial_Options;
+	window -e -w 180 -h 150 -rtf 1 -s 0 SeparateObjectPerMaterial_Options;
+	setFocus SeparateObjectPerMaterial_Options;
+}

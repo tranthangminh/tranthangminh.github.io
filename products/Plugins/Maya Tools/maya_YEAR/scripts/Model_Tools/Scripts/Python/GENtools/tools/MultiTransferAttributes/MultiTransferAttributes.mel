@@ -1,0 +1,760 @@
+global string $GENtools_Root;
+global string $MTA_ScriptDirPath;
+$MTA_ScriptDirPath = $GENtools_Root+"\\tools\\MultiTransferAttributes\\";
+
+// Create MultiTransferAttributes Shelf Button
+global proc MTA_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyTransferAttributes.png\" ";
+		$cmd += "-l \"Multi Transfer Attributes\" ";
+		$cmd += "-ann \"Multi Transfer Attributes\" ";
+		$cmd += "-c \"if (`exists MTA_transferAttributes`) MTA_transferAttributes();\" ";
+		$cmd += "-dcc \"if (`exists MTA_Window`) MTA_Window();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc MTA_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("MultiTransferAttributes", "GENtools.Mesh.Multi Transfer Attributes", "Multi Transfer Attributes", "mel", "if (`exists MTA_transferAttributes`) MTA_transferAttributes();");
+		GENtools_CreateRunTimeCommand("MultiTransferAttributesOptions", "GENtools.Mesh.Multi Transfer Attributes", "Multi Transfer Attributes Options", "mel", "if (`exists MTA_Window`) MTA_Window();");
+	}
+}
+MTA_CreateRunTimeCommand();
+
+global proc MTA_saveScrollListItems(string $list, string $optionVar){
+	// Save ScrollList items in Maya session
+	string $MTA_sourceScrollListItems[] = `textScrollList -q -ai $list`;
+	optionVar -ca $optionVar;
+	for ($i=0; $i<size($MTA_sourceScrollListItems); ++$i){
+		optionVar -sva $optionVar $MTA_sourceScrollListItems[$i];
+	}
+}
+
+global proc MTA_checkValidObjects(string $list){
+	string $currentSel[] = `ls -sl -fl`;
+	string $sourceList[] = `textScrollList -q -ai $list`;
+	if (size($sourceList) > 0){
+		// Remove object that do not exists
+		for ($i=0; $i<size($sourceList); ++$i){
+			if(!`objExists $sourceList[$i]` || catchQuiet(`select -r $sourceList[$i]`)){
+				textScrollList -e -ri $sourceList[$i] $list;
+			}
+		}
+	}
+	select -r $currentSel;
+}
+
+global proc string[] MTA_getValidObjects(string $sourceList[]){
+	string $validObjects[];
+	if (size($sourceList) > 0){
+		for ($i=0; $i<size($sourceList); ++$i){
+			if(`objExists $sourceList[$i]`){
+				string $shapes[] = `listRelatives -fullPath -shapes $sourceList[$i]`;
+				if (`size $shapes` != 0 && `nodeType $shapes[0]` == "mesh"){
+					appendStringArray($validObjects, {$sourceList[$i]}, 1);
+				}
+			}
+		}
+	}
+	return $validObjects;
+}
+
+global proc MTA_loadButton(int $list, int $mode){
+	string $sourceList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	string $targetList = `textScrollList -q -fpn MTA_targetScrollList`;
+	if ($list == 1){
+		$sourceList = `textScrollList -q -fpn MTA_targetScrollList`;
+		$targetList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	}
+	// Clear
+	if ($mode == 2){
+		textScrollList -e -ra $sourceList;
+	}
+	else{
+		string $currentSel[] = `ls -sl -fl`;
+		string $objectShapes[] = `ls -sl -fl -o -dag -g`;
+		//string $objectSel[] = `listRelatives -p -pa $objectShapes`;
+		//$objectSel = stringArrayRemoveDuplicates($objectSel);
+		string $objectSel[] = `filterExpand -sm 12 $objectShapes`;
+		$objectSel = ls("-fl","-l",$objectSel);
+		MTA_checkValidObjects($sourceList);
+		MTA_checkValidObjects($targetList);
+		// Add
+		if ($mode == 0){
+			for ($i=0; $i<size($objectSel); ++$i){
+				catchQuiet(`textScrollList -e -ri $objectSel[$i] $targetList`);
+				catchQuiet(`textScrollList -e -a $objectSel[$i] -utg $objectSel[$i] $sourceList`);
+			}
+		}
+		// Remove
+		else if ($mode == 1){
+			for ($i=0; $i<size($objectSel); ++$i){				
+				catchQuiet(`textScrollList -e -ri $objectSel[$i] $sourceList`);
+			}
+		}
+		select -r $currentSel;
+	}
+	// Save ScrollList items in Maya session
+	$sourceList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	$targetList = `textScrollList -q -fpn MTA_targetScrollList`;
+	MTA_saveScrollListItems($sourceList, "MTA_sourceScrollListArray");
+	MTA_saveScrollListItems($targetList, "MTA_targetScrollListArray");
+}
+
+global proc MTA_selectList(int $list, int $selectAll){
+	string $sourceList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	string $targetList = `textScrollList -q -fpn MTA_targetScrollList`;
+	if ($list == 1){
+		$sourceList = `textScrollList -q -fpn MTA_targetScrollList`;
+		$targetList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	}
+	MTA_checkValidObjects($sourceList);
+	MTA_checkValidObjects($targetList);
+	
+    int $keyModifiers = `getModifiers`;
+	if ($selectAll == 1){
+		string $allListItems[] = `textScrollList -q -ai $sourceList`;
+		/*for ($i=0; $i<size($allListItems); ++$i){
+			textScrollList -e -si $allListItems[$i] $sourceList;
+		}*/
+		if ($keyModifiers == 1 || $keyModifiers == 4){
+			select -add $allListItems;
+		}
+		else{
+			select -r $allListItems;
+		}
+	}
+	else{
+		string $currentSelectedItem[] = `textScrollList -q -sut $sourceList`;
+		if ($keyModifiers == 1 || $keyModifiers == 4){
+			select -add $currentSelectedItem;
+		}
+		else{
+			select -r $currentSelectedItem;
+		}
+	}
+	
+	// Save ScrollList items in Maya session
+	$sourceList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	$targetList = `textScrollList -q -fpn MTA_targetScrollList`;
+	MTA_saveScrollListItems($sourceList, "MTA_sourceScrollListArray");
+	MTA_saveScrollListItems($targetList, "MTA_targetScrollListArray");
+}
+
+global proc string MTA_getCurrentUVSet(string $path){
+	string $uvSet = "";
+	string $shapes[] = `listRelatives -fullPath -shapes $path`;
+	if (`size $shapes` != 0 && `nodeType $shapes[0]` == "mesh"){
+		string $currentUVSet[] = `polyUVSet -query -currentUVSet $shapes[0]`;
+		$uvSet = $currentUVSet[0];
+	}
+	return $uvSet;
+}
+
+global proc MTA_transferAttributes(){
+	undoInfo -ock;
+	// Progress bar
+	global string $gMainProgressBar;
+	progressBar -e -bp -ii 1 -st "Transfer Attributes in progress..." -max 10 $gMainProgressBar;
+	string $currentSel[] = `ls -sl -fl`;
+	// Get source and target meshes
+	string $sourceMeshes[] = MTA_getValidObjects(`optionVar -q "MTA_sourceScrollListArray"`);
+	string $targetMeshes[] = MTA_getValidObjects(`optionVar -q "MTA_targetScrollListArray"`);	
+	string $transferFailed[];
+	progressBar -e -s 1 -st "Transfer Attributes in progress..." $gMainProgressBar;
+	if (size($sourceMeshes) > 0 && size($targetMeshes) > 0){
+		// Get transfer settings
+		
+		// Vertex position
+		int $MTA_VertexPosition = `optionVar -q MTA_VertexPosition`;
+		
+		// Vertex normal
+		int $MTA_VertexNormal = `optionVar -q MTA_VertexNormal`;
+		
+		// UV Sets
+		int $MTA_UVSets = `optionVar -q MTA_UVSets`;
+		if ($MTA_UVSets > 0){
+			$MTA_UVSets = `optionVar -q MTA_UVSetsRb`;
+		}
+		
+		// Color Sets
+		int $MTA_ColorSets = `optionVar -q MTA_ColorSets`;
+		if ($MTA_ColorSets > 0){
+			$MTA_ColorSets = `optionVar -q MTA_ColorSetsRb`;
+		}
+		
+		// Color Borders
+		int $MTA_ColorBorders = `optionVar -q MTA_ColorBorders`;
+		
+		// Sample Space
+		int $MTA_SampleSpace = `optionVar -q MTA_SampleSpace`;
+		if ($MTA_SampleSpace < 3){
+			$MTA_SampleSpace -= 1;
+		}
+		
+		int $MTA_SampleSpaceTmp = 4;
+		if ($MTA_SampleSpace == 4){
+			$MTA_SampleSpaceTmp = 5;
+		}
+		
+		// Search Method
+		int $MTA_SearchMethod = `optionVar -q MTA_SearchMethod`-1;
+		if ($MTA_SearchMethod == 1){
+			$MTA_SearchMethod = 3;
+		}
+		
+		// Flip UVs
+		int $MTA_FlipUVs[] = `optionVar -q MTA_FlipUVs`;
+		int $flipUVs;
+		if ($MTA_FlipUVs[0] == 0 && $MTA_FlipUVs[1] == 0){
+			$flipUVs = 0;
+		}
+		else if ($MTA_FlipUVs[0] == 1 && $MTA_FlipUVs[1] == 0){
+			$flipUVs = 1;
+		}
+		else if ($MTA_FlipUVs[0] == 0 && $MTA_FlipUVs[1] == 1){
+			$flipUVs = 2;
+		}
+		else if ($MTA_FlipUVs[0] == 1 && $MTA_FlipUVs[1] == 1){
+			$flipUVs = 3;
+		}
+		
+		// Mirroring
+		int $MTA_Mirroring[] = `optionVar -q MTA_Mirroring`;
+		float $searchScaleX = 1;
+		float $searchScaleY = 1;
+		float $searchScaleZ = 1;
+		if ($MTA_Mirroring[0] == 1){
+			if ($MTA_Mirroring[1] == 1){
+				$searchScaleX = -1;
+			}
+			if ($MTA_Mirroring[2] == 1){
+				$searchScaleY = -1;
+			}
+			if ($MTA_Mirroring[3] == 1){
+				$searchScaleZ = -1;
+			}
+		}
+		
+		progressBar -e -s 1 -st "Transfer Attributes in progress..." $gMainProgressBar;
+		// Transfer Attributes
+		string $sourceMesh = $sourceMeshes[0];
+		string $duplicatedObjects[];
+		if (size($sourceMeshes) > 1){
+			$duplicatedObjects = `duplicate -rc $sourceMeshes`;
+			$sourceMesh = `group -w $duplicatedObjects`;
+			string $combinedObject[1] = `polyUnite -ch 0 -mergeUVSets 1 -centerPivot $sourceMesh $sourceMesh`;
+			delete -ch $combinedObject;
+			$duplicatedObjects = {$sourceMesh};
+			$sourceMesh = $combinedObject[0];
+		}
+		progressBar -e -s -2 -st "Transfer Attributes in progress..." -max (size($targetMeshes)) $gMainProgressBar;
+		for ($i=0; $i<size($targetMeshes); ++$i){
+			// Create transferAttributes string
+			string $transferAttributesCommand = ("transferAttributes -transferPositions "+$MTA_VertexPosition+" -transferNormals "+$MTA_VertexNormal+" -transferUVs "+$MTA_UVSets+" -transferColors "+$MTA_ColorSets+" -colorBorders "+$MTA_ColorBorders+" -sampleSpace "+$MTA_SampleSpace+" -searchMethod "+$MTA_SearchMethod+" -flipUVs "+$flipUVs+" -searchScaleX "+$searchScaleX+" -searchScaleY "+$searchScaleY+" -searchScaleZ "+$searchScaleZ+" ");
+			// Add current UV set to transferAttributes string
+			string $sourceUvSet = MTA_getCurrentUVSet($sourceMesh);
+			if(size($sourceUvSet) > 0){
+				$transferAttributesCommand += ("-sourceUvSet "+$sourceUvSet+" ");
+				$transferAttributesCommand += ("-sourceUvSpace "+$sourceUvSet+" ");
+				string $targetUvSet = MTA_getCurrentUVSet($targetMeshes[$i]);
+				if(size($targetUvSet) > 0){
+					$transferAttributesCommand += ("-targetUvSet "+$targetUvSet+" ");
+					$transferAttributesCommand += ("-targetUvSpace "+$targetUvSet+" ");
+				}
+				else{
+					$transferAttributesCommand += ("-targetUvSet "+$sourceUvSet+" ");
+					//$transferAttributesCommand += ("-targetUvSpace "+$sourceUvSet+" ");
+				}
+			}
+			// Add objects to transferAttributes string
+			$transferAttributesCommand += (""+$sourceMesh+" "+$targetMeshes[$i]+"");
+			// Run transferAttributes command
+			eval($transferAttributesCommand);
+			// Delete history
+			delete -ch $targetMeshes[$i];
+			
+			// If transfered UVs are not identical to source, try a different sample space.
+			int $polyCompareNum = 0;
+			if ($MTA_SampleSpace > 3){
+				$polyCompareNum = (`polyCompare -iuv $sourceMesh $targetMeshes[$i]` - `polyCompare -c $sourceMesh $targetMeshes[$i]`);
+			}
+			if ($polyCompareNum > 0){
+				// Create transferAttributes string
+				string $transferAttributesCommand = ("transferAttributes -transferUVs "+$MTA_UVSets+" -sampleSpace "+$MTA_SampleSpaceTmp+" -searchMethod "+$MTA_SearchMethod+" ");
+				// Add current UV set to transferAttributes string
+				string $sourceUvSet = MTA_getCurrentUVSet($sourceMesh);
+				if(size($sourceUvSet) > 0){
+					$transferAttributesCommand += ("-sourceUvSet "+$sourceUvSet+" ");
+					$transferAttributesCommand += ("-sourceUvSpace "+$sourceUvSet+" ");
+					string $targetUvSet = MTA_getCurrentUVSet($targetMeshes[$i]);
+					if(size($targetUvSet) > 0){
+						$transferAttributesCommand += ("-targetUvSet "+$targetUvSet+" ");
+						$transferAttributesCommand += ("-targetUvSpace "+$targetUvSet+" ");
+					}
+					else{
+						$transferAttributesCommand += ("-targetUvSet "+$sourceUvSet+" ");
+					}
+				}
+				// Add objects to transferAttributes string
+				$transferAttributesCommand += (""+$sourceMesh+" "+$targetMeshes[$i]+"");
+				// Run transferAttributes command
+				eval($transferAttributesCommand);
+				
+				if ($MTA_SampleSpaceTmp == 4){
+					if ((`polyCompare -iuv $sourceMesh $targetMeshes[$i]` - `polyCompare -c $sourceMesh $targetMeshes[$i]`) > 0){
+						undo();
+					}
+				}
+				if ($MTA_SampleSpaceTmp > 3){
+					if ((`polyCompare -uv $sourceMesh $targetMeshes[$i]` - `polyCompare -c $sourceMesh $targetMeshes[$i]`) > 0){
+						stringArrayInsertAtIndex(size($transferFailed), $transferFailed, $targetMeshes[$i]);
+					}
+				}
+				
+				// Delete history
+				delete -ch $targetMeshes[$i];
+			}
+			
+			progressBar -e -s 1 -st "Transfer Attributes in progress..."  $gMainProgressBar;
+		}
+		if (size($sourceMeshes) > 1){
+			delete $sourceMesh;
+			catchQuiet(`delete $duplicatedObjects`);
+		}
+	}
+	
+	if (size($transferFailed) > 0){
+		print "Transfer Failed on objects:\n";
+		print $transferFailed;
+	}
+	
+	select -r $currentSel;
+	// Print message
+	inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Attributes transfered to target meshes") -fade -pos midCenterTop -fontSize 9;
+	print ("Attributes transfered to target meshes.\n");
+	progressBar -e -ep $gMainProgressBar;
+	undoInfo -cck;
+}
+
+global proc MTA_FixTopologyScale(string $scaleAxis){
+	//string $scaleAxis = ".scaleX";
+	string $objectShapes[] = `ls -sl -fl -o -dag -g`;
+	//string $objectSel[] = `listRelatives -p -pa $objectShapes`;
+	//$objectSel = stringArrayRemoveDuplicates($objectSel);
+	string $objectSel[] = `filterExpand -sm 12 $objectShapes`;
+	$objectSel = ls("-fl","-l",$objectSel);
+	for ($i=0; $i<size($objectSel); ++$i){
+		delete -ch $objectSel[$i];
+		// Get object scale values
+		float $scaleValueX = `getAttr ($objectSel[$i]+".scaleX")`;
+		float $scaleValueY = `getAttr ($objectSel[$i]+".scaleY")`;
+		float $scaleValueZ = `getAttr ($objectSel[$i]+".scaleZ")`;
+		string $scaleValue = `getAttr ($objectSel[$i]+$scaleAxis)`;
+        string $scaleNegative = `substring $scaleValue 1 1`;
+		// Set object scale values to 1
+		setAttr ($objectSel[$i]+".scaleX") 1;
+		setAttr ($objectSel[$i]+".scaleY") 1;
+		setAttr ($objectSel[$i]+".scaleZ") 1;
+		// Set scaleAxis value to -1
+		setAttr ($objectSel[$i]+$scaleAxis) -1;
+		// Freeze scale transformations
+		makeIdentity -a 1 -t 0 -r 0 -s 1 -n 0 -pn 1 $objectSel[$i];
+		// Set object scale value to pre-freeze values
+		setAttr ($objectSel[$i]+".scaleX") $scaleValueX;
+		setAttr ($objectSel[$i]+".scaleY") $scaleValueY;
+		setAttr ($objectSel[$i]+".scaleZ") $scaleValueZ;
+		// Set scaleAxis value to opposite of pre-freeze value
+		float $scaleVal;
+		if ($scaleNegative == "-"){
+			$scaleVal = $scaleValue;
+			setAttr ($objectSel[$i]+$scaleAxis) (abs($scaleVal));
+		}
+		else{
+			$scaleVal = ("-"+$scaleValue);
+			setAttr ($objectSel[$i]+$scaleAxis) $scaleVal;
+		}
+		// Print message
+		print ($objectSel[$i]+$scaleAxis+" set to "+$scaleVal+"\n");
+	}
+}
+
+global proc MTA_Options_Default(int $forceFactorySettings){
+	if (!`optionVar -ex MTA_SaveWindowSize`){
+		optionVar -iv MTA_SaveWindowSize 1;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_VertexPosition`){
+		optionVar -iv MTA_VertexPosition 0;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_VertexNormal`){
+		optionVar -iv MTA_VertexNormal 0;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_UVSets`){
+		optionVar -iv MTA_UVSets 0;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_UVSetsRb`){
+		optionVar -iv MTA_UVSetsRb 2;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_ColorSets`){
+		optionVar -iv MTA_ColorSets 0;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_ColorSetsRb`){
+		optionVar -iv MTA_ColorSetsRb 2;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_FlipUVs`){
+		optionVar -iv MTA_FlipUVs 0;
+		optionVar -iva MTA_FlipUVs 0;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_ColorBorders`){
+		optionVar -iv MTA_ColorBorders 2;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_SampleSpace`){
+		optionVar -iv MTA_SampleSpace 1;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_SearchMethod`){
+		optionVar -iv MTA_SearchMethod 2;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_Mirroring`){
+		optionVar -iv MTA_Mirroring 0;
+		optionVar -iva MTA_Mirroring 0;
+		optionVar -iva MTA_Mirroring 0;
+		optionVar -iva MTA_Mirroring 0;
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_sourceScrollListArray`){
+		optionVar -sva MTA_sourceScrollListArray "";
+		MTA_loadButton(0,2);
+	}
+	
+	if ($forceFactorySettings || !`optionVar -ex MTA_targetScrollListArray`){
+		optionVar -sva MTA_targetScrollListArray "";
+		MTA_loadButton(1,2);
+	}
+	
+}
+
+global proc MTA_Window_Setup(int $forceFactorySettings){
+	MTA_Options_Default ($forceFactorySettings);
+	menuItem -e -cb `optionVar -q MTA_SaveWindowSize` MTA_SaveWindowSize;
+	
+	checkBoxGrp -e -v1 `optionVar -q MTA_VertexPosition` MTA_VertexPosition;	
+	checkBoxGrp -e -v1 `optionVar -q MTA_VertexNormal` MTA_VertexNormal;
+	
+	// UV Sets
+	checkBoxGrp -e -v1 `optionVar -q MTA_UVSets` MTA_UVSets;
+	if (`optionVar -q MTA_UVSets` == 0){
+		radioButtonGrp -e -en false MTA_UVSetsRb;
+		rowLayout -e -en false MTA_FlipUVsRow;
+	}
+	else{
+		radioButtonGrp -e -en true MTA_UVSetsRb;
+		rowLayout -e -en true MTA_FlipUVsRow;
+	}
+	
+	// Color Sets
+	checkBoxGrp -e -v1 `optionVar -q MTA_ColorSets` MTA_ColorSets;
+	if (`optionVar -q MTA_ColorSets` == 0){
+		radioButtonGrp -e -en false MTA_ColorSetsRb;
+		rowLayout -e -en false MTA_ColorBordersRow;
+	}
+	else{
+		radioButtonGrp -e -en true MTA_ColorSetsRb;
+		rowLayout -e -en true MTA_ColorBordersRow;
+	}
+	
+	// Mirroring
+	int $MTA_Mirroring[] = `optionVar -q MTA_Mirroring`;
+	checkBoxGrp -e -va4 $MTA_Mirroring[0] $MTA_Mirroring[1] $MTA_Mirroring[2] $MTA_Mirroring[3] MTA_Mirroring;
+	if ($MTA_Mirroring[0] == 0){
+		checkBoxGrp -e -en2 false -en3 false -en4 false MTA_Mirroring;
+	}
+	else{
+		checkBoxGrp -e -en2 true -en3 true -en4 true MTA_Mirroring;
+	}
+	
+	radioButtonGrp -e -sl `optionVar -q MTA_UVSetsRb` MTA_UVSetsRb;
+	radioButtonGrp -e -sl `optionVar -q MTA_ColorSetsRb` MTA_ColorSetsRb;
+	int $MTA_FlipUVs[] = `optionVar -q MTA_FlipUVs`;
+	checkBoxGrp -e -va2 $MTA_FlipUVs[0] $MTA_FlipUVs[1] MTA_FlipUVs;
+	radioButtonGrp -e -sl `optionVar -q MTA_ColorBorders` MTA_ColorBorders;
+	int $value = `optionVar -q MTA_SampleSpace`;
+	if ($value < 4){
+		radioButtonGrp -e -sl $value MTA_SampleSpace;
+	}
+	else{
+		$value += -3;
+		radioButtonGrp -e -sl $value MTA_SampleSpace2;
+	}
+	radioButtonGrp -e -sl `optionVar -q MTA_SearchMethod` MTA_SearchMethod;	
+	// Restore ScrollList items from Maya session
+	string $sourceList = `textScrollList -q -fpn MTA_sourceScrollList`;
+	string $targetList = `textScrollList -q -fpn MTA_targetScrollList`;
+	string $MTA_sourceScrollListItems[] = `optionVar -q MTA_sourceScrollListArray`;
+	string $MTA_targetScrollListItems[] = `optionVar -q MTA_targetScrollListArray`;
+	for ($i=0; $i<size($MTA_sourceScrollListItems); ++$i){
+		catchQuiet(`textScrollList -e -a $MTA_sourceScrollListItems[$i] -utg $MTA_sourceScrollListItems[$i] $sourceList`);
+	}
+	for ($i=0; $i<size($MTA_targetScrollListItems); ++$i){
+		catchQuiet(`textScrollList -e -a $MTA_targetScrollListItems[$i] -utg $MTA_targetScrollListItems[$i] $targetList`);
+	}
+	MTA_checkValidObjects($sourceList);
+	MTA_checkValidObjects($targetList);
+	//setParent $parent;
+}
+
+
+global proc MTA_Options(){
+	int $value;
+	int $valueArray[];
+	
+	$value = `menuItem -q -cb MTA_SaveWindowSize`;
+	optionVar -iv MTA_SaveWindowSize $value;
+	
+	$value = `checkBoxGrp -q -v1 MTA_VertexPosition`;
+	optionVar -iv MTA_VertexPosition $value;
+	
+	$value = `checkBoxGrp -q -v1 MTA_VertexNormal`;
+	optionVar -iv MTA_VertexNormal $value;
+	
+	$value = `checkBoxGrp -q -v1 MTA_UVSets`;
+	optionVar -iv MTA_UVSets $value;
+	
+	$value = `radioButtonGrp -q -sl MTA_UVSetsRb`;
+	optionVar -iv MTA_UVSetsRb $value;
+	
+	$value = `checkBoxGrp -q -v1 MTA_ColorSets`;
+	optionVar -iv MTA_ColorSets $value;
+	
+	$value = `radioButtonGrp -q -sl MTA_ColorSetsRb`;
+	optionVar -iv MTA_ColorSetsRb $value;
+	
+	$valueArray = `checkBoxGrp -q -va2 MTA_FlipUVs`;
+	optionVar -iv MTA_FlipUVs $valueArray[0];
+	optionVar -iva MTA_FlipUVs $valueArray[1];
+	
+	$value = `radioButtonGrp -q -sl MTA_ColorBorders`;
+	optionVar -iv MTA_ColorBorders $value;
+	
+	$value = `radioButtonGrp -q -sl MTA_SampleSpace`;
+	if ($value < 1){
+		$value = `radioButtonGrp -q -sl MTA_SampleSpace2`;
+		$value += 3;
+	}
+	optionVar -iv MTA_SampleSpace $value;
+	
+	$value = `radioButtonGrp -q -sl MTA_SearchMethod`;
+	optionVar -iv MTA_SearchMethod $value;
+	
+	$valueArray = `checkBoxGrp -q -va4 MTA_Mirroring`;
+	optionVar -iv MTA_Mirroring $valueArray[0];
+	optionVar -iva MTA_Mirroring $valueArray[1];
+	optionVar -iva MTA_Mirroring $valueArray[2];
+	optionVar -iva MTA_Mirroring $valueArray[3];
+	
+	MTA_Window_Setup(0);
+    //setParent $parent;
+}
+
+global proc MTA_Window(){
+	global string $MTA_ScriptDirPath;
+	global string $GENtools_Domain;
+	string $helpUrl = $GENtools_Domain+"/docs/multi-transfer-attributes/";
+	
+	if (`window -ex MultiTransferAttributes`){
+		deleteUI -window MultiTransferAttributes;
+	}
+	window -t "Multi Transfer Attributes" -mb 1 -s 0 -mxb 1 MultiTransferAttributes;
+	
+	menu -l "Edit";
+		menuItem -l "Save Settings" -c "MTA_Options();" -ecr 0;
+		menuItem -l "Reset Settings" -c "MTA_Window_Setup(1);" -ecr 0;
+		menuItem -d 1;
+		menuItem -l "Save Window Size" -c "MTA_Options();" -cb 1 -ecr 0 MTA_SaveWindowSize;
+	setParent ..;
+	menu -l "Help" -helpMenu 1;
+		menuItem -l "Help on Multi Transfer Attributes" -i "help.png" -c ("GT_OpenURL(\""+$helpUrl+"\");") -ecr 0;
+	setParent ..;
+	
+	formLayout MTA_windowForm;
+		tabLayout -tv 0 MTA_tabLayout;
+			formLayout MTA_settingsForm;
+			
+				frameLayout -l "Attribute To Transfer" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 MTA_frameLayout;
+					columnLayout -adj 1 -cat "left" 0;
+						rowLayout -nc 5 -cw5 100 28 88 21 100 -h 22 -cat 1 "right" 1 -ct5 "left" "left" "right" "left" "left" -adj 5;
+							text -l "Vertex position:";
+							checkBoxGrp -ncb 1 -l "" -cw 1 1 -cc "MTA_Options();" -v1 false MTA_VertexPosition;
+							text -l "UV Sets:";
+							checkBoxGrp -ncb 1 -l "" -cw 1 1 -cc "MTA_Options();" -v1 false MTA_UVSets;
+							radioButtonGrp -nrb 2 -l "" -la2 "Current" "All" -cw3 0 69 69 -cat 1 "right" 0 -onc "MTA_Options();" MTA_UVSetsRb;
+						setParent ..;
+						rowLayout -nc 5 -cw5 100 28 88 21 100 -h 22 -cat 1 "right" 1 -ct5 "left" "left" "right" "left" "left" -adj 5;
+							text -l "Vertex normal:";
+							checkBoxGrp -ncb 1 -l "" -cw 1 1 -cc "MTA_Options();" -v1 false MTA_VertexNormal;
+							text -l "Color Sets:";
+							checkBoxGrp -ncb 1 -l "" -cw 1 1 -cc "MTA_Options();" -v1 false MTA_ColorSets;
+							radioButtonGrp -nrb 2 -l "" -la2 "Current" "All" -cw3 0 69 69 -cat 1 "right" 0 -onc "MTA_Options();" MTA_ColorSetsRb;
+						setParent ..;
+						rowLayout -nc 2 -cw 1 100 -h 22 -cat 1 "right" 1 -ct2 "left" "left" -adj 2 MTA_FlipUVsRow;
+							text -l "Flip UVs:";
+							checkBoxGrp -ncb 2 -l "" -la2 "U" "V" -cw3 1 69 100 -cat 1 "right" 0 -cc "MTA_Options();" MTA_FlipUVs;
+						setParent ..;
+						rowLayout -nc 2 -cw 1 100 -h 22 -cat 1 "right" 1 -ct2 "left" "left" -adj 2 MTA_ColorBordersRow;
+							text -l "Color Borders:";
+							radioButtonGrp -nrb 2 -l "" -la2 "Ignore" "Preserve" -cw3 1 69 100 -cat 1 "right" 0 -onc "MTA_Options();" MTA_ColorBorders;
+						setParent ..;
+					setParent ..;
+				setParent ..;
+				
+				frameLayout -l "Attribute Settings" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 MTA_frameLayout2;
+					columnLayout -adj 1 -cat "left" 0;
+						radioButtonGrp -nrb 3 -l "Sample space:" -la3 "World" "Local" "UV" -cw4 104 140 140 140 -cat 1 "right" 5 -onc "MTA_Options();" MTA_SampleSpace;
+						radioButtonGrp -nrb 2 -l "" -la2 "Component" "Topology" -scl MTA_SampleSpace -cw3 104 140 140 -cat 1 "right" 5 -onc "MTA_Options();" MTA_SampleSpace2;
+						radioButtonGrp -nrb 2 -l "Search method:" -la2 "Closest along normal" "Closest to point" -h 22 -cw3 104 140 140 -cat 1 "right" 5 -onc "MTA_Options();" MTA_SearchMethod;
+						//radioButtonGrp -nrb 4 -l "Mirroring:" -la4 "Off" "X" "Y" "Z" -h 22 -cw5 104 69 69 69 69 -cat 1 "right" 5 -onc "MTA_Options();" MTA_Mirroring;
+						checkBoxGrp -ncb 4 -l "Mirroring:" -la4 "" "X" "Y" "Z" -h 22 -cw5 104 69 69 69 100 -cat 1 "right" 5 -cc "MTA_Options();" MTA_Mirroring;
+					setParent ..;
+				setParent ..;
+			
+				frameLayout -l "Source Meshes" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 MTA_sourceMeshesFrame;
+					formLayout MTA_sourceMeshesForm;
+						textScrollList -nr 6 -ams 1 -fn "plainLabelFont" -dkc "MTA_loadButton(0,1);" -sc "MTA_selectList(0,0);" -dcc "MTA_selectList(0,1);" MTA_sourceScrollList;
+						iconTextButton -l "Add" -c "MTA_loadButton(0,0);" -fla 0 -st "textOnly" -rpt 1 MTA_sourceButton;
+						iconTextButton -l "Remove" -c "MTA_loadButton(0,1);" -fla 0 -st "textOnly" -rpt 1 MTA_removeSourceButton;
+						iconTextButton -l "Clear" -c "MTA_loadButton(0,2);" -fla 0 -st "textOnly" -rpt 1 MTA_clearSourceButton;
+					setParent ..;
+				setParent ..;
+				frameLayout -l "Target Meshes" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 MTA_targetMeshesFrame;
+					formLayout MTA_targetMeshesForm;
+						textScrollList -nr 6 -ams 1 -fn "plainLabelFont" -dkc "MTA_loadButton(1,1);" -sc "MTA_selectList(1,0);" -dcc "MTA_selectList(1,1);" MTA_targetScrollList;
+						iconTextButton -l "Add" -c "MTA_loadButton(1,0);" -fla 0 -st "textOnly" -rpt 1 MTA_targetButton;
+						iconTextButton -l "Remove" -c "MTA_loadButton(1,1);" -fla 0 -st "textOnly" -rpt 1 MTA_removeTargetButton;
+						iconTextButton -l "Clear" -c "MTA_loadButton(1,2);" -fla 0 -st "textOnly" -rpt 1 MTA_clearTargetButton;
+					setParent ..;
+				setParent ..;
+				
+			setParent ..;
+		setParent ..;
+		
+		formLayout MTA_buttonForm;
+			iconTextButton -l "Transfer Attributes" -c "MTA_transferAttributes();" -i ($MTA_ScriptDirPath+"icons/MAT_TransferAttributes.png") -st "iconOnly" -rpt 1 MTA_transferButton;
+		setParent ..;
+		
+	setParent ..;
+	
+	// Transfer Attributes PopupMenu
+	popupMenu -p MTA_transferButton;
+		menuItem -l "Scale -X" -i "polyFlip.png" -c "MTA_FixTopologyScale(\".scaleX\");" -ecr 1;
+		menuItem -l "Scale -Y" -i "polyFlip.png" -c "MTA_FixTopologyScale(\".scaleY\");" -ecr 1;
+		menuItem -l "Scale -Z" -i "polyFlip.png" -c "MTA_FixTopologyScale(\".scaleZ\");" -ecr 1;
+	setParent ..;
+	
+	formLayout -e	
+		-af MTA_transferButton "top" 0
+		-af MTA_transferButton "left" 0
+		-af MTA_transferButton "right" 0
+		-an MTA_transferButton "bottom"
+	MTA_buttonForm;
+	
+	formLayout -e
+		-af MTA_tabLayout "top" 0
+		-af MTA_tabLayout "left" 0
+		-af MTA_tabLayout "right" 0
+		-af MTA_tabLayout "bottom" 47
+		
+		-ac MTA_buttonForm "top" 5 MTA_tabLayout
+		-af MTA_buttonForm "left" 5
+		-af MTA_buttonForm "right" 5
+		-an MTA_buttonForm "bottom"
+	MTA_windowForm;
+		
+	formLayout -e
+		-af MTA_frameLayout "top" 4
+		-af MTA_frameLayout "left" 4
+		-af MTA_frameLayout "right" 4
+		-an MTA_frameLayout "bottom"
+		
+		-ac MTA_frameLayout2 "top" 4 MTA_frameLayout
+		-af MTA_frameLayout2 "left" 4
+		-af MTA_frameLayout2 "right" 4
+		-an MTA_frameLayout2 "bottom"
+		
+		-ac MTA_sourceMeshesFrame "top" 5 MTA_frameLayout2
+		-af MTA_sourceMeshesFrame "left" 4
+		-ap MTA_sourceMeshesFrame "right" 2 50
+		-af MTA_sourceMeshesFrame "bottom" 4
+		
+		-ac MTA_targetMeshesFrame "top" 5 MTA_frameLayout2
+		-ap MTA_targetMeshesFrame "left" 2 50 
+		-af MTA_targetMeshesFrame "right" 4
+		-af MTA_targetMeshesFrame "bottom" 4
+	MTA_settingsForm;
+	
+	formLayout -e
+		-af MTA_sourceScrollList "top" 4
+		-af MTA_sourceScrollList "left" 8
+		-af MTA_sourceScrollList "right" 8
+		-af MTA_sourceScrollList "bottom" 32
+		
+		-ac MTA_sourceButton "top" 5 MTA_sourceScrollList
+		-af MTA_sourceButton "left" 8
+		-ap MTA_sourceButton "right" 1 39
+		-an MTA_sourceButton "bottom"
+		
+		-ac MTA_removeSourceButton "top" 5 MTA_sourceScrollList
+		-ap MTA_removeSourceButton "left" 3 39
+		-ap MTA_removeSourceButton "right" 2 76
+		-an MTA_removeSourceButton "bottom"
+		
+		-ac MTA_clearSourceButton "top" 5 MTA_sourceScrollList
+		-ap MTA_clearSourceButton "left" 2 76
+		-af MTA_clearSourceButton "right" 8
+		-an MTA_clearSourceButton "bottom"
+	MTA_sourceMeshesForm;
+	
+	formLayout -e
+		-af MTA_targetScrollList "top" 4
+		-af MTA_targetScrollList "left" 8
+		-af MTA_targetScrollList "right" 8
+		-af MTA_targetScrollList "bottom" 32
+		
+		-ac MTA_targetButton "top" 5 MTA_targetScrollList
+		-af MTA_targetButton "left" 8
+		-ap MTA_targetButton "right" 1 39
+		-an MTA_targetButton "bottom"
+		
+		-ac MTA_removeTargetButton "top" 5 MTA_targetScrollList
+		-ap MTA_removeTargetButton "left" 3 39
+		-ap MTA_removeTargetButton "right" 2 76
+		-an MTA_removeTargetButton "bottom"
+		
+		-ac MTA_clearTargetButton "top" 5 MTA_targetScrollList
+		-ap MTA_clearTargetButton "left" 2 76
+		-af MTA_clearTargetButton "right" 8
+		-an MTA_clearTargetButton "bottom"
+	MTA_targetMeshesForm;
+	
+	MTA_Window_Setup(0);
+	showWindow MultiTransferAttributes;
+	window -e -rtf 1 -s 1 MultiTransferAttributes;
+	if (`optionVar -q MTA_SaveWindowSize` == 0){
+		window -e -w 501 -h 471 MultiTransferAttributes;
+	}
+	setFocus MultiTransferAttributes;
+}

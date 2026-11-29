@@ -1,7 +1,25 @@
 // ==========================================================================
-// GOOGLE-DATA-SETS.JS - Apps Script của file Data Sets, tab "Master Data" (danh mục Nước Hoa + Văn mẫu),
-// deploy làm Web App (PRODUCTS_API_URL)
-// HÀM DOGET() ÁNH XẠ THEO TÊN CỘT CHUẨN TỪ HÀNG TIÊU ĐỀ (HÀNG 2; hàng 1 là nhóm cột / ghi chú, dữ liệu từ hàng 3)
+// GOOGLE-DATA-SETS.JS - Apps Script của file Data Sets, deploy làm Web App (PRODUCTS_API_URL). 1 file, 2 phần:
+//   PHẦN 1 - tab "Master Data" (danh mục Nước Hoa + Văn mẫu): gọi URL như cũ (không tham số)
+//            -> panel tab Nước Hoa / Văn Mẫu / Đơn Hàng, các Mini Tool (ToolShell.loadProducts, .Tìm ID Fragrantica)
+//   PHẦN 2 - tab "Metadata" (Note Hương): gọi URL + "?sheet=notes" -> panel tab Note Hương (notes/notes-tab.js)
+// Deploy: dán đè cả file, Deploy > Manage deployments > sửa deployment cũ > Version: New version (giữ nguyên URL)
+// ==========================================================================
+
+function doGet(e) {
+  var which = e && e.parameter ? String(e.parameter.sheet || "").toLowerCase() : "";
+  var data = which === "notes" ? readMetadataNotes_() : readMasterData_();
+  return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Tên tiêu đề so khớp: bỏ khoảng trắng thừa, không phân biệt hoa thường, chuẩn hóa dấu tiếng Việt (NFC). Dùng cho cả 2 phần
+function headerKey_(v) {
+  return String(v || "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+// ==========================================================================
+// PHẦN 1 - MASTER DATA (Nước Hoa + Văn mẫu)
+// ÁNH XẠ THEO TÊN CỘT CHUẨN TỪ HÀNG TIÊU ĐỀ (HÀNG 2; hàng 1 là nhóm cột / ghi chú, dữ liệu từ hàng 3)
 // Tên trường trả về cho extension giữ nguyên (vd cột "brand_n_name" -> trường "name")
 // Xuân / Hạ / Thu / Đông / Ngày / Đêm lấy từ cột tag (mùa_Xuân, ngày_Đêm...), không đọc cột riêng
 // BỔ SUNG CỘT GIÁ VỐN: giavonfull1..10, giavontest1..10, giavon5ml, giavon10ml, giavon20ml
@@ -11,11 +29,6 @@
 
 var SHEET_NAME = "Master Data";
 var HEADER_ROW = 2;
-
-// Tên tiêu đề so khớp: bỏ khoảng trắng thừa, không phân biệt hoa thường, chuẩn hóa dấu tiếng Việt (NFC)
-function headerKey_(v) {
-  return String(v || "").normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
-}
 
 // Mùa / thời điểm trong cột tag: "..., mùa_Đông, ngày_Đêm" -> { dong: "Đông", dem: "Đêm" } (thiếu thì "")
 var SEASON_TAGS = {
@@ -37,20 +50,14 @@ function seasonsFromTag_(tag) {
   return out;
 }
 
-function doGet(e) {
+function readMasterData_() {
   try {
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
-    if (!sheet) {
-      return ContentService.createTextOutput(JSON.stringify({ error: "Không tìm thấy tab " + SHEET_NAME }))
-             .setMimeType(ContentService.MimeType.JSON);
-    }
-    
+    if (!sheet) return { error: "Không tìm thấy tab " + SHEET_NAME };
+
     var lastRow = sheet.getLastRow();
     var lastCol = sheet.getLastColumn();
-    if (lastRow <= HEADER_ROW || lastCol < 1) {
-      return ContentService.createTextOutput(JSON.stringify([]))
-             .setMimeType(ContentService.MimeType.JSON);
-    }
+    if (lastRow <= HEADER_ROW || lastCol < 1) return [];
     
     // 1. Đọc Hàng Tiêu Đề (hàng 2) để tạo bản đồ tên cột (không phân biệt hoa thường). Trùng tên thì lấy cột đầu tiên
     var headers = sheet.getRange(HEADER_ROW, 1, 1, lastCol).getDisplayValues()[0];
@@ -115,6 +122,15 @@ function doGet(e) {
       middle_notes_en:    "middle_notes_en",
       base_notes_en:      "base_notes_en",
       main_note_en:       "main_note_en",
+      // ID note (cùng thứ tự với cột tên), Mini Tool .Tìm ID Fragrantica Get Data
+      top_notes_id:       "top_notes_id",
+      middle_notes_id:    "middle_notes_id",
+      base_notes_id:      "base_notes_id",
+      main_note_id:       "main_note_id",
+      // ID nước hoa ở 3 mục trang Fragrantica (This perfume reminds me of / People who like this also like / Collections)
+      perfume_similar_id:    "perfume_similar_id",
+      perfume_also_like_id:  "perfume_also_like_id",
+      perfume_collection_id: "perfume_collection_id",
 
       // Thông tin đăng web (Mini Tool "Cập nhật thông tin Sản phẩm"): Tags, Mã SKU (dùng chung cho Mã vạch), Chú thích ảnh
       tag:             "tag",
@@ -275,12 +291,73 @@ function doGet(e) {
       }
       result.push(item);
     }
-    
-    return ContentService.createTextOutput(JSON.stringify(result))
-           .setMimeType(ContentService.MimeType.JSON);
-           
+
+    return result;
+
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ error: err.toString() }))
-           .setMimeType(ContentService.MimeType.JSON);
+    return { error: err.toString() };
+  }
+}
+
+// ==========================================================================
+// PHẦN 2 - METADATA (Note Hương)
+// Tab "Metadata" cùng file: tiêu đề HÀNG 2, dữ liệu từ hàng 3. Tìm cột theo tên tiêu đề (không phân biệt hoa thường)
+// Bỏ dòng: note_id trống / không phải số / = 0, hoặc không có tên nào (tên trống hay "-")
+// Tên trường trả về = đúng tên tiêu đề cột (note_id, note_name_VN...), ô "-" trả về ""
+// ==========================================================================
+var META_SHEET_NAME = "Metadata";
+var META_HEADER_ROW = 2;
+var META_FIELDS = [
+  "note_id",
+  "note_categories",
+  "note_name_EN",
+  "note_name_EN_other",
+  "note_name_VN",
+  "note_img",
+  "note_count",
+  "note_perfume_id",             // ID Fragrantica các nước hoa phổ biến có note (extension chưa dùng)
+  "note_perfume_id_available",   // ID Fragrantica các nước hoa tab Nước Hoa đang có -> trang preview note
+  "note_perfume_id_available_where" // vị trí note trong từng chai trên (cùng thứ tự): 1 top, 2 middle, 3 base, 4 main; vd "2-4, 1-4"
+];
+
+function readMetadataNotes_() {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(META_SHEET_NAME);
+    if (!sheet) return { error: "Không tìm thấy tab " + META_SHEET_NAME };
+    var lastRow = sheet.getLastRow();
+    var lastCol = sheet.getLastColumn();
+    if (lastRow <= META_HEADER_ROW || lastCol < 1) return [];
+
+    var headers = sheet.getRange(META_HEADER_ROW, 1, 1, lastCol).getDisplayValues()[0];
+    var colMap = {};
+    for (var c = 0; c < headers.length; c++) {
+      var h = headerKey_(headers[c]);
+      if (h && colMap[h] === undefined) colMap[h] = c;
+    }
+    if (colMap["note_id"] === undefined) return { error: "Tab " + META_SHEET_NAME + " thiếu cột note_id ở hàng " + META_HEADER_ROW };
+
+    var values = sheet.getRange(META_HEADER_ROW + 1, 1, lastRow - META_HEADER_ROW, lastCol).getDisplayValues();
+    var clean = function (v) {
+      var s = String(v || "").replace(/\s+/g, " ").trim();
+      return s === "-" ? "" : s;
+    };
+    var result = [];
+    for (var r = 0; r < values.length; r++) {
+      var row = values[r];
+      var item = {};
+      for (var f = 0; f < META_FIELDS.length; f++) {
+        var idx = colMap[headerKey_(META_FIELDS[f])];
+        item[META_FIELDS[f]] = idx !== undefined && idx < row.length ? clean(row[idx]) : "";
+      }
+      var id = Number(String(item.note_id).replace(/[.,\s]/g, ""));
+      if (!id || !isFinite(id) || id <= 0) continue;
+      if (!item.note_name_EN && !item.note_name_VN) continue;
+      item.note_id = String(id);
+      item.note_count = item.note_count.replace(/[.,\s]/g, "");
+      result.push(item);
+    }
+    return result;
+  } catch (err) {
+    return { error: err.toString() };
   }
 }

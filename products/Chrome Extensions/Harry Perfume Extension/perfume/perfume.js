@@ -61,101 +61,95 @@ function updateProductCount(visibleCount, totalCount) {
   if (searchCountBar) searchCountBar.style.display = totalCount > 0 ? "flex" : "none";
 }
 
-// Hàm dựng bảng hiển thị giá 3 cột chuẩn thống nhất (Loại | Giá | Tồn Kho) dùng chung cho cả Giá Bán và Giá Vốn
+// Bảng giá 5 cột dùng chung cho Giá Bán và Giá Vốn:
+//   Loại (Full / Tester / Gốc) | Giá | SL (tối đa 2 chữ số)  ┃  Chiết | Giá chiết
+// Bên trái và bên phải xếp song song, số dòng = bên nào nhiều hơn; luôn đủ 5 cột + vạch dọc (bên nào không có giá
+// thì để trống)
 function renderProductPriceTable(prod, isCost) {
-  const rows = [];
+  const left = [];
+  const right = [];
+  const isSet = v => v && v !== "-";
+  const label = (dt, kind, prefixes) => {
+    const dtVal = formatDungTichValue(dt);
+    if (!dtVal) return kind;
+    const low = dtVal.toLowerCase();
+    return prefixes.some(p => low.startsWith(p)) ? dtVal : `${kind} ${dtVal}`;
+  };
+  // Số lượng: không có = ô trống; 0 = đỏ; > 99 = "99+" (cột chỉ rộng 2 chữ số)
+  const qtyHTML = (st, cls) => {
+    if (!isSet(st)) return `<span class="price-col-stock ${cls}"></span>`;
+    const n = Number(st);
+    const txt = Number.isFinite(n) && n > 99 ? "99+" : st;
+    return `<span class="price-col-stock ${cls} ${st === "0" ? "stock-zero" : "stock-positive"}" title="${escAttr(st)}">${escAttr(txt)}</span>`;
+  };
+  // Tên loại dài: cắt "…" bên TRÁI để giữ phần cuối (dung tích) - xem .price-col-name trong perfume.css
+  const pushLeft = (cls, typeName, p, st) => left.push(
+    `<span class="price-col-type price-col-name ${cls}" title="${escAttr(typeName)}"><bdi>${escAttr(typeName)}</bdi></span>` +
+    `<span class="price-col-val ${cls}">${formatPriceShort(p)}</span>` +
+    qtyHTML(st, cls)
+  );
 
   // 1. Fullbox 1..10
   for (let i = 1; i <= 10; i++) {
     const p = cleanString(isCost ? prod['giavonfull' + i] : prod['giafull' + i]);
-    const dt = cleanString(prod['dungtich' + i]);
-    const st = cleanString(prod['tonkhofull' + i]);
-    if (p && p !== "-") {
-      const dtVal = formatDungTichValue(dt);
-      const typeName = dtVal ? (dtVal.toLowerCase().startsWith("full") ? dtVal : `Full ${dtVal}`) : "Full";
-      const shortPrice = formatPriceShort(p);
-      const stockHTML = (st && st !== "-")
-        ? `<span class="price-col-stock ${st === "0" ? "stock-zero" : "stock-positive"}">(${st === "0" ? "0" : st})</span>`
-        : `<span class="price-col-stock stock-empty">-</span>`;
-      const rowClass = isCost ? "product-price-row price-row-full-cost" : "product-price-row price-row-full";
-      rows.push(`
-        <div class="${rowClass}">
-          <span class="price-col-type">${typeName}</span>
-          <span class="price-col-val">${shortPrice}</span>
-          ${stockHTML}
-        </div>
-      `);
+    if (isSet(p)) {
+      pushLeft(isCost ? "price-row-full-cost" : "price-row-full", label(cleanString(prod['dungtich' + i]), "Full", ["full"]),
+        p, cleanString(prod['tonkhofull' + i]));
     }
   }
 
-  // 2. Tester 1..10
+  // 2. Tester 1..10 (không có cột tồn kho)
   for (let i = 1; i <= 10; i++) {
     const p = cleanString(isCost ? prod['giavontest' + i] : prod['giatester' + i]);
-    const dt = cleanString(prod['dungtich' + i]);
-    if (p && p !== "-") {
-      const dtVal = formatDungTichValue(dt);
-      const typeName = dtVal ? (dtVal.toLowerCase().startsWith("tester") ? dtVal : `Tester ${dtVal}`) : "Tester";
-      const shortPrice = formatPriceShort(p);
-      rows.push(`
-        <div class="product-price-row price-row-tester">
-          <span class="price-col-type">${typeName}</span>
-          <span class="price-col-val">${shortPrice}</span>
-          <span class="price-col-stock stock-empty">-</span>
-        </div>
-      `);
-    }
+    if (isSet(p)) pushLeft("price-row-tester", label(cleanString(prod['dungtich' + i]), "Tester", ["tester"]), p, "");
   }
 
-  // 3. Chiết 5ml, 10ml, 20ml
-  const chietKeys = ["5ml", "10ml", "20ml"];
-  chietKeys.forEach(k => {
-    const p = cleanString(isCost ? prod['giavon' + k] : prod['gia' + k]);
-    if (p && p !== "-") {
-      const shortPrice = formatPriceShort(p);
-      rows.push(`
-        <div class="product-price-row price-row-chiet">
-          <span class="price-col-type">${k}</span>
-          <span class="price-col-val">${shortPrice}</span>
-          <span class="price-col-stock stock-empty">-</span>
-        </div>
-      `);
-    }
-  });
-
-  // 4. Gốc 1..5 (Chỉ hiển thị ở chế độ Giá Bán vì không có cột giá vốn gốc)
+  // 3. Gốc 1..5 (chỉ Giá Bán vì không có cột giá vốn gốc)
   if (!isCost) {
     for (let i = 1; i <= 5; i++) {
       const p = cleanString(prod['giagoc' + i]);
-      const dt = cleanString(prod['dungtichgoc' + i]);
-      const st = cleanString(prod['tonkhogoc' + i]);
-      if (p && p !== "-") {
-        const dtVal = formatDungTichValue(dt);
-        const typeName = dtVal ? (dtVal.toLowerCase().startsWith("gốc") || dtVal.toLowerCase().startsWith("goc") ? dtVal : `Gốc ${dtVal}`) : "Gốc";
-        const shortPrice = formatPriceShort(p);
-        const stockHTML = (st && st !== "-")
-          ? `<span class="price-col-stock ${st === "0" ? "stock-zero" : "stock-positive"}">(${st === "0" ? "0" : st})</span>`
-          : `<span class="price-col-stock stock-empty">-</span>`;
-        rows.push(`
-          <div class="product-price-row price-row-goc">
-            <span class="price-col-type">${typeName}</span>
-            <span class="price-col-val">${shortPrice}</span>
-            ${stockHTML}
-          </div>
-        `);
+      if (isSet(p)) {
+        pushLeft("price-row-goc", label(cleanString(prod['dungtichgoc' + i]), "Gốc", ["gốc", "goc"]),
+          p, cleanString(prod['tonkhogoc' + i]));
       }
     }
   }
 
-  if (rows.length === 0) return "";
-  return `<div class="product-price-table ${isCost ? 'price-table-cost' : 'price-table-sell'}">${rows.join("")}</div>`;
+  // 4. Chiết 5ml, 10ml, 20ml (cột phải, không có tồn kho)
+  ["5ml", "10ml", "20ml"].forEach(k => {
+    const p = cleanString(isCost ? prod['giavon' + k] : prod['gia' + k]);
+    if (isSet(p)) {
+      right.push(`<span class="price-col-type price-row-chiet">${k}</span>` +
+        `<span class="price-col-val price-row-chiet">${formatPriceShort(p)}</span>`);
+    }
+  });
+
+  const rowCount = Math.max(left.length, right.length);
+  if (rowCount === 0) return "";
+  const emptyLeft = "<span></span><span></span><span></span>";
+  const emptyRight = "<span></span><span></span>";
+  const cells = [];
+  for (let r = 0; r < rowCount; r++) {
+    cells.push(left[r] || emptyLeft);
+    if (r === 0) cells.push(`<span class="price-col-sep" style="grid-row: 1 / span ${rowCount}"></span>`);
+    cells.push(right[r] || emptyRight);
+  }
+  return `<div class="product-price-table ${isCost ? 'price-table-cost' : 'price-table-sell'}">${cells.join("")}</div>`;
+}
+
+// Chai tên bắt đầu bằng "_HP" (hàng nội bộ): chỉ ẩn khỏi danh sách tab Nước Hoa. allProducts vẫn giữ nguyên nên
+// Đơn hàng, Note Hương, Mini Tools... vẫn thấy
+function isHiddenInPerfumeList(prod) {
+  return cleanString(prod && prod.name).toUpperCase().startsWith("_HP");
 }
 
 // Hiển thị danh sách sản phẩm
 function renderList(products) {
+  products = products.filter(p => !isHiddenInPerfumeList(p));
   window.currentPerfumeList = products;
   searchResult.innerHTML = "";
-  
-  updateProductCount(products.length, allProducts.length);
+
+  updateProductCount(products.length, allProducts.filter(p => !isHiddenInPerfumeList(p)).length);
   
   if (products.length === 0) {
     searchResult.innerHTML = `
@@ -167,53 +161,57 @@ function renderList(products) {
     return;
   }
   
-  const isCost = !!window.isCostPriceMode;
-
-  products.forEach(prod => {
-    const item = document.createElement("div");
-    item.className = "search-item";
-    
-    const imgUrl = cleanString(prod.img);
-    let imgHTML = "";
-    if (imgUrl && imgUrl !== "-" && imgUrl.startsWith("http")) {
-      imgHTML = `<img src="${imgUrl}" class="item-thumb" alt="${cleanString(prod.name)}" loading="lazy">`;
-    } else {
-      imgHTML = `<img src="svg/logo.svg" class="item-thumb item-thumb-placeholder" alt="${cleanString(prod.name)}">`;
-    }
-    
-    const stockInfo = getProductTotalStock(prod);
-    const stockBadge = stockInfo.hasValid
-      ? `<span class="item-stock${stockInfo.total === 0 ? ' item-stock-zero' : ''}">📦${stockInfo.total}</span>`
-      : "";
-
-    // Nút Fragrantica cùng hàng, bên phải bảng giá (chỉ khi có fragrantica_id): mở trang ở tab mới, không mở chi tiết
-    const fragUrl = getFragranticaUrl(prod);
-    const fragLink = fragUrl
-      ? `<a class="item-fragrantica" href="${escAttr(fragUrl)}" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>`
-      : "";
-
-    const priceTable = renderProductPriceTable(prod, isCost);
-    const priceRow = fragLink ? `<div class="item-price-line">${priceTable}${fragLink}</div>` : priceTable;
-    // Không có bảng giá: CSS xếp 2 cột (tên | tồn kho + icon), xem .search-item.no-price trong perfume.css
-    if (!priceTable) item.classList.add("no-price");
-
-    item.innerHTML = `
-      ${imgHTML}
-      <div class="item-info">
-        <div class="item-name-row">
-          <span class="item-text">${getProductDisplayNameHTML(prod)}</span>
-          ${stockBadge}
-        </div>
-        ${priceRow}
-      </div>
-    `;
-    item.addEventListener("click", (e) => {
-      if (e.target.closest(".item-fragrantica")) return;
-      showDetail(prod);
-    });
-    searchResult.appendChild(item);
-  });
+  products.forEach(prod => searchResult.appendChild(buildProductCard(prod)));
 }
+
+// 1 thẻ sản phẩm (ảnh, tên, tồn kho, bảng giá, nút Fragrantica). Dùng chung cho danh sách Nước Hoa và trang preview
+// Note Hương (notes/notes-preview.js). onOpen: bấm thẻ (mặc định mở chi tiết showDetail)
+function buildProductCard(prod, onOpen) {
+  const isCost = !!window.isCostPriceMode;
+  const item = document.createElement("div");
+  item.className = "search-item";
+
+  const imgUrl = cleanString(prod.img);
+  let imgHTML = "";
+  if (imgUrl && imgUrl !== "-" && imgUrl.startsWith("http")) {
+    imgHTML = `<img src="${imgUrl}" class="item-thumb" alt="${cleanString(prod.name)}" loading="lazy">`;
+  } else {
+    imgHTML = `<img src="svg/logo.svg" class="item-thumb item-thumb-placeholder" alt="${cleanString(prod.name)}">`;
+  }
+  
+  const stockInfo = getProductTotalStock(prod);
+  const stockBadge = stockInfo.hasValid
+    ? `<span class="item-stock${stockInfo.total === 0 ? ' item-stock-zero' : ''}">📦${stockInfo.total}</span>`
+    : "";
+
+  // Nút Fragrantica đè góc phải dưới ảnh chai (chỉ khi có fragrantica_id): mở trang ở tab mới, không mở chi tiết.
+  // Không chiếm chỗ của bảng giá -> bảng giá dùng hết bề ngang
+  const fragUrl = getFragranticaUrl(prod);
+  const fragLink = fragUrl
+    ? `<a class="item-fragrantica" href="${escAttr(fragUrl)}" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>`
+    : "";
+
+  const priceTable = renderProductPriceTable(prod, isCost);
+  // Không có bảng giá: CSS xếp 2 cột (tên | tồn kho), xem .search-item.no-price trong perfume.css
+  if (!priceTable) item.classList.add("no-price");
+
+  item.innerHTML = `
+    <div class="item-thumb-wrap">${imgHTML}${fragLink}</div>
+    <div class="item-info">
+      <div class="item-name-row">
+        <span class="item-text">${getProductDisplayNameHTML(prod)}</span>
+        ${stockBadge}
+      </div>
+      ${priceTable}
+    </div>
+  `;
+  item.addEventListener("click", (e) => {
+    if (e.target.closest(".item-fragrantica")) return;
+    (onOpen || showDetail)(prod);
+  });
+  return item;
+}
+window.buildProductCard = buildProductCard;
 
 // Hàm performSearch đã được chuyển sang perfume-search.js
 

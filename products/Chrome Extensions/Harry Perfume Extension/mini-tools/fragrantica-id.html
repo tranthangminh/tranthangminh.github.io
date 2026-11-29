@@ -52,6 +52,10 @@
         </div>
         <button type="button" class="btn-action" id="btnReload" title="Tải lại tên / năm / giới tính / ID từ Data Sets (giữ kết quả đã tìm)">Tải lại</button>
         <button type="button" class="btn-action" id="btnColumns">Cột</button>
+        <div class="tool-freeze">
+          <button type="button" class="btn-action" id="btnFreeze" aria-haspopup="menu" aria-expanded="false">Cố định</button>
+          <div class="tool-freeze-menu" id="freezeMenu" role="menu" hidden></div>
+        </div>
         <select id="filterSelect" class="toolbar-select" title="Lọc dòng hiển thị">
           <option value="all">Tất Cả</option>
           <option value="ok">Đã Đúng</option>
@@ -63,7 +67,7 @@
           <option value="az">A-Z</option>
         </select>
         <button type="button" class="btn-action" id="btnCopyId" title="Copy cột ID theo thứ tự dòng sheet: ưu tiên ID có sẵn trên sheet, sheet trống thì lấy ID tìm được (chưa có để trống)">Copy ID</button>
-        <button type="button" class="btn-action" id="btnCopyData" title="Copy từ cột ID tới hết theo thứ tự dòng + cột sheet (ID, Main Accords, namramat, Collections, 20 cột vote, 4 cột notes). Ưu tiên data Get về; ô chưa Get hoặc Fragrantica không có (-) thì giữ giá trị sheet">Copy Data</button>
+        <button type="button" class="btn-action" id="btnCopyData" title="Copy từ cột ID tới hết theo thứ tự dòng + cột sheet (ID, Main Accords, namramat, Collections, 20 cột vote, 4 cột notes, 4 cột ID note top_notes_id / middle_notes_id / base_notes_id / main_note_id, 3 cột ID nước hoa perfume_similar_id / perfume_also_like_id / perfume_collection_id = 35 cột). Ưu tiên data Get về; ô chưa Get hoặc Fragrantica không có (-) thì giữ giá trị sheet">Copy Data</button>
         <button type="button" class="btn-action btn-toolbar-icon" id="btnTogglePreview" title="Ảnh lớn: Bật (bấm để tắt)" aria-label="Ảnh lớn"><span class="icon-mask tool-icon" style="mask-image:url('../svg/images.svg');-webkit-mask-image:url('../svg/images.svg')"></span></button>
         <button type="button" class="btn-action btn-clear btn-toolbar-icon" id="btnClearAll" title="Xóa toàn bộ kết quả đã tìm (dữ liệu Data Sets giữ nguyên) - bấm 2 lần" aria-label="Xóa kết quả"><span class="icon-mask tool-icon" style="mask-image:url('../svg/delete.svg');-webkit-mask-image:url('../svg/delete.svg')"></span></button>
       </div>

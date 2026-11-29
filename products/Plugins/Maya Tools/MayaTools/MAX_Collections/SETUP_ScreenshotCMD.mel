@@ -1,0 +1,59 @@
+global proc SETUP_ScreenshotCMD(){
+    //Image size: Screenshot window > Screenshot Set Up window > render settings
+    int $tempVarW;
+    int $tempVarH;
+    if (`intField -exists WidthIntField` && `intField -exists HeightIntField`){
+        $tempVarW = `intField -q -v WidthIntField`;
+        $tempVarH = `intField -q -v HeightIntField`;
+    }else if (`intField -exists ImageWidthField` && `intField -exists ImageHeightField`){
+        $tempVarW = `intField -q -v ImageWidthField`;
+        $tempVarH = `intField -q -v ImageHeightField`;
+    }else{
+        $tempVarW = `getAttr defaultResolution.width`;
+        $tempVarH = `getAttr defaultResolution.height`;
+    }
+
+    string $FBXExportPath;
+    string $scenePath = `file -q -sn`;
+    $FBXExportPath = `ScenePath`;
+
+    string $imgFileName;
+    file -save;
+    
+    if($scenePath != ""){
+        $dirArrDefault = stringToStringArray($scenePath, "/");
+        $imgFileName = $dirArrDefault[(size($dirArrDefault)-1)];
+        string $buffer[];
+        tokenize $imgFileName "." $buffer;
+        $imgFileName = "";
+        for ($i = 0; $i <= (size($buffer)-2); $i++){
+            if($i > 0) $imgFileName = $imgFileName + ".";
+            $imgFileName = $imgFileName + $buffer[$i];
+        }
+        stringArrayRemoveAtIndex(size($dirArrDefault)-1, $dirArrDefault);
+        $dirDefault = stringArrayToString($dirArrDefault, "/");
+    }
+    //MAKE A COPY FILE: <scene>_<number>.jpg, next number = biggest + 1
+    string $shotFolder = $FBXExportPath + "_screenshot/";
+    sysFile -makeDir $shotFolder;
+    int $number = MAX_NextFileNumber($shotFolder, $imgFileName + "_", ".jpg");
+    if ($number > 9999){
+        warning ("This scene already has 9999 screenshots, move or delete old ones in: " + $shotFolder);
+        return;
+    }
+    string $JPGExportPath = $shotFolder + $imgFileName + "_" + $number + ".jpg";
+
+    //HUD and image format change only for the playblast, the user's own state is put back
+    //even when the playblast fails
+    int $oldHUD = `headsUpDisplay -q -layoutVisibility`;
+    if (`checkBox -exists HideTextButton`){
+        if (`checkBox -q -v HideTextButton` == 1) headsUpDisplay -layoutVisibility 0;
+    }
+    int $oldImageFormat = `getAttr "defaultRenderGlobals.imageFormat"`;
+    setAttr "defaultRenderGlobals.imageFormat" 8;
+    int $failed = catch(`playblast -st 1 -et 1 -v 0 -fmt "image" -qlt 100 -p 100 -w $tempVarW -h $tempVarH -fp 0 -cf $JPGExportPath`);
+    setAttr "defaultRenderGlobals.imageFormat" $oldImageFormat;
+    headsUpDisplay -layoutVisibility $oldHUD;
+    if ($failed) warning "Screenshot failed, see Script Editor.";
+}
+SETUP_ScreenshotCMD;

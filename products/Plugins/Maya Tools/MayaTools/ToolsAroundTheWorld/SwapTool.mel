@@ -1,0 +1,210 @@
+if (`workspaceControl -exists SwapTool`){
+    workspaceControl -e -r SwapTool;}
+else workspaceControl -minimumWidth 240 -retain false -floating 1 -uiScript "SwapToolUI" SwapTool;
+
+global proc SWAPTOOL_ReadLayers (){
+	// put objects in list
+	int $sizeLayer = (size(`ls -type "displayLayer"`) * 13) + 13;
+    for ($i in `ls -type "displayLayer"`) textScrollList -e -a($i) -h $sizeLayer LayersList;
+    textScrollList -e -ri "defaultLayer" LayersList;
+    if ($sizeLayer > 500) textScrollList -e -h 500 LodsList;
+}
+global proc SWAPTOOL_ShowLayer (){
+    string $listLayers[] = `textScrollList -q -si LayersList`;
+    layerEditorLayerButtonSelect 0 listLayers[0];
+    if (size($listLayers) > 0){
+        for ($i in $listLayers){
+            layerEditorLayerButtonSelect 4 $i;
+        }
+    }
+    setLayerTo selected".visibility" 1;
+}
+
+global proc SwapToolUI(){
+    global float $gMAX_repeatLast[];
+    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    global float $gMAX_cOrange[], $gMAX_bgTertiary[];
+    
+    global string $object01;
+    global string $object02;
+    
+    global int $swapstring01 = 1;
+    global int $undoRedoVar = 1; //0 is Redo, 1 is Undo
+    
+    columnLayout -adj 1;
+        ////////////////////////////////////////////////////////
+	    frameLayout -l "Layers Management" -cll 1 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -cc "workspaceControl -e -rsh 100 SwapTool";
+	        columnLayout -adj 1;
+        	    rowLayout -nc 2 -adj 2;
+        	        button -w 120 -h 35 -l "Update" -c "textScrollList -e -ra LayersList; SWAPTOOL_ReadLayers";
+        	        button -w 120 -h 35 -l "Show All Layer" -c "setLayerTo all\".visibility\" 1;";
+        	    setParent ..;
+        	    frameLayout -l "Layers Settings" -cll 1 -cl 1 -cc "workspaceControl -e -rsh 100 SwapTool;";
+        	        rowLayout -nc 2 -adj 2 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+            	        frameLayout -l "All Layers"; columnLayout -adj 1;
+            	            button -w 120 -h 20 -l "Normal" -c "setLayerTo all\".displayType\" 0;";
+            	            button -w 120 -h 20 -l "Template" -c "setLayerTo all\".displayType\" 1;";
+            	            button -w 120 -h 20 -l "Reference" -c "setLayerTo all\".displayType\" 2;";
+            	            button -w 120 -h 20 -l "Shaded Mode" -c "setLayerTo all\".shading\" 1;";
+            	            button -w 120 -h 20 -l "Unshaded" -c "setLayerTo all\".shading\" 0;";
+            	        setParent ..; setParent ..;
+            	        frameLayout -l "Selected Layers"; columnLayout -adj 1;
+            	            button -w 120 -h 20 -l "Normal Mode" -c "setLayerTo selected\".displayType\" 0;";
+            	            button -w 120 -h 20 -l "Template Mode" -c "setLayerTo selected\".displayType\" 1;";
+            	            button -w 120 -h 20 -l "Reference Mode" -c "setLayerTo selected\".displayType\" 2;";
+            	            button -w 120 -h 20 -l "Shaded Mode" -c "setLayerTo selected\".shading\" 1;";
+            	            button -w 120 -h 20 -l "Unshaded" -c "setLayerTo selected\".shading\" 0;";
+            	        setParent ..; setParent ..;
+            	    setParent ..;
+        	    setParent ..;
+        	    textScrollList -h 30 -w 238 -allowMultiSelection 1
+        	        -sc "setLayerTo all\".visibility\" 0; SWAPTOOL_ShowLayer" 
+        	        -dcc "layerEditorSelectObjects \"\";" LayersList;
+        	setParent ..;
+	    setParent ..;
+        ////////////////////////////////////////////////////////
+	    frameLayout -l "Swap 2 Objects" -cll 1 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -cc "workspaceControl -e -rsh 100 SwapTool";
+	        columnLayout -adj 1;
+        	    rowLayout -nc 2 -adj 2;
+        	        button -w 120 -h 35 -l "Store 2 Objects" -c "SWAPTOOL_StoreCMD();" -ann "Guide: Choose 2 Objects" -bgc $gMAX_cOrange[0] $gMAX_cOrange[1] $gMAX_cOrange[2] Store2ObjsButtton;
+        	        button -w 120 -h 35 -en 0 -l "Show 2 Objects" -c "showHidden (`textScrollList -q -ai SwapList`);" Show2ObjsButtton;
+        	    setParent ..;
+        	    textScrollList -h 30 -w 238 -en 0 -allowMultiSelection 1 -a "No Object is Stored"
+                    -sc "$swaptring = 1; hide `textScrollList -q -ai LodsList`; showHidden `textScrollList -q -si LodsList`;" 
+                    -dcc "select -r `textScrollList -q -si LodsList`; showHidden `textScrollList -q -si LodsList`;" SwapList;
+        	    iconTextButton -h 50 -en 0 -l "Swap 2 Objects" -rpt 1 -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] -c "SWAPTOOL_SwapCMD();"
+        	        -style "textOnly" -i1 "polyMergeVertex.png" Swap2ObjsButtton;
+        	setParent ..;
+	    setParent ..;
+    	////////////////////////////////////////////////////////
+    	frameLayout -l "Swap Tool" -cll 1  -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -cc "workspaceControl -e -rsh 100 SwapTool";
+        	columnLayout -adj 1;
+            	rowLayout -nc 3 -adj 2;
+                    button -w 120 -h 40 -l "Get" -c "SWAPTOOL_GetSelectedObjFN(); workspaceControl -e -rsh 100 SwapTool;" -ann "Guide: Choose more than 2 Objects" -bgc $gMAX_cOrange[0] $gMAX_cOrange[1] $gMAX_cOrange[2];
+                        popupMenu; menuItem -l "Turn on Undo then Redo" -c "iconTextButton -e -vis 1 UndoThenRedoButton;";
+                    button -h 40 -en 0 -l "Show All" -c "SWAPTOOL_ShowAllAction();" ShowAllButtton;
+                setParent ..;
+                iconTextButton -h 25 -rpt 1 -vis 0 -l "Undo then Redo" -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] -c "SWAPTOOL_UndoThenRedoCMD" -style "textOnly" UndoThenRedoButton;
+            	iconTextButton -h 30 -l "No Object is Gotten" -en 0 -style "iconAndTextHorizontal" -c "select `textScrollList -q -ai LodsList`" IconGroup;
+                textScrollList -h 52 -w 238 -vis 0 -allowMultiSelection 1
+                    -sc "$swaptring = 1; hide `textScrollList -q -ai LodsList`; showHidden `textScrollList -q -si LodsList`;" 
+                    -dcc "select -r `textScrollList -q -si LodsList`; showHidden `textScrollList -q -si LodsList`;" LodsList;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    SWAPTOOL_ReadLayers;
+}
+global proc SWAPTOOL_UndoThenRedoCMD(){
+    global int $undoRedoVar;
+    if ($undoRedoVar == 0){
+        $undoRedoVar = 1;
+        Redo;
+    }
+    else {
+        $undoRedoVar = 0;
+        Undo;
+    }
+}
+//SWAP 2 OBJECTS - Store
+global proc SWAPTOOL_StoreCMD (){
+    string $selectedObj[] = `ls -sl`;
+    if (`size($selectedObj)` < 2){
+        confirmDialog -title "Error" -message "Please choose 2 objects" -button "OK" -defaultButton "OK";
+    }
+    else{
+        if (`size($selectedObj)` > 2) confirmDialog -title "Warning" -message "Only first 2 objects are stored" -button "OK" -defaultButton "OK";
+        textScrollList -e -ra SwapList;
+        for ($i = 0; $i < 2; $i ++){
+            textScrollList -e -a $selectedObj[$i] SwapList;
+        }
+        textScrollList -e -en 1 SwapList;
+        iconTextButton -e -en 1 Swap2ObjsButtton;
+        button -e -en 1 Show2ObjsButtton;
+    }
+    workspaceControl -e -rsh 100 SwapTool;
+}
+//SWAP 2 OBJECTS - Swap
+global proc SWAPTOOL_SwapCMD (){
+    global int $swapstring01;
+    global int $undoRedoVar;
+	$undoRedoVar = 1;
+	string $listObj[] = `textScrollList -q -ai SwapList`;
+    if($swapstring01 == 1){
+        showHidden $listObj[0];
+        hide $listObj[1];
+        $swapstring01 = 2;
+    }else {
+        showHidden $listObj[1];
+        hide $listObj[0];
+        $swapstring01 = 1;
+    }
+}
+
+//SWAP Tool -  Get Selected Objects BUTTON
+global proc SWAPTOOL_GetSelectedObjFN(){
+    string $groupname;
+    global int $undoRedoVar;
+    $undoRedoVar = 1;
+    
+    string $tempVar[] = `ls -sl`;
+    //select nothing and get
+    if ($tempVar[0] == ""){
+        select -allDagObjects;
+        string $tempVar[] = `ls -sl`;
+        $groupname = "All Objects in the Scene Selected";
+    }
+    else if (size($tempVar) == 1) $groupname = $tempVar[0];
+    //select group and get
+    else $groupname = "Specific Objects are Selected";
+    SWAPTOOL_readSwapgroup($groupname);
+}
+
+//SWAP Tool - 
+global proc SWAPTOOL_ShowAllAction () { // REFRESH AND SHOW ALL BUTTON
+    global int $undoRedoVar;
+	$undoRedoVar = 1;
+    showHidden (`textScrollList -q -ai LodsList`);
+    
+    string $currentGroup = `iconTextButton -q -l IconGroup`;
+    if ($currentGroup != "Specific Objects are Selected" || $currentGroup != "All Objects in the Scene Selected"){
+        select $currentGroup;
+        SWAPTOOL_GetSelectedObjFN;
+    }
+}
+//SWAP Tool - Read and import and objects to list
+global proc SWAPTOOL_readSwapgroup (string $groupname){
+	string $listName[];
+	int $errorVar = 0;
+	// Get Selected Objects
+	if ($groupname == "Specific Objects are Selected" || $groupname == "All Objects in the Scene Selected"){
+	    textScrollList -e -ra LodsList;
+	    $listName = `ls -sl`;
+	    // put objects in list
+        for ($i in $listName) textScrollList -e -a($i) LodsList;
+        if ($groupname == "All Objects in the Scene Selected") iconTextButton -e -en 1 -l "Show All" -i1 "menuIconChannels.png" -l $groupname IconGroup;
+        else iconTextButton -e -en 1 -i1 "editPCM.png" -l $groupname IconGroup;
+        button -e -en 1 -l "Show All" ShowAllButtton;
+	}
+	// Get Group
+	else {
+        select `listRelatives -f $groupname`;
+        $listName = `ls -sl`;
+        if (size($listName) < 2){
+            $errorVar = 1;
+            confirmDialog -title "Error" -message "Please select a group has more than 2 objects" -button "OK" -defaultButton "OK";
+        }
+    	else {
+    	    textScrollList -e -ra LodsList;
+    	    for ($j in $listName) textScrollList -e -a($j) LodsList;
+            iconTextButton -e -en 1 -i1 "setEdEditMode.png" -l $groupname IconGroup;
+            button -e -en 1 -l "Update list &&\nShow All" ShowAllButtton;
+        }
+	}
+	if ($errorVar == 0){
+    	textScrollList -e -vis 1 LodsList;
+    	int $lodListHeight = (size($listName) * 13) + 26;
+    	if ($lodListHeight > 500) textScrollList -e -h 500 LodsList;
+    	else if ($lodListHeight < 52) textScrollList -e -h 52 LodsList;
+    	else textScrollList -e -h ($lodListHeight) LodsList;
+	}
+}

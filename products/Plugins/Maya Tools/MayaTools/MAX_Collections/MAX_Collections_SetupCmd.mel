@@ -1,0 +1,516 @@
+/*SETUP SCRIPT*/
+/*SETUP SCRIPT*/
+/*SETUP SCRIPT*/
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/*START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         */
+/*START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         */
+/*START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         */
+/*START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         START         */
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+global proc SETUP_ColorManagementCMD(){
+    global float $gMAX_colorMgmtOff[], $gMAX_colorMgmtOn[];
+    //color Management ON -> turn OFF
+    if (`colorManagementPrefs -q -cmEnabled` == 1){
+       colorManagementPrefs -edit -cmEnabled 0;
+       iconTextButton -e -i1 "hyper_s_OFF.png" -bgc $gMAX_colorMgmtOff[0] $gMAX_colorMgmtOff[1] $gMAX_colorMgmtOff[2] ColorManagementButton;
+    }
+    //color Management OFF -> turn ON
+    else {
+       colorManagementPrefs -edit -cmEnabled 1;
+       iconTextButton -e -i1 "hyper_s_ON.png" -bgc $gMAX_colorMgmtOn[0] $gMAX_colorMgmtOn[1] $gMAX_colorMgmtOn[2] ColorManagementButton;  
+    }
+}
+global proc SETUP_AxisUpCMD(){
+    //Maya axis colors: Y green, Z blue
+    global float $gMAX_cBlue[], $gMAX_cGreen[];
+    //Axis is Y -> change to Z
+    if (`upAxis -q -axis` == "y"){
+        setUpAxis "z"; GoToDefaultView; FrameSelectedWithoutChildren;
+        iconTextButton -e -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -l "Axis:\nZ Up" AxisButton;
+    }
+    //Axis is Z -> change to Y
+    else {
+        setUpAxis "y"; GoToDefaultView; FrameSelectedWithoutChildren;
+        iconTextButton -e -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -l "Axis:\nY Up" AxisButton;
+    }
+}
+
+
+
+
+//set all Working Unit buttons to normal Color
+global proc SETUP_CurrentUnitBGoff() {
+    global float $gMAX_bgControl[];
+	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitmmButton;	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitcmButton;
+	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitmButton;	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitkmButton;
+	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitinButton;	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitftButton;
+	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitydButton;	button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] CurrentUnitmiButton;
+}
+//change Working Unit
+global proc SETUP_ChangeUnitCMD(string $unitValue){
+    global float $gMAX_cActive[];
+    currentUnit -linear $unitValue; //change Working Unit
+    SETUP_CurrentUnitBGoff();
+    button -e -bgc $gMAX_cActive[0] $gMAX_cActive[1] $gMAX_cActive[2] ("CurrentUnit" + $unitValue +"Button");
+}
+//reset Grid
+global proc SETUP_ResetGridCMD(){
+    grid -size 40 -sp 10 -d 10; //Length and width 40. Grid lines every 10 units. Subdivisions 10.
+    displayColor -d "gridAxis" 3; //Grid axes: RED.
+    displayColor -d "gridHighlight" 1; //Grid highlight: BLUE"
+}
+
+
+
+
+global proc SETUP_ChangeButtonColorCMD() {
+    $tempVarBGColor = `displayRGBColor -q "background"`;
+    button -e -bgc $tempVarBGColor[0] $tempVarBGColor[1] $tempVarBGColor[2] OptionalBackgroundButton;
+}
+//change Background Color
+global proc SETUP_BackgroundColorCMD() {
+    int $tempColor = `colorManagementPrefs -q -cmEnabled`;
+    if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 0;
+    
+    colorEditor;
+    if (`colorEditor -query -result`) {
+        float $valuesColor[];
+        $valuesColor = `colorEditor -query -rgb`;
+        displayRGBColor "background" $valuesColor[0] $valuesColor[1] $valuesColor[2];
+        SETUP_ChangeButtonColorCMD();
+    } else {
+        print ("Editor was dismissed\n");
+    }
+    if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 1;
+}
+//swap Gradient Background Color
+global proc SETUP_SwapBGColorCMD(){
+    float $tempColor1[] = `displayRGBColor -q backgroundTop`;
+    float $tempColor2[] = `displayRGBColor -q backgroundBottom`;
+    displayRGBColor backgroundTop $tempColor2[0] $tempColor2[1] $tempColor2[2];
+    displayRGBColor backgroundBottom $tempColor1[0] $tempColor1[1] $tempColor1[2];
+    
+    button -e -bgc $tempColor2[0] $tempColor2[1] $tempColor2[2] BackgroundTopButton;
+    button -e -bgc $tempColor1[0] $tempColor1[1] $tempColor1[2] BackgroundBottomButton;
+}
+//change Gradient Background Color
+global proc SETUP_BackgroundColorTopCMD() {
+    int $tempColor = `colorManagementPrefs -q -cmEnabled`;
+    if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 0;
+    
+    colorEditor;
+    if (`colorEditor -query -result`) {
+        float $valuesColor[];
+        $valuesColor = `colorEditor -query -rgb`;
+        displayRGBColor "backgroundTop" $valuesColor[0] $valuesColor[1] $valuesColor[2];
+        button -e -bgc $valuesColor[0] $valuesColor[1] $valuesColor[2] BackgroundTopButton;
+    } else {
+        print ("Editor was dismissed\n");
+    }
+    if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 1;
+}
+global proc SETUP_BackgroundColorBotCMD() {
+    int $tempColor = `colorManagementPrefs -q -cmEnabled`;
+    if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 0;
+    
+    colorEditor;
+    if (`colorEditor -query -result`) {
+        float $valuesColor[];
+        $valuesColor = `colorEditor -query -rgb`;
+        displayRGBColor "backgroundBottom" $valuesColor[0] $valuesColor[1] $valuesColor[2];
+        button -e -bgc $valuesColor[0] $valuesColor[1] $valuesColor[2] BackgroundBottomButton;
+    } else {
+        print ("Editor was dismissed\n");
+    }
+    if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 1;
+}
+//change Gradient Background Color
+global proc GradientBackgroundColorCMD(float $R, float $G, float $B) {
+    if (`checkBox -q -v TopCheckBox` == 1){
+        displayRGBColor backgroundTop $R $G $B;
+        button -e -bgc  $R $G $B BackgroundTopButton;
+    }
+    else{
+        displayRGBColor backgroundBottom $R $G $B;
+        button -e -bgc  $R $G $B BackgroundBottomButton;
+    }
+    displayPref -displayGradient true;
+}
+
+
+
+
+global proc SETUP_ResetCamera(){
+    if (`upAxis -q -axis` == "z"){
+        //only reset Maya's default ortho cameras, never user cameras
+        string $orthoCams[] = {"top", "front", "side"};
+        for ($i in $orthoCams){
+            if (`objExists $i`){
+                print $i;
+                select $i;
+                makeIdentity -apply true -t 1 -r 1 -s 1 -n 0 -pn 1;
+                manipPivotReset true true;
+            }
+        }
+
+        setAttr "top.rotateX" 0;
+        setAttr "top.rotateY" 0;
+        setAttr "top.rotateZ" 0;
+        setAttr "top.translateZ" 2000;
+        setAttr "top.scaleX" 1;
+        setAttr "top.scaleY" 1;
+        setAttr "top.scaleZ" 1;
+        
+        setAttr "front.rotateX" 90;
+        setAttr "front.rotateY" 0;
+        setAttr "front.rotateZ" 0;
+        setAttr "front.scaleX" 1;
+        setAttr "front.scaleY" 1;
+        setAttr "front.scaleZ" 1;
+        setAttr "front.translateY" -2000;
+        
+        setAttr "side.rotateX" 90;
+        setAttr "side.rotateY" 0;
+        setAttr "side.rotateZ" 90;
+        setAttr "side.translateX" 2000;
+        setAttr "side.scaleX" 1;
+        setAttr "side.scaleY" 1;
+        setAttr "side.scaleZ" 1;
+    }else{
+        //Y up: top looks down -Y, front looks along -Z, side looks along -X
+        setAttr "top.rotateX" -90;
+        setAttr "top.rotateY" 0;
+        setAttr "top.rotateZ" 0;
+        setAttr "top.scaleX" 1;
+        setAttr "top.scaleY" 1;
+        setAttr "top.scaleZ" 1;
+        setAttr "top.translateX" 0;
+        setAttr "top.translateY" 2000;
+        setAttr "top.translateZ" 0;
+
+        setAttr "front.rotateX" 0;
+        setAttr "front.rotateY" 0;
+        setAttr "front.rotateZ" 0;
+        setAttr "front.scaleX" 1;
+        setAttr "front.scaleY" 1;
+        setAttr "front.scaleZ" 1;
+        setAttr "front.translateX" 0;
+        setAttr "front.translateY" 0;
+        setAttr "front.translateZ" 2000;
+
+        setAttr "side.rotateX" 0;
+        setAttr "side.rotateY" 90;
+        setAttr "side.rotateZ" 0;
+        setAttr "side.translateX" 2000;
+        setAttr "side.translateY" 0;
+        setAttr "side.translateZ" 0;
+        setAttr "side.scaleX" 1;
+        setAttr "side.scaleY" 1;
+        setAttr "side.scaleZ" 1;
+    }
+}
+//change viewClipPlane
+global proc SETUP_UpdateClipPlaneCMD() {
+    viewClipPlane -ncp `floatField -q -v NearClipPlaneField` -fcp `floatField -q -v FarClipPlaneField`;
+    print ("Camera Near Clip Plane: " + `floatField -q -v NearClipPlaneField` + ", Far Clip Plane: " + `floatField -q -v FarClipPlaneField` + ".\n");
+}
+//change Focal Length
+global proc SETUP_FocalLengthCMD() {
+    floatField -e -vis 0 -w 1 FocalFloatField;
+    string $tempVarfocal = `optionMenu -q -v FocalLengthOptionMenu`;
+         if ($tempVarfocal == " Default (35mm)")    {setAttr "perspShape.focalLength" 35;}
+    else if ($tempVarfocal == " Fish Eyes(9mm)")    {setAttr "perspShape.focalLength" 9;}
+    else if ($tempVarfocal == " Ultra Wide (16mm)") {setAttr "perspShape.focalLength" 16 ;}
+    else if ($tempVarfocal == " Human (22mm)")      {setAttr "perspShape.focalLength" 22;}
+    else if ($tempVarfocal == " Portrait (50mm)")   {setAttr "perspShape.focalLength" 50;}
+    else if ($tempVarfocal == " Portrait (85mm)")   {setAttr "perspShape.focalLength" 85;}
+    else if ($tempVarfocal == " Portrait (135mm)")  {setAttr "perspShape.focalLength" 135;}
+    else if ($tempVarfocal == " CUSTOM"){
+        floatField -e -vis 1 -w 53 FocalFloatField;
+        float $floatfocal = `floatField -q -v FocalFloatField`;
+        setAttr "perspShape.focalLength" $floatfocal;
+    }
+}
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Preview Shader and Texture Name
+/*global proc SETUP_UpdatePreviewNameCMD(){
+    //VAR - Texture Name
+    string $tempTex = `optionMenu -q -v MatShaderOptionMenu`;
+    //VAR - Texture location
+    string $TexturePath = `text -q -l TextureLocationText` + "/";
+    //VAR - Prefix name
+    string $prefixColor;
+    string $prefixNormal;
+    string $prefixSpec;
+    if (`checkBox -q -v PrefixCheckBox` == 1){
+        $prefixColor  = `textField -q -tx PrefixColorTextField`;
+        $prefixNormal = $prefixColor;
+        $prefixSpec   = $prefixColor;
+    }else if (`checkBox -q -v PrefixCheckBox` == 0){
+        $prefixColor  = `textField -q -tx PrefixColorTextField`;
+        $prefixNormal = `textField -q -tx PrefixNormalTextField`;
+        $prefixSpec   = `textField -q -tx PrefixSpecTextField`;
+    }
+    //VAR - Suffix name
+    string $suffixColor  = `textField -q -tx SuffixColorTextField`;
+    string $suffixNormal = `textField -q -tx SuffixNormalTextField`;
+    string $suffixSpec   = `textField -q -tx SuffixSpecTextField`;
+    //VAR - Remove name
+    string $removeString = `textField -q -tx RemoveTextField`;
+    
+    //Preview Shader Name
+    string $listOfMaterials[] = `ls -mat`;
+    int $numberOfMaterials = size($listOfMaterials);
+    if ($numberOfMaterials > 2) iconTextButton -e -l $listOfMaterials[2] PreviewShaderIconTextButton;
+    else iconTextButton -e -l $listOfMaterials[0] PreviewShaderIconTextButton;
+    
+    //remove unuse string
+    string $result = substituteAllString($tempTex, $removeString, "");
+    
+    //Preview COLOR Texture
+    text -e -l $prefixColor PreviewPrefixColorText;
+    text -e -l $result PreviewNameColorText;
+    text -e -l $suffixColor PreviewSuffixColorText;
+    //Preview NORMAL Texture
+    text -e -l $prefixNormal PreviewPrefixNormalText;
+    text -e -l $result PreviewNameNormalText;
+    text -e -l $suffixNormal PreviewSuffixNormalText;
+    //Preview SPEC Texture
+    text -e -l $prefixSpec PreviewPrefixSpecText;
+    text -e -l $result PreviewNameSpecText;
+    text -e -l $suffixSpec PreviewSuffixSpecText;
+}
+//Material Shader
+global proc SETUP_MarterialsShader(){
+    string $tempMat = `optionMenu -q -v MatShaderOptionMenu`;
+    text -e -l $tempMat PreviewNameColorText;
+    text -e -l $tempMat PreviewNameNormalText;
+    text -e -l $tempMat PreviewNameSpecText;
+}
+//Assign Textures
+global proc SETUP_AutoAssignTextureCMD(){
+    if(`iconTextButton -q -l TextureLocationButton` ==  "Choose Textures\nLocation"){
+        confirmDialog -icn "information" -m "Choose textures location first!";
+        SETUP_TextureLocationCMD;
+    }else{
+        //VAR - Texture location
+        string $TexturePath = `text -q -l TextureLocationText` + "/";
+        //VAR - Prefix name
+        string $prefixColor;
+        string $prefixNormal;
+        string $prefixSpec;
+        if (`checkBox -q -v PrefixCheckBox` == 1){
+            $prefixColor  = `textField -q -tx PrefixColorTextField`;
+            $prefixNormal = $prefixColor;
+            $prefixSpec   = $prefixColor;
+        }else if (`checkBox -q -v PrefixCheckBox` == 0){
+            $prefixColor  = `textField -q -tx PrefixColorTextField`;
+            $prefixNormal = `textField -q -tx PrefixNormalTextField`;
+            $prefixSpec   = `textField -q -tx PrefixSpecTextField`;
+        }
+        //VAR - Suffix name
+        string $suffixColor  = `textField -q -tx SuffixColorTextField`;
+        string $suffixNormal = `textField -q -tx SuffixNormalTextField`;
+        string $suffixSpec   = `textField -q -tx SuffixSpecTextField`;
+        //VAR - Remove name
+        string $removeString = `textField -q -tx RemoveTextField`;
+        //VAR - Filetype
+        string $fileType[] = {".jpg" , ".jpeg" , ".png" , ".tga", "tif", ".tiff", ".psd", ".JPG" , ".JPEG" , ".PNG" , ".TGA", "TIF", ".TIFF", ".PSD"};
+        string $listOfMaterials[] = `ls -mat`;
+        int $numberOfMaterials = size($listOfMaterials);
+        string $finalName[];
+        //remove unuse string
+        for ($i = 0; $i < $numberOfMaterials ; $i++){
+            string $result = substituteAllString($listOfMaterials[$i], $removeString, "");
+            $finalName[$i] = $result;
+        }
+        
+        //Assign Textures
+        for ($i = 0; $i < $numberOfMaterials ; $i++){
+            for ($j = 0; $j < size($fileType); $j++){
+                //////////////COLOR
+                if(`checkBox -q -v ColorMapCheckBox` == 1){
+                    if (`file -q -ex ($TexturePath + $prefixColor + $finalName[$i] + $suffixColor + $fileType[$j])` == 1){
+                        //Create File
+                        string $textureColor = `createRenderNodeCB -as2DTexture "" file ("")`;
+                        //Connect File to Shader
+                        connectAttr -f ($textureColor + ".outColor") ($listOfMaterials[$i] + ".color");
+                        //Assign Texture to File
+                        setAttr -type "string" ($textureColor + ".fileTextureName") ($TexturePath + $prefixColor + $finalName[$i] + $suffixColor + $fileType[$j]);
+                        setAttr ($listOfMaterials[$i] + ".diffuse") 1;
+                    }
+                }
+                //////////////NORMAL
+                if(`checkBox -q -v NormalMapCheckBox` == 1){
+                    if (`file -q -ex ($TexturePath + $prefixColor + $finalName[$i] + $suffixNormal + $fileType[$j])` == 1){
+                        //Create File
+                        string $textureNormalBump = `createRenderNodeCB -asUtility "" bump2d ""`;
+                        string $textureNormal = `createRenderNodeCB -as2DTexture "" file ""`;
+                        //Connect File to Shader
+                        connectAttr -f ($textureNormalBump + ".outNormal") ($listOfMaterials[$i] + ".normalCamera");
+                        connectAttr -f ($textureNormal + ".outAlpha") ($textureNormalBump + ".bumpValue");
+                        //change to Tagent Space Normal
+                        setAttr ($textureNormalBump + ".bumpInterp") 1;
+                        //Assign Texture to File
+                        setAttr -type "string" ($textureNormal + ".fileTextureName") ($TexturePath + $prefixColor + $finalName[$i] + $suffixNormal + $fileType[$j]);
+                        //change Color Space to RAW
+                        setAttr -type "string" ($textureNormal + ".colorSpace") "Raw";
+                    }
+                }
+                //////////////SPEC
+                if(`checkBox -q -v SpecMapCheckBox` == 1){
+                    if (`file -q -ex ($TexturePath + $prefixColor + $finalName[$i] + $suffixSpec + $fileType[$j])` == 1){
+                        //Create File
+                        string $textureSpec = `createRenderNodeCB -as2DTexture "" file ("")`;
+                        //Connect File to Shader
+                        connectAttr -f ($textureSpec + ".outColor") ($listOfMaterials[$i] + ".specularColor");
+                        //Assign Texture to File
+                        setAttr -type "string" ($textureSpec + ".fileTextureName") ($TexturePath + $prefixSpec + $finalName[$i] + $suffixSpec + $fileType[$j]);
+                        setAttr ($listOfMaterials[$i] + ".specularRollOff") 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+global proc SETUP_TextureLocationCMD(){
+    SETUP_UpdatePreviewNameCMD;
+    string $TexturePath = `ScenePath`;
+    
+    string $dirOpt;
+    string $temp[];
+    
+    if(`iconTextButton -q -l TextureLocationButton` ==  "Choose textures location"){
+        $temp = `fileDialog2 -fm 2 -ds 1 -dir $TexturePath`;
+    } else $temp = `fileDialog2 -fm 2 -ds 1`;
+    
+    $dirOpt = stringArrayToString($temp, "");
+    if ($dirOpt != ""){
+        iconTextButton -e -l "Change Textures\nLocation" TextureLocationButton;
+        text -e -l $dirOpt -ann $dirOpt TextureLocationText;
+    }
+}
+//Textures Template
+global proc SETUP_TexturesTemplate(){
+    global string $gMAX_TextureNameOptVar[];
+    if(`optionVar -exists "MAX_PrefixColor"`)	$gMAX_TextureNameOptVar[0] = `optionVar -q "MAX_PrefixColor"`;
+    if(`optionVar -exists "MAX_PrefixNormal"`)	$gMAX_TextureNameOptVar[1] = `optionVar -q "MAX_PrefixNormal"`;
+    if(`optionVar -exists "MAX_PrefixSpec"`)	$gMAX_TextureNameOptVar[2] = `optionVar -q "MAX_PrefixSpec"`;
+    if(`optionVar -exists "MAX_SuffixColor"`)	$gMAX_TextureNameOptVar[5] = `optionVar -q "MAX_SuffixColor"`;
+    if(`optionVar -exists "MAX_SuffixNormal"`)	$gMAX_TextureNameOptVar[6] = `optionVar -q "MAX_SuffixNormal"`;
+    if(`optionVar -exists "MAX_SuffixSpec"`)	$gMAX_TextureNameOptVar[7] = `optionVar -q "MAX_SuffixSpec"`;
+    if(`optionVar -exists "MAX_RemoveName"`)	$gMAX_TextureNameOptVar[10] = `optionVar -q "MAX_RemoveName"`;
+    
+    string $tempTex = `optionMenu -q -v TextureTemplateOptionMenu`;
+    
+    if ($tempTex == " Custom"){
+        textField -e -tx $gMAX_TextureNameOptVar[0] PrefixColorTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[1] PrefixNormalTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[2] PrefixSpecTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[5] SuffixColorTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[6] SuffixNormalTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[7] SuffixSpecTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[10] RemoveTextField;
+    }
+    if ($tempTex == " Marmoset"){
+        textField -e -tx "" PrefixColorTextField;
+        textField -e -tx "" PrefixNormalTextField;
+        textField -e -tx "" PrefixSpecTextField;
+        textField -e -tx "_albedo" SuffixColorTextField;
+        textField -e -tx "_normal" SuffixNormalTextField;
+        textField -e -tx "_spec" SuffixSpecTextField;
+        textField -e -tx "" RemoveTextField;
+    }
+    if ($tempTex == " R5"){
+        textField -e -tx "" PrefixColorTextField;
+        textField -e -tx "" PrefixNormalTextField;
+        textField -e -tx "" PrefixSpecTextField;
+        textField -e -tx "_col" SuffixColorTextField;
+        textField -e -tx "_nml" SuffixNormalTextField;
+        textField -e -tx "_spc" SuffixSpecTextField;
+        textField -e -tx "_MTL" RemoveTextField;
+    }
+    SETUP_UpdatePreviewNameCMD;
+}*/
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/*ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            */
+/*ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            */
+/*ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            */
+/*ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            ATTRUBUTE EDITOR            */
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+global proc SETUP_AttributeEditor(string $button, string $type){
+    global float $gMAX_cRedBg[], $gMAX_cActive[];
+    string $listSelected[] = `ls -sl`;
+    int $inputValue = 1;
+    if (`button -q -ann $button` == "ON") {
+        $inputValue = 0;
+        button -e -ann "OFF" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] $button;
+    }else {
+        $inputValue = 1;
+        button -e -ann "ON" -bgc $gMAX_cActive[0] $gMAX_cActive[1] $gMAX_cActive[2] $button;
+    }
+    if (size($listSelected) == 0) for ($i in `ls -type "mesh"`) setAttr ($i + $type) $inputValue;
+    else for ($i in `listRelatives -s -path $listSelected`) setAttr ($i + $type) $inputValue;
+}
+global proc SETUP_Normal(string $button, int $normalType){
+    global float $gMAX_cRedBg[], $gMAX_cActive[];
+    string $listSelected[] = `ls -sl`;
+    int $inputValue = 1;
+    if (`button -q -ann $button` == "ON") {
+        $inputValue = 0;
+        button -e -ann "OFF" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] $button;
+    }else {
+        $inputValue = 1;
+        button -e -ann "ON" -bgc $gMAX_cActive[0] $gMAX_cActive[1] $gMAX_cActive[2] $button;
+    }
+    string $meshes[];
+    if (size($listSelected) == 0) $meshes = `ls -type "mesh"`;
+    else $meshes = `listRelatives -s -path $listSelected`;
+    for ($i in $meshes){
+        setAttr ($i + ".displayNormal") $inputValue;
+        setAttr ($i + ".normalType") $normalType;
+    }
+    //setAttr ($i + ".normalSize") ``;
+}
+global proc SETUP_TangentSpace(int $inputValue, string $type){
+    string $listSelected[] = `ls -sl`;
+    if (size($listSelected) == 0) for ($i in `ls -type "mesh"`) setAttr ($i + $type) $inputValue;
+    else for ($i in `listRelatives -s -path $listSelected`) setAttr ($i + $type) $inputValue;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_CollectionsLib.mel loads the parts ($gMAX_PartsLoading = 1). The path is written
+//here: the library (and its helpers) may not be loaded yet.
+global int $gMAX_PartsLoading;
+if (!$gMAX_PartsLoading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\"");

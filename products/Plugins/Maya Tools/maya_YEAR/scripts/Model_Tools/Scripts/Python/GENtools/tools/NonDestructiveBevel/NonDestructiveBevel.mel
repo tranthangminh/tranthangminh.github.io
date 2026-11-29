@@ -1,0 +1,135 @@
+// Create NonDestructiveBevel Shelf Button
+global proc NDB_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polySmoothProxy.png\" ";
+		$cmd += "-l \"Non-Destructive Bevel\" ";
+		$cmd += "-ann \"Non-Destructive Bevel\" ";
+		$cmd += "-c \"if (`exists NDB_Create`) NDB_Create();\" ";
+		$cmd += "-dcc \"if (`exists NDB_Window`) NDB_Window();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc NDB_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		// Non-Destructive Bevel
+		GENtools_CreateRunTimeCommand("NDB_Window", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Window", "mel", "if (`exists NDB_Window`) NDB_Window();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_Pie_Menu", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle Pie Menu", "mel", "if (`exists NDB_TogglePieMenu`) NDB_TogglePieMenu();");
+		GENtools_CreateRunTimeCommand("NDB_Create", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Create", "mel", "if (`exists NDB_Create`) NDB_Create();");
+		GENtools_CreateRunTimeCommand("NDB_Reconnect", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Reconnect", "mel", "if (`exists NDB_Reconnect`) NDB_Reconnect();");
+		GENtools_CreateRunTimeCommand("NDB_Remove", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Remove", "mel", "if (`exists NDB_Remove`) NDB_Remove();");
+		GENtools_CreateRunTimeCommand("NDB_Clear", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Clear", "mel", "if (`exists NDB_Clear`) NDB_Clear();");
+		GENtools_CreateRunTimeCommand("NDB_Bake_Selected", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Bake Selected", "mel", "if (`exists NDB_BakeSelected`) NDB_BakeSelected();");
+		GENtools_CreateRunTimeCommand("NDB_Bake_All", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Bake All", "mel", "if (`exists NDB_BakeAll`) NDB_BakeAll();");
+		GENtools_CreateRunTimeCommand("NDB_Edit_Bevel", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Edit Bevel", "mel", "if (`exists NDB_EditBevel`) NDB_EditBevel();");
+		GENtools_CreateRunTimeCommand("NDB_Transfer_Bevel_Settings", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Transfer Bevel Settings", "mel", "if (`exists NDB_TransferBevelSettings`) NDB_TransferBevelSettings();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_Cage_Display", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle Cage Display", "mel", "if (`exists NDB_ToggleCageDisplay`) NDB_ToggleCageDisplay();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_Show_Manips_Override", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle Show Manips Override", "mel", "if (`exists NDB_ToggleShowManips`) NDB_ToggleShowManips();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_Bevel_Display", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle Bevel Display", "mel", "if (`exists NDB_ToggleBevelDisplay`) NDB_ToggleBevelDisplay();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_xRay", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle xRay", "mel", "if (`exists NDB_TogglexRay`) NDB_TogglexRay();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_Shading", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle Shading", "mel", "if (`exists NDB_ToggleShading`) NDB_ToggleShading();");
+		GENtools_CreateRunTimeCommand("NDB_Toggle_Real_Time", "GENtools.Mesh Tools.Non Destructive Bevel", "NDB Toggle Real Time", "mel", "if (`exists NDB_ToggleRealTime`) NDB_ToggleRealTime();");
+	}
+}
+NDB_CreateRunTimeCommand();
+
+global proc float NDB_TogglePieMenu(){
+	NDB_Startup();
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	int $pieMenu = python("ndbevel.togglePieMenu()");
+	return $pieMenu;
+}
+
+global proc NDB_Window(){
+	NDB_Startup();
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.NT_BevelPreviewWin()");
+}
+
+global proc NDB_Create(){
+	NDB_Startup();
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.createDynamicBevel(selectBevelNode=True)");
+}
+
+global proc NDB_Reconnect(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.reconnectDynamicBevel()");
+}
+
+global proc NDB_Remove(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.deleteDynamicBevel()");
+}
+
+global proc NDB_Clear(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.deleteDynamicBevel(clear=True)");
+}
+
+global proc NDB_BakeSelected(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.bakeConvertDynamicBevel()");
+}
+
+global proc NDB_BakeAll(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.bakeConvertDynamicBevel(bakeAll=True)");
+}
+
+global proc NDB_EditBevel(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.editDynamicBevel()");
+}
+
+global proc NDB_TransferBevelSettings(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.transferBevelSettings()");
+}
+
+global proc NDB_ToggleCageDisplay(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.toggleCageDisplay()");
+}
+
+global proc NDB_ToggleShowManips(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.showManipulators(toggle=True)");
+}
+
+global proc NDB_ToggleBevelDisplay(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.toggleDynamicBevelSettings(settingName='visibility')");
+}
+
+global proc NDB_TogglexRay(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.toggleDynamicBevelSettings(settingName='xRay')");
+}
+
+global proc NDB_ToggleShading(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.toggleDynamicBevelSettings(settingName='shading')");
+}
+
+global proc NDB_ToggleRealTime(){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.toggleDynamicBevelSettings(settingName='realTime')");
+}
+
+global proc NDB_ShowManipulators(int $manipTool){
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python ("ndbevel.showManipulators(manipTool="+$manipTool+")");
+}
+
+// Startup
+global proc NDB_Startup(){
+	python("import GENtools.tools.NonDestructiveBevel.startup as ndb_startup");
+	python("ndb_startup.LoadScript().createScriptLoader().loadScript()");
+	python("import GENtools.tools.NonDestructiveBevel.ndbevel as ndbevel");
+	python("ndbevel.loadPlugin()");
+}

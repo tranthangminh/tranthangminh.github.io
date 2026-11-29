@@ -1,0 +1,253 @@
+// Create MultiExtractFaces Shelf Button
+global proc MEF_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyChipOff.png\" ";
+		$cmd += "-l \"Multi Extract Faces\" ";
+		$cmd += "-ann \"Multi Extract Faces\" ";
+		$cmd += "-c \"if (`exists MultiExtractFaces`) MultiExtractFaces();\" ";
+		$cmd += "-dcc \"if (`exists MultiExtractFaces_Options`) MultiExtractFaces_Options();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc MEF_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("MultiExtractFaces", "GENtools.Edit Mesh.Multi Extract Faces", "Multi Extract Faces", "mel", "if (`exists MultiExtractFaces`) MultiExtractFaces();");
+		GENtools_CreateRunTimeCommand("MultiExtractFacesOptions", "GENtools.Edit Mesh.Multi Extract Faces", "Multi Extract Faces Options", "mel", "if (`exists MultiExtractFaces_Options`) MultiExtractFaces_Options();");
+	}
+}
+MEF_CreateRunTimeCommand();
+
+global proc MultiExtractFaces(){
+	string $duplicatedObjects[];
+	string $currentSel[] = `ls -sl -fl -l`;
+	string $currentHl[] = `ls -hl -fl -l`;
+	$currentSel = stringArrayCatenate($currentSel, $currentHl);
+	string $faceSel[] = `filterExpand -fp 1 -sm 34 $currentSel`;
+	// If selection is not empty
+	if (size($faceSel) > 0){
+		string $currentSelSet = `sets -fc 1 $faceSel`;
+		// Get selected objects
+		string $objectShapes[] = `ls -sl -fl -o -dag -g`;
+		string $objectSel[] = ls("-l","-fl",(`filterExpand -sm 12 $objectShapes`));		
+		// Progress bar
+		global string $gMainProgressBar;
+		progressBar -e -bp -ii 1 -st "Extracting faces in progress..." -max (size($objectSel)*5) $gMainProgressBar;
+		// For each object
+		for ($i=0; $i<size($objectSel); ++$i){
+			// Progress bar
+			if(`progressBar -q -ic $gMainProgressBar`){
+				break;
+			}
+			// Create face sets
+			string $objectFaces[] = `polyListComponentConversion -tf $objectSel[$i]`;
+			string $extractFacesSet = `sets -fc 1 $objectFaces`;
+			sets -rm $extractFacesSet $currentSel;
+			string $extractFaces[] = ls("-l",(`sets -q $extractFacesSet`));
+			string $keepFacesSet = `sets -fc 1 $objectFaces`;
+			string $keepFaces[] = ls("-l",(`sets -int $keepFacesSet $currentSelSet`));
+			// Get soft edges
+			string $vertexSel[] = `polyListComponentConversion -tv $keepFaces`;
+			string $edgesSel[] = ls("-l","-fl",(`polyListComponentConversion -te $vertexSel`));
+			string $softEdges[];
+			if (`optionVar -q "MEF_LockNormals"` == 1){
+				int $se = 0;
+				for ($edge in $edgesSel){
+					string $edgeInfo[] = `polyInfo -ev $edge`;
+					if (!`gmatch $edgeInfo[0] "*Hard*"`){
+						$softEdges[$se] = $edge;
+						$se++;
+					}
+				}
+			}
+			// Progress bar
+			progressBar -e -s 1 -st "Extracting faces in progress..." $gMainProgressBar;
+			if (`optionVar -q "MEF_LockNormals"` == 1){
+				// Lock selection border normals
+				string $vertexBorder[] = `polyListComponentConversion -tv -bo $keepFaces`;
+				if (size($vertexBorder) > 0){
+					polyNormalPerVertex -fn 1 $vertexBorder;
+				}
+				// Soften previously soft edges
+				if (size($softEdges) > 0){
+					polySoftEdge -a 180 -ch 1 $softEdges;
+				}
+			}
+			// Progress bar
+			progressBar -e -s 1 -st "Extracting faces in progress..." $gMainProgressBar;
+			// Get list of unlocked vertex normals
+			string $unlockedVertices[];
+			if (`optionVar -q "MEF_LockNormals"` == 1){
+				string $objectVertices[] = ls("-l","-fl",(`polyListComponentConversion -tv $objectSel[$i]`));
+				for ($vertex in $objectVertices){
+					int $freezeNormal[] = `polyNormalPerVertex -q -fn $vertex`;
+					if (intArrayContains("1", $freezeNormal) == 0){
+						stringArrayInsertAtIndex(size($unlockedVertices), $unlockedVertices, $vertex);
+					}
+				}
+			}
+			// Duplicate object
+			string $duplicatedObject[1] = ls("-l","-fl",(`duplicate $objectSel[$i]`));
+			// Add duplicated object to array
+			stringArrayInsertAtIndex(size($duplicatedObjects), $duplicatedObjects, $duplicatedObject[0]);
+			// Progress bar
+			progressBar -e -s 1 -st "Extracting faces in progress..." $gMainProgressBar;
+			if (`optionVar -q "MEF_LockNormals"` == 1){
+				// Fix normals display in viewport 2.0
+				//transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $duplicatedObject[0] $objectSel[$i];
+				transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $duplicatedObject[0] $duplicatedObject[0];
+				delete -ch $objectSel[$i];
+				//transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $objectSel[$i] $duplicatedObject[0];
+				transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $objectSel[$i] $objectSel[$i];
+				delete -ch $duplicatedObject[0];
+				// Unlock previously unlocked vertex normals
+				if (size($unlockedVertices) > 0){
+					polyNormalPerVertex -ufn 1 $unlockedVertices;
+					// Create face set for duplicated object
+					for ($v=0; $v<size($unlockedVertices); ++$v){
+						$unlockedVertices[$v] = `substitute $objectSel[$i] $unlockedVertices[$v] $duplicatedObject[0]`;
+					}
+					polyNormalPerVertex -ufn 1 $unlockedVertices;
+				}
+			}
+			// Progress bar
+			progressBar -e -s 1 -st "Extracting faces in progress..." $gMainProgressBar;
+			// Create face set for duplicated object
+			for ($face=0; $face<size($extractFaces); ++$face){
+				$extractFaces[$face] = `substitute $objectSel[$i] $extractFaces[$face] $duplicatedObject[0]`;
+			}
+			// Delete faces
+			delete $extractFaces;
+			delete $extractFacesSet;
+			delete $keepFaces;
+			delete $keepFacesSet;
+			// Center pivot for duplicated object
+			if (`optionVar -q "MEF_CenterPivot"` == 1){
+				xform -cp $duplicatedObject[0];
+			}
+			// Progress bar
+			progressBar -e -s 1 -st "Extracting faces in progress..." $gMainProgressBar;
+		}
+		delete $currentSelSet;
+		// Select duplicated objects
+		selectMode -o;
+		select -r $duplicatedObjects;
+		// Progress bar
+		progressBar -e -ep $gMainProgressBar;
+		// Print message
+		inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Faces extracted") -fade -pos midCenterTop -fontSize 9;
+		print ("Faces extracted.\n");
+	}
+	repeatLast -ac "MultiExtractFaces();" -acl "Multi Extract Faces";
+}
+
+global proc MEF_DefaultSettings(int $resetSettings){
+	if ($resetSettings || !`optionVar -ex MEF_CenterPivot`){
+		optionVar -iv MEF_CenterPivot 0;
+	}
+	
+	if ($resetSettings || !`optionVar -ex MEF_LockNormals`){
+		optionVar -iv MEF_LockNormals 0;
+	}
+}
+
+global proc MEF_ResetSettings(){
+	MEF_DefaultSettings(1);
+	checkBoxGrp -e -v1 0 MEF_CenterPivot;
+	checkBoxGrp -e -v1 0 MEF_LockNormals;
+	MEF_SaveSettings();
+}
+
+global proc MEF_SaveSettings(){
+	int $MEF_CenterPivot = `checkBoxGrp -q -v1 MEF_CenterPivot`;
+	optionVar -iv MEF_CenterPivot $MEF_CenterPivot;
+	
+	int $MEF_LockNormals = `checkBoxGrp -q -v1 MEF_LockNormals`;
+	optionVar -iv MEF_LockNormals $MEF_LockNormals;
+}
+
+global proc MultiExtractFaces_Options(){
+	MEF_DefaultSettings(0);
+	
+	global string $GENtools_Domain;
+	string $helpUrl = $GENtools_Domain+"/docs/multi-extract-faces/";
+
+	// User options
+	int $MEF_CenterPivot = `optionVar -q "MEF_CenterPivot"`;
+	int $MEF_LockNormals = `optionVar -q "MEF_LockNormals"`;
+	
+	// Window
+	if (`window -ex MultiExtractFaces_Options`){
+		deleteUI -window MultiExtractFaces_Options;
+	}
+	window -t "Multi Extract Faces" -mb 1 -s 0 -mxb 0 -tlb 1 MultiExtractFaces_Options;
+	
+	menu -l "Edit";
+		menuItem -l "Save Settings" -c "MEF_SaveSettings();" -ecr 0;
+		menuItem -l "Reset Settings" -c "MEF_ResetSettings();" -ecr 0;
+	setParent ..;
+	menu -l "Help" -helpMenu 1;
+		menuItem -l "Help on Multi Extract Faces" -i "help.png" -c ("GT_OpenURL(\""+$helpUrl+"\");") -ecr 0;
+	setParent ..;
+	
+	formLayout MEF_WindowForm;
+		tabLayout -tv 0 MEF_TabLayout;
+			formLayout MEF_SettingsForm;
+				frameLayout -l "Settings" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 MEF_FrameLayout;
+					columnLayout -adj 1 -cat "left" 0;
+						// Transfer Materials
+						checkBoxGrp -l "" -l1 "Center Pivot" -v1 $MEF_CenterPivot -h 18 -cw2 10 140 -cat 1 "right" 5 -cc "MEF_SaveSettings();" MEF_CenterPivot;
+						// Lock Normals
+						checkBoxGrp -l "" -l1 "Lock Normals" -v1 $MEF_LockNormals -cw2 10 140 -cat 1 "right" 5 -cc "MEF_SaveSettings();" MEF_LockNormals;
+					setParent ..;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+		
+		formLayout -nd 100 MEF_ButtonForm;
+			button -l "Apply" -c "MultiExtractFaces();" -h 26 MEF_Apply;
+			button -l "Close" -c "deleteUI -window MultiExtractFaces_Options;" -h 26 MEF_Close;
+		setParent ..;
+		
+	setParent ..;
+	
+	formLayout -e
+		-af MEF_Apply "top" 0
+		-af MEF_Apply "left" 0
+		-ap MEF_Apply "right" 2 50
+		-af MEF_Apply "bottom" 0
+		
+		-af MEF_Close "top" 0
+		-ap MEF_Close "left" 2 50
+		-af MEF_Close "right" 0
+		-af MEF_Close "bottom" 0
+	MEF_ButtonForm;
+	
+	formLayout -e
+		-af MEF_TabLayout "top" 0
+		-af MEF_TabLayout "left" 0
+		-af MEF_TabLayout "right" 0
+		-af MEF_TabLayout "bottom" 36
+		
+		-ac MEF_ButtonForm "top" 5 MEF_TabLayout
+		-af MEF_ButtonForm "left" 5
+		-af MEF_ButtonForm "right" 5
+		-an MEF_ButtonForm "bottom"
+	MEF_WindowForm;
+		
+	formLayout -e
+		-af MEF_FrameLayout "top" 4
+		-af MEF_FrameLayout "left" 4
+		-af MEF_FrameLayout "right" 4
+		-an MEF_FrameLayout "bottom"
+	MEF_SettingsForm;
+	
+	MEF_SaveSettings();
+	showWindow MultiExtractFaces_Options;
+	window -e -w 180 -h 150 -rtf 1 -s 0 MultiExtractFaces_Options;
+	setFocus MultiExtractFaces_Options;
+}

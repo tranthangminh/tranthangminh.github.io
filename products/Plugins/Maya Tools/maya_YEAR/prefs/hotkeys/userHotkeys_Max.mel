@@ -1,0 +1,39 @@
+//Maya Preference 2018 (Release 1)
+//
+//
+
+//
+// The hotkey set
+//
+hotkeySet -source "Maya_Default" -current Max;
+//
+// The hotkey contexts and hotkeys
+//
+hotkey -keyShortcut "i" -ctl -alt -name ("ImportNameCommand");
+hotkey -keyShortcut "q" -alt -sht -name ("HistoryNFreezeNOptimizeNameCommand");
+hotkey -keyShortcut "5" -ctl -name ("XrayNameCommand");
+hotkey -keyShortcut "z" -sht -name ("");
+hotkey -keyShortcut "q" -ctl -alt -name ("");
+hotkey -keyShortcut "f" -sht -name ("WireframeOnShadedNameCommand");
+hotkey -keyShortcut "e" -ctl -alt -name ("ExportSelectionNameCommand");
+hotkey -keyShortcut "`" -releaseName ("MaxMakingMenu_ReleaseNameCommand");
+hotkey -keyShortcut "e" -ctl -alt -sht -name ("ImportNameCommand");
+hotkey -keyShortcut "z" -ctl -sht -name ("RedoNameCommand");
+hotkey -keyShortcut "`" -name ("MaxMakingMenu_PressNameCommand");
+hotkeyCtx -type "Editor" -addClient "graphEditor";
+hotkeyCtx -type "Editor" -addClient "hyperGraphPanel";
+hotkeyCtx -type "Editor" -addClient "profilerPanel";
+hotkeyCtx -type "Editor" -addClient "posePanel";
+hotkeyCtx -type "Editor" -addClient "nodeEditorPanel";
+hotkeyCtx -type "Editor" -addClient "polyTexturePlacementPanel";
+hotkeyCtx -type "Editor" -addClient "shapePanel";
+hotkeyCtx -type "Editor" -addClient "timeEditorPanel";
+hotkeyCtx -type "Editor" -addClient "hyperShadePanel";
+hotkeyCtx -type "Editor" -addClient "outlinerPanel";
+hotkeyCtx -type "Tool" -addClient "Unfold3DBrush";
+hotkeyCtx -type "Tool" -addClient "texCutContext";
+hotkeyCtx -type "Tool" -addClient "SymmetrizeUVBrush";
+hotkeyCtx -type "Tool" -addClient "texSculptCacheContext";
+hotkeyCtx -type "Tool" -addClient "polyCutUV";
+hotkeyCtx -type "Tool" -addClient "xgmIGBrush";
+hotkeyCtx -type "Tool" -addClient "sculptMeshCache";

@@ -9,7 +9,9 @@
  *   Chạy trên các dòng đang hiện (lọc Group / tìm / trạng thái để chạy từng đợt)
  * - Get Data / Dò ID tải thẳng HTML trang note trong tab Fragrantica của tool (fetchNotePage), không mở trang
  * - Nghỉ ngẫu nhiên 1,5-3 giây giữa các trang. Gặp captcha / 429 / chặn: dừng ngay; lỗi 3 trang liền: dừng
- * - Copy: đủ các cột theo thứ tự ID (ID, Tên, Group, Latin, Other names, Odor profile, Nước hoa phổ biến), ô trống "-"
+ * - Copy ID: ID, Group, Tên. Copy Data: ID, Group, Tên, Ảnh, Latin, Other names, Odor profile, Nước hoa phổ biến.
+ *   Dòng theo thứ tự ID, ô trống "-"
+ * - Chuẩn hóa ký tự (tidy): ’ “ ” – — … khoảng trắng lạ -> ký tự gõ được trên bàn phím; giữ ™ ® và chữ có dấu
  * - Lưu trong máy (chrome.storage.local): fragranticaNotesRows, fragranticaNotesMeta
  */
 (function () {
@@ -27,26 +29,56 @@
   const SAVE_EVERY = 10;        // lưu bảng vào máy sau mỗi 10 trang (và lúc dừng / xong), không lưu sau từng trang
   const PROBE_MISS_STOP = 20;   // Dò ID thiếu: dừng khi 20 ID liền nhau (lớn hơn ID lớn nhất) không có trang
 
+  // Đổi ký tự in ấn không có trên bàn phím về ký tự gõ được (Fragrantica ghi "Priest’s Clothes" -> "Priest's Clothes").
+  // Giữ ™ ® và chữ có dấu (é, ç...) vì đó là tên / chính tả đúng. Áp cho Tên, Group, Latin, Other names, Odor profile
+  // lúc nhận kết quả Get ID / Dò / Get Data, data cũ lúc mở tool, và ô tìm
+  const TIDY_RULES = [
+    [/[​-‍⁠﻿]/g, ""],                     // ký tự vô hình
+    [/[‘’‚‛ʼ′´]/g, "'"],   // ’ ‘ ‚ ʼ ′ ´
+    [/[“”„‟″]/g, '"'],               // “ ” „ ″
+    [/[‐-―−]/g, "-"],                          // ‐ – — −
+    [/…/g, "..."],                                       // …
+    [/\s+/g, " "]                                             // khoảng trắng lạ / nhiều dấu cách -> 1 dấu cách
+  ];
+  const tidy = s => TIDY_RULES.reduce((t, [re, to]) => t.replace(re, to), String(s ?? "")).trim();
+  const TIDY_DATA = ["latin", "other", "odor"];
+  // Chuẩn hóa 1 dòng tại chỗ, trả về true nếu có đổi
+  function tidyRow(r) {
+    let changed = false;
+    const fix = (o, k) => {
+      if (typeof o[k] !== "string") return;
+      const v = tidy(o[k]);
+      if (v !== o[k]) { o[k] = v; changed = true; }
+    };
+    fix(r, "name");
+    fix(r, "group");
+    if (r.data) TIDY_DATA.forEach(k => fix(r.data, k));
+    return changed;
+  }
+
   const noteUrl = id => `https://www.fragrantica.com/notes/x-${id}.html`;
   const noteImg = id => `https://fimgs.net/mdimg/sastojci/m.${id}.jpg`;
 
-  const DATA_FIELDS = [
+  // Ảnh trong khung ảnh trang note: số ảnh + tên file gọn "t, t2, t3" (link = https://fimgs.net/mdimg/sastojci/<tên>.<ID>.jpg). Nằm trước cột Hình
+  const IMG_FIELDS = [
+    { key: "img_count", label: "Số ảnh", width: 64 },
+    { key: "imgs", label: "Ảnh", width: 110 }
+  ];
+  const TEXT_FIELDS = [
     { key: "latin", label: "Latin", width: 170 },
     { key: "other", label: "Other names", width: 200 },
     { key: "odor", label: "Odor profile", width: 320 },
-    { key: "perfumes", label: "Nước hoa phổ biến (ID)", width: 260 },
-    // Ảnh trong khung ảnh trang note: số ảnh + tên file gọn "t, t2, t3" (link = https://fimgs.net/mdimg/sastojci/<tên>.<ID>.jpg)
-    { key: "img_count", label: "Số ảnh", width: 64 },
-    { key: "imgs", label: "Ảnh", width: 110 }
+    { key: "perfumes", label: "Nước hoa phổ biến (ID)", width: 260 }
   ];
   // Bề ngang cố định từng cột (px); bảng rộng = tổng các cột đang hiện, cửa sổ hẹp hơn thì cuộn ngang
   const COLUMNS = [
     { key: "id", label: "ID", locked: true, width: 64 },
     { key: "note", label: "Ghi chú", width: 180 },
-    { key: "thumb", label: "Hình", width: 52 },
-    { key: "name", label: "Tên", locked: true, width: 190 },
     { key: "group", label: "Group", width: 170 },
-    ...DATA_FIELDS.map(f => ({ key: f.key, label: f.label, width: f.width }))
+    { key: "name", label: "Tên", locked: true, width: 190 },
+    ...IMG_FIELDS.map(f => ({ key: f.key, label: f.label, width: f.width })),
+    { key: "thumb", label: "Hình", width: 52 },
+    ...TEXT_FIELDS.map(f => ({ key: f.key, label: f.label, width: f.width }))
   ];
 
   const tbody = document.getElementById("rows");
@@ -82,6 +114,10 @@
     const saved = await StorageHelper.get(ROWS_KEY, []);
     rows = Array.isArray(saved) ? saved : [];
     meta = Object.assign({ probedTop: 0, groups: [] }, await StorageHelper.get(META_KEY, {}));
+    // Data lấy trước khi có chuẩn hóa ký tự: chuẩn hóa luôn, không cần Get lại
+    const oldGroups = JSON.stringify(meta.groups || []);
+    meta.groups = [...new Set((meta.groups || []).map(tidy))];
+    if (rows.map(tidyRow).some(Boolean) || JSON.stringify(meta.groups) !== oldGroups) await save();
     const savedFilter = await StorageHelper.get(FILTER_KEY, "all");
     if (["all", "ok", "review", "fix"].includes(savedFilter)) filterSelect.value = savedFilter;
     Array.from(table.querySelectorAll("thead th")).forEach((th, i) => { th.style.width = `${COLUMNS[i].width}px`; });
@@ -158,15 +194,16 @@
       ` data-group="${escAttr(page ? r.group || "" : "")}" data-search="${escAttr(search)}">` +
       idCell +
       `<td class="fi-note">${escHtml(rowNote(r))}${dataNote}${actions}</td>` +
-      `<td class="td-thumb">${page ? ToolShell.thumbHtml(noteImg(r.id)) : ""}</td>` +
-      `<td class="nt-cell">${nameCell}</td>` +
       `<td class="nt-cell"><div class="fi-plain" title="${escAttr(group)}">${escHtml(group)}</div></td>` +
-      DATA_FIELDS.map(f => dataCell(r, f.key)).join("") + `</tr>`;
+      `<td class="nt-cell">${nameCell}</td>` +
+      IMG_FIELDS.map(f => dataCell(r, f.key)).join("") +
+      `<td class="td-thumb">${page ? ToolShell.thumbHtml(noteImg(r.id)) : ""}</td>` +
+      TEXT_FIELDS.map(f => dataCell(r, f.key)).join("") + `</tr>`;
   }
 
   // Lọc: trạng thái (màu ô, giống các tool khác) + Group + ô tìm (số = đúng ID, chữ = có trong tên / Other names)
   function applyFilter(tr) {
-    const q = searchInput.value.trim().toLowerCase();
+    const q = tidy(searchInput.value).toLowerCase();
     const g = groupSelect.value;
     let show = ToolShell.rowMatchesFilter(tr, filterSelect.value);
     if (show && g) show = tr.dataset.group === g;
@@ -415,7 +452,8 @@
   // ---------- Get ID: trang danh sách ----------
   // Ghép danh sách vào bảng: đủ ID 1..ID lớn nhất (kể cả ID dò thấy trước đó), giữ Data đã lấy
   function mergeList(notes, groups) {
-    const listed = new Map(notes.map(([id, name, group]) => [Number(id), { name, group }]));
+    const listed = new Map(notes.map(([id, name, group]) => [Number(id), { name: tidy(name), group: tidy(group) }]));
+    groups = [...new Set(groups.map(tidy))];
     const old = new Map(rows.map(r => [r.id, r]));
     const maxId = Math.max(0, ...listed.keys(), ...rows.filter(hasPage).map(r => r.id));
     let added = 0;
@@ -457,6 +495,7 @@
     const r = rows[id - 1];
     if (!r.listed) Object.assign(r, { page: "yes", name: res.name, group: res.group === "-" ? "" : res.group });
     r.data = { latin: res.latin, other: res.other, odor: res.odor, perfumes: res.perfumes, img_count: res.img_count, imgs: res.imgs, error: "", at: Date.now() };
+    tidyRow(r);
     if (r.group && !(meta.groups || []).includes(r.group)) {
       meta.groups = [...(meta.groups || []), r.group];
       fillGroups();
@@ -638,22 +677,28 @@
     if (tr && tr.style.display !== "none") tr.scrollIntoView({ block: "nearest" });
   }
 
-  // ---------- Copy: đủ các cột theo thứ tự ID ----------
-  function copyLine(r) {
+  // ---------- Copy (dòng theo thứ tự ID, ô trống "-") ----------
+  const toLine = cells => cells.map(x => String(x ?? "").replace(/[\t\r\n]+/g, " ").trim() || "-").join("\t");
+  // Copy ID: ID, Group, Tên
+  function copyIdLine(r) {
+    const page = hasPage(r);
+    return toLine([r.id, page ? r.group : "", page ? r.name : ""]);
+  }
+  // Copy Data: các cột theo thứ tự bảng, bỏ Ghi chú / Số ảnh / Hình
+  function copyDataLine(r) {
     const page = hasPage(r);
     const d = page && r.data && !r.data.error ? r.data : null;
-    const cells = [r.id, page ? r.name : "", page ? r.group : "", ...DATA_FIELDS.map(f => (d ? d[f.key] : ""))];
-    return cells.map(x => String(x ?? "").replace(/[\t\r\n]+/g, " ").trim() || "-").join("\t");
+    return toLine([r.id, page ? r.group : "", page ? r.name : "", d ? d.imgs : "", ...TEXT_FIELDS.map(f => (d ? d[f.key] : ""))]);
   }
 
-  async function copyAll() {
+  async function copyRows(lineOf, what) {
     if (!rows.length) {
       showToast("⚠️ Chưa có dữ liệu để copy!");
       return;
     }
-    const result = await ToolShell.copyLines(rows.map(copyLine), "bảng notes (dòng = ID)");
+    const result = await ToolShell.copyLines(rows.map(lineOf), `${what} (dòng = ID)`);
     if (!result) return;
-    showToast(`✨ Đã copy ${ToolShell.copiedRangeText(result, rows.length)}!`, 3000);
+    showToast(`✨ Đã copy ${what} ${ToolShell.copiedRangeText(result, rows.length)}!`, 3000);
   }
 
   // ---------- Sự kiện ----------
@@ -705,7 +750,8 @@
     });
     groupSelect.addEventListener("change", refilter);
     searchInput.addEventListener("input", refilter);
-    document.getElementById("btnCopy").addEventListener("click", copyAll);
+    document.getElementById("btnCopyId").addEventListener("click", () => copyRows(copyIdLine, "ID"));
+    document.getElementById("btnCopyData").addEventListener("click", () => copyRows(copyDataLine, "Data"));
     btnClearAll.addEventListener("click", async () => {
       if (running) {
         showToast("⚠️ Đang chạy, bấm Dừng trước.");

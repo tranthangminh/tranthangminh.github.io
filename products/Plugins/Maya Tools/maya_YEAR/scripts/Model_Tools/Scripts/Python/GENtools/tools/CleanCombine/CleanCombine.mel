@@ -1,0 +1,28 @@
+// Create CleanCombine Shelf Button
+global proc CC_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyUnite.png\" ";
+		$cmd += "-l \"Clean Combine\" ";
+		$cmd += "-ann \"Clean Combine\" ";
+		$cmd += "-c \"if (`exists gCleanCombine`) gCleanCombine();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc CC_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("gCleanCombine", "GENtools.Mesh.Clean Combine", "Clean Combine", "mel", "if (`exists gCleanCombine`) gCleanCombine();");
+	}
+}
+CC_CreateRunTimeCommand();
+
+// CleanCombine procedure
+global proc gCleanCombine(){
+	python("import GENtools.tools.CleanCombine.CleanCombine as cc");
+	python("cc.CleanCombine()");
+	repeatLast -ac "gCleanCombine();" -acl "Clean Combine";
+}

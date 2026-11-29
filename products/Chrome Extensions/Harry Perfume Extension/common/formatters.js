@@ -148,8 +148,37 @@ function getFragranticaImgUrl(prod) {
   return /^\d+$/.test(id) ? `https://fimgs.net/mdimg/perfume-social-cards/en-p_c_${id}.jpeg` : "";
 }
 
+// Ảnh chai từ Fragrantica theo fragrantica_id (ảnh 750×1000 nền tối, AVIF):
+// https://fimgs.net/mdimg/perfume-thumbs/dark-375x500.<ID>.2x.avif. Thử thật 26/11/2026: Aventus / Burberry Weekend /
+// Santal 33 / Sauvage đều có; ID không tồn tại thì ảnh lỗi. Không có ID / ID không phải số -> ""
+function getFragranticaThumbUrl(prod) {
+  const id = cleanString(prod && prod.fragrantica_id);
+  return /^\d+$/.test(id) ? `https://fimgs.net/mdimg/perfume-thumbs/dark-375x500.${id}.2x.avif` : "";
+}
+
+// Sản phẩm chưa có ảnh (cột img trống / "-" / không phải link) mà có fragrantica_id -> lấy ảnh chai từ Fragrantica
+// (getFragranticaThumbUrl), đánh dấu img_from_fragrantica. Ảnh trên sheet luôn được ưu tiên. Gọi ngay khi nạp danh sách
+// Nước Hoa (panel.js: tải từ Apps Script / đọc cache; ToolShell.loadProducts) để mọi chỗ dùng prod.img đều có ảnh.
+// Sửa trực tiếp các object trong list, trả về chính list
+function fillProductImages(list) {
+  if (!Array.isArray(list)) return list;
+  list.forEach(p => {
+    if (!p || typeof p !== "object") return;
+    const img = cleanString(p.img);
+    if (img && img !== "-" && img.startsWith("http")) return;
+    const url = getFragranticaThumbUrl(p);
+    if (url) {
+      p.img = url;
+      p.img_from_fragrantica = true;
+    }
+  });
+  return list;
+}
+
 if (typeof window !== "undefined") {
   window.sortProductsByName = sortProductsByName;
+  window.getFragranticaThumbUrl = getFragranticaThumbUrl;
+  window.fillProductImages = fillProductImages;
   window.getFragranticaUrl = getFragranticaUrl;
   window.getFragranticaImgUrl = getFragranticaImgUrl;
   window.cleanString = cleanString;

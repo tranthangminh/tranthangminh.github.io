@@ -1,0 +1,55 @@
+global proc checkEnableShading (string $nodeName){
+	if (`objExists $nodeName` == 0)
+		return;
+	string $nodeAttr = $nodeName + ".enableShading";
+	int $value = `getAttr $nodeAttr`;
+
+	if ($value) {
+		editorTemplate -dimControl $nodeName "enableXRay" false;
+	} else {
+		editorTemplate -dimControl $nodeName "enableXRay" true;
+	}
+}
+
+global proc checkEnableDisplay (string $nodeName){
+	if (`objExists $nodeName` == 0)
+		return;
+	string $nodeAttr = $nodeName + ".enableBevelDisplay";
+	int $value = `getAttr $nodeAttr`;
+
+	if ($value) {
+		checkEnableShading($nodeName);
+		editorTemplate -dimControl $nodeName "enableShading" false;
+	} else {
+		editorTemplate -dimControl $nodeName "enableXRay" true;
+		editorTemplate -dimControl $nodeName "enableShading" true;
+	}
+}
+
+global proc AEgtDynamicBevelTemplate (string $nodeName){
+	editorTemplate -beginScrollLayout;
+		
+		editorTemplate -beginLayout "Object Display" -collapse 0;
+			// Add custom controls
+			editorTemplate -beginNoOptimize;
+			editorTemplate -label "Enable Bevel Display" -addControl "enableBevelDisplay" "checkEnableDisplay";
+			editorTemplate -label "Enable Shading" -addControl "enableShading" "checkEnableShading";
+			editorTemplate -label "Enable xRay" -addControl "enableXRay";
+			editorTemplate -endNoOptimize;
+		editorTemplate -endLayout;
+
+		editorTemplate -beginLayout "Bevel Preview" -collapse false;
+			editorTemplate -beginNoOptimize;
+			editorTemplate -label "Compute in Real-Time" -addControl "realTime";
+			editorTemplate -label "Enable Weighted Normals" -addControl "weightedNormals";
+			editorTemplate -label "Wireframe Color" -addControl "wireColorRGB";
+			editorTemplate -label "Wireframe Opacity" -addControl "wireframeOpacity";
+			editorTemplate -endNoOptimize;
+		editorTemplate -endLayout;
+		
+		// include/call base class/node attributes		
+		AEpolyModifierInclude $nodeName;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

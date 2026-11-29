@@ -1,0 +1,36 @@
+// Create SelectSimilar Shelf Button
+global proc SS_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"selectSimilar.png\" ";
+		$cmd += "-l \"Select Similar\" ";
+		$cmd += "-ann \"Select Similar\" ";
+		$cmd += "-c \"if (`exists EN_SelectSimilar`) EN_SelectSimilar();\" ";
+		$cmd += "-dcc \"if (`exists EN_SelectSimilarOptions`) EN_SelectSimilarOptions();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc SS_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("gSelectSimilar", "GENtools.Select.Select Similar", "Select Similar", "mel", "if (`exists EN_SelectSimilar`) EN_SelectSimilar();");
+		GENtools_CreateRunTimeCommand("gSelectSimilarOptions", "GENtools.Select.Select Similar", "Select Similar Options", "mel", "if (`exists EN_SelectSimilarOptions`) EN_SelectSimilarOptions();");
+	}
+}
+SS_CreateRunTimeCommand();
+
+// SelectSimilar procedure
+global proc EN_SelectSimilar(){
+	python("import GENtools.tools.SelectSimilar.SelectSimilar as ss");
+	python("ss.SS_SelectSimilar()");
+	repeatLast -ac "EN_SelectSimilar();" -acl "Select Similar";
+}
+
+// SelectSimilar option window
+global proc EN_SelectSimilarOptions(){
+	python("import GENtools.tools.SelectSimilar.SelectSimilar as ss");
+	python("ss.SS_SelectSimilarWin()");
+}

@@ -1,0 +1,319 @@
+//MAX UV Groups - groups and pins: kinds, root sets, names, New / Add / Remove (whole shells,
+//one set per kind per shell), Rename, Ungroup / Unpin, empty sets, the two lists.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by MAX_UVGroupsLib.mel.
+
+//---------------------------------------------------------------- kinds: "group" and "pin"
+global proc string MAXUVG_RootName(string $kind)
+{
+    return ($kind == "pin") ? "MAX_UVPinned" : "MAX_UVGroups";
+}
+
+global proc string MAXUVG_Prefix(string $kind)
+{
+    return ($kind == "pin") ? "Pin_" : "Group_";
+}
+
+global proc string MAXUVG_ListName(string $kind)
+{
+    return ($kind == "pin") ? "MAXUVG_PinList" : "MAXUVG_List";
+}
+
+global proc string MAXUVG_Word(string $kind)
+{
+    return ($kind == "pin") ? "pin" : "group";
+}
+
+//Root set of a kind (created when missing). Pins of the first version were faces put straight
+//into MAX_UVPinned: they are moved into a pin set (Pin_01) here.
+global proc string MAXUVG_Root(string $kind)
+{
+    string $root = MAXUVG_RootName($kind);
+    if (!`objExists $root` || `nodeType $root` != "objectSet")
+        $root = `sets -empty -name $root`;
+    if ($kind == "pin")
+    {
+        string $loose[];
+        string $members[] = `sets -q $root`;
+        for ($m in $members)
+            if (`nodeType $m` != "objectSet") $loose[size($loose)] = $m;
+        if (size($loose))
+        {
+            sets -remove $root $loose;
+            string $name = MAXUVG_NextName("pin");
+            string $set = `sets -name $name $loose`;
+            sets -add $root $set;
+        }
+    }
+    return $root;
+}
+
+global proc string[] MAXUVG_Sets(string $kind)
+{
+    string $sets[];
+    string $root = MAXUVG_RootName($kind);
+    if (!`objExists $root`) return $sets;
+    string $members[] = `sets -q $root`;
+    for ($m in $members)
+        if (`nodeType $m` == "objectSet") $sets[size($sets)] = $m;
+    return sort($sets);
+}
+
+//Sets of the first versions were named UVG_GroupNN / UVP_PinNN: rename them Group_NN / Pin_NN
+//(the tool finds its sets through the root sets, not through the names)
+global proc MAXUVG_RenameOldSets()
+{
+    string $kinds[] = {"group", "pin"};
+    for ($k in $kinds)
+    {
+        for ($s in MAXUVG_Sets($k))
+        {
+            if (!`gmatch $s "UV[GP]_*"`) continue;
+            string $name = substitute("^UV[GP]_", $s, "");          //UVG_Wheel -> Wheel
+            if (`gmatch $s "UVG_Group[0-9]*"` || `gmatch $s "UVP_Pin[0-9]*"`)
+            {
+                string $number = match("[0-9]+$", $s);
+                if ($number != "") $name = MAXUVG_Prefix($k) + $number;  //UVG_Group03 -> Group_03
+            }
+            if ($name != "" && !`objExists $name`) rename $s $name;
+        }
+    }
+}
+//Old name kept: used by tests and other tools
+global proc string[] MAXUVG_Groups()
+{
+    return MAXUVG_Sets("group");
+}
+
+global proc string MAXUVG_NextName(string $kind)
+{
+    string $prefix = MAXUVG_Prefix($kind);
+    int $i = 1;
+    string $name = $prefix + "01";
+    while (`objExists $name`)
+    {
+        $i++;
+        $name = $prefix + (($i < 10) ? "0" : "") + $i;
+    }
+    return $name;
+}
+
+//Faces of the current selection (UVs, UV shells, edges, vertices, faces or whole objects)
+global proc string[] MAXUVG_SelectedFaces()
+{
+    string $faces[];
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) return $faces;
+    $faces = `polyListComponentConversion -toFace $sel`;
+    return $faces;
+}
+
+//Take faces out of every set of a kind (a face belongs to one group / one pin only)
+global proc MAXUVG_RemoveFromAll(string $kind, string $faces[])
+{
+    for ($s in MAXUVG_Sets($kind)) sets -remove $s $faces;
+}
+
+//Set names picked in a list (the list shows labels, every row carries its set name as tag)
+global proc string[] MAXUVG_Picked(string $kind)
+{
+    string $picked[];
+    string $list = MAXUVG_ListName($kind);
+    if (`textScrollList -exists $list`) $picked = `textScrollList -q -selectUniqueTagItem $list`;
+    return $picked;
+}
+
+//---------------------------------------------------------------- group / pin actions
+//New / Add / Remove: whole UV shells of the selection (max_uvgroups_core.assign_shells).
+//A shell is in one group and one pin at most: shells in another set of the kind are moved,
+//sets left without shells are deleted. Returns the set that got the shells ("" = none).
+global proc string MAXUVG_Assign(string $kind, string $target, string $mode)
+{
+    string $root = ($mode == "add") ? MAXUVG_Root($kind) : "";
+    string $r = MAXUVG_Python("assign_shells(" + MAXUVG_PyList(MAXUVG_Sets($kind)) + ", '" + $target
+        + "', '" + $root + "', '" + MAXUVG_Word($kind) + "', '" + $mode + "')");
+    if ($r == "")
+    {
+        MAXUVG_Status("Failed, see Script Editor.");
+        return "";
+    }
+    string $set = `match "^[^\t]*" $r`;
+    string $msg = substring($r, size($set) + 2, size($r));
+    if ($kind == "pin" && $mode == "add" && $set != "") $msg += " Only the MAX packer keeps pins.";
+    MAXUVG_Refresh();
+    if ($set != "") MAXUVG_PickInList($kind, $set);
+    MAXUVG_SyncSelection(0);
+    MAXUVG_Status($msg);
+    return $set;
+}
+
+//New group / New pin. Registered for Repeat Last (G): select other shells, G makes the next one.
+global proc MAXUVG_NewSet(string $kind)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel))
+    {
+        MAXUVG_Status("Select UVs / shells / faces to " + MAXUVG_Word($kind) + " first.");
+        return;
+    }
+    MAXUVG_Assign($kind, MAXUVG_NextName($kind), "add");
+    repeatLast -ac ("MAXUVG_NewSet(\"" + $kind + "\")") -acl ("New UV " + MAXUVG_Word($kind));
+}
+
+//The row Add / Rename work on: the only picked row, or the row clicked last when several are lit
+global proc string MAXUVG_TargetRow(string $kind)
+{
+    global string $gMAXUVG_Clicked[];
+    int $k = ($kind == "pin") ? 1 : 0;
+    string $picked[] = MAXUVG_Picked($kind);
+    if (size($picked) == 1) return $picked[0];
+    if (size($picked) > 1 && size($gMAXUVG_Clicked) > $k && stringArrayContains($gMAXUVG_Clicked[$k], $picked))
+        return $gMAXUVG_Clicked[$k];
+    return "";
+}
+
+global proc MAXUVG_AddTo(string $kind)
+{
+    string $target = MAXUVG_TargetRow($kind);
+    string $sel[] = `ls -selection`;
+    if ($target == "" || !size($sel))
+    {
+        MAXUVG_Status("Pick ONE " + MAXUVG_Word($kind) + " in the list and select the shells to add.");
+        return;
+    }
+    MAXUVG_Assign($kind, $target, "add");
+}
+
+global proc MAXUVG_RemoveFrom(string $kind)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel))
+    {
+        MAXUVG_Status("Select the shells to take out of their " + MAXUVG_Word($kind) + ".");
+        return;
+    }
+    MAXUVG_Assign($kind, "", "remove");
+}
+
+//Ungroup / Unpin: delete the picked sets, the shells stay where they are
+global proc MAXUVG_DeleteSets(string $kind)
+{
+    string $picked[] = MAXUVG_Picked($kind);
+    string $word = MAXUVG_Word($kind);
+    if (!size($picked))
+    {
+        MAXUVG_Status("Pick the " + $word + "(s) in the list first.");
+        return;
+    }
+    for ($s in $picked) if (`objExists $s`) delete $s;
+    MAXUVG_Refresh();
+    MAXUVG_SyncSelection(0);
+    MAXUVG_Status("Deleted " + size($picked) + " " + $word + "(s).");
+}
+
+global proc MAXUVG_RenameSet(string $kind)
+{
+    string $current = MAXUVG_TargetRow($kind);
+    if ($current == "") return;
+    string $picked[] = {$current};
+    string $answer = `promptDialog -title ("Rename " + MAXUVG_Word($kind)) -message "New name:" -text $current
+        -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "OK") return;
+    string $name = strip(`promptDialog -q -text`);
+    if ($name == "") return;
+    $name = substituteAllString($name, " ", "_");
+    string $new = `rename $picked[0] $name`;
+    MAXUVG_Refresh();
+    MAXUVG_PickInList($kind, $new);
+}
+
+//Delete sets that lost all their faces (faces deleted outside the tool). Not run on Undo / Redo:
+//deleting there would add a step and cut the redo chain. Returns how many were deleted.
+global proc int MAXUVG_DeleteEmpty()
+{
+    int $removed = 0;
+    string $kinds[] = {"group", "pin"};
+    for ($k in $kinds)
+        for ($s in MAXUVG_Sets($k))
+        {
+            string $members[] = `sets -q $s`;
+            if (!size($members))
+            {
+                delete $s;
+                $removed++;
+            }
+        }
+    return $removed;
+}
+
+//Old button, kept for scripts: empty sets are now deleted on their own
+global proc MAXUVG_CleanSets(string $kind)
+{
+    int $n = MAXUVG_DeleteEmpty();
+    MAXUVG_Refresh();
+    MAXUVG_Status("Removed " + $n + " empty set(s).");
+}
+
+//Old names kept (buttons of the first panel, tests)
+global proc MAXUVG_NewGroup() { MAXUVG_NewSet("group"); }
+global proc MAXUVG_AddToGroup() { MAXUVG_AddTo("group"); }
+global proc MAXUVG_RemoveFromGroup() { MAXUVG_RemoveFrom("group"); }
+global proc MAXUVG_Ungroup() { MAXUVG_DeleteSets("group"); }
+global proc MAXUVG_SelectGroup() { MAXUVG_SelectSets("group"); }
+global proc MAXUVG_RenameGroup() { MAXUVG_RenameSet("group"); }
+global proc MAXUVG_Clean() { MAXUVG_CleanSets("group"); }
+
+//---------------------------------------------------------------- lists
+global proc MAXUVG_PickInList(string $kind, string $set)
+{
+    string $list = MAXUVG_ListName($kind);
+    if (!`textScrollList -exists $list`) return;
+    textScrollList -e -da $list;
+    catchQuiet(`textScrollList -e -selectUniqueTagItem $set $list`);
+}
+
+//Rebuild both lists: "name  (3 shells)", or "(3 shells, 1 also in Group_01)" when a shell is in
+//two sets of the kind (scenes made before the one-set rule). The set name is the row's tag.
+//Also rebuilds the face index that the selection follower uses (max_uvgroups_core.refresh).
+global proc MAXUVG_Refresh()
+{
+    if (!`textScrollList -exists MAXUVG_List`) return;
+    string $groups[] = MAXUVG_Sets("group");
+    string $pins[] = MAXUVG_Sets("pin");
+    string $stats = MAXUVG_Python("refresh(" + MAXUVG_PyList($groups) + ", " + MAXUVG_PyList($pins) + ")");
+    string $lines[];
+    tokenize $stats "\n" $lines;
+    string $kinds[] = {"group", "pin"};
+    for ($k in $kinds)
+    {
+        string $list = MAXUVG_ListName($k);
+        if (!`textScrollList -exists $list`) continue;
+        string $picked[] = `textScrollList -q -selectUniqueTagItem $list`;
+        textScrollList -e -ra $list;
+        for ($s in MAXUVG_Sets($k))
+        {
+            string $label = $s;
+            for ($line in $lines)
+            {
+                string $f[];
+                tokenize $line "\t" $f;
+                if (size($f) >= 4 && $f[0] == $k && $f[1] == $s)
+                {
+                    $label = $s + "  (" + $f[2] + (($f[2] == "1") ? " shell" : " shells");
+                    if ($f[3] != "0" && size($f) >= 5)
+                        $label += ", " + $f[3] + " also in " + substituteAllString($f[4], ",", ", ");
+                    $label += ")";
+                    break;
+                }
+            }
+            textScrollList -e -a $label -uniqueTag $s $list;
+        }
+        for ($p in $picked) if (`objExists $p`) catchQuiet(`textScrollList -e -selectUniqueTagItem $p $list`);
+    }
+}
+
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_UVGroupsLib.mel loads the parts ($gMAXUVG_Loading = 1). The path is written
+//here, not through MAXUVG_Dir(): the library (and its helper) may not be loaded yet.
+global int $gMAXUVG_Loading;
+if (!$gMAXUVG_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_UVGroups/MAX_UVGroupsLib.mel\"");

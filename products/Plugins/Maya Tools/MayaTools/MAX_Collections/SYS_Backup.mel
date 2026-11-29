@@ -1,0 +1,18 @@
+string $path = `internalVar -uad`;
+string $buffer[];
+tokenize $path "/" $buffer;
+if($buffer[2] == "minhtran"){
+    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/SYS_SafeMirror.mel\"");
+
+    string $srcD  = `internalVar -uad` + "scripts/MayaTools";
+    string $destD = "D:/MULTIMEDIA/_Tools & Supports/3D_Maya/Maya Tools/maya/scripts/MayaTools";
+    string $destU = "U:/minhtran/MAX_Collections/MayaTools";
+
+    int $okD = eval("SYS_SafeMirrorCMD(\"" + $srcD + "\", \"" + $destD + "\")");
+    int $okU = eval("SYS_SafeMirrorCMD(\"" + $srcD + "\", \"" + $destU + "\")");
+
+    if ($okD && $okU) confirmDialog -icn "information" -t "Backup Completed" -m "Congratulations!\nBackup Done!" -b "OK" -defaultButton "OK";
+    else confirmDialog -icn "warning" -t "Backup Failed"
+        -m ("D: backup: " + ($okD ? "OK" : "FAILED") + "\nU: backup: " + ($okU ? "OK" : "FAILED") + "\n\nFailed targets were left unchanged. See Script Editor for details.")
+        -b "OK" -defaultButton "OK";
+}else confirmDialog -icn "information" -t "Can't Backup" -m "You are not minhtran,\nyou can't do this action =P" -b "OK" -defaultButton "OK";

@@ -1,0 +1,129 @@
+// Create MultiCutPlaneTool Shelf Button
+global proc SCPT_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyCut.png\" ";
+		$cmd += "-l \"Cut Faces Tool\" ";
+		$cmd += "-ann \"Cut Faces Tool\" ";
+		$cmd += "-c \"if (`exists CutPolygon`) CutPolygon();\" ";
+		$cmd += "-dcc \"if (`exists CutPolygonOptions`) CutPolygonOptions();\" ";
+		$cmd += "-mi \"Cut along X\" ( \"if (`exists MultiCutPlaneTool`) MultiCutPlaneTool(\"x\");\" ) ";
+		$cmd += "-mi \"Cut along Y\" ( \"if (`exists MultiCutPlaneTool`) MultiCutPlaneTool(\"y\");\" ) ";
+		$cmd += "-mi \"Cut along Z\" ( \"if (`exists MultiCutPlaneTool`) MultiCutPlaneTool(\"z\");\" ) ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc SCPT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("CutAlongX", "GENtools.Mesh Tools.Multi Cut Plane Tool", "Cut along X", "mel", "if (`exists MultiCutPlaneTool`) MultiCutPlaneTool(\"x\");");
+		GENtools_CreateRunTimeCommand("CutAlongY", "GENtools.Mesh Tools.Multi Cut Plane Tool", "Cut along Y", "mel", "if (`exists MultiCutPlaneTool`) MultiCutPlaneTool(\"y\");");
+		GENtools_CreateRunTimeCommand("CutAlongZ", "GENtools.Mesh Tools.Multi Cut Plane Tool", "Cut along Z", "mel", "if (`exists MultiCutPlaneTool`) MultiCutPlaneTool(\"z\");");
+	}
+}
+SCPT_CreateRunTimeCommand();
+
+global proc string[] SCPT_GetObjectSel(string $currentSel[]){
+	//string $currentSel[] = `ls -sl -l`;
+	string $objects[] = `ls -hl -l`;
+	// Get selected objects
+	appendStringArray($objects, $currentSel, size($currentSel));
+	string $objectShapes[] = `ls -l -dag -ni -o -typ "mesh" $objects`;
+	$objects = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+	// Remove intermediate objects
+	$objects = `ls -l -ni $objects`;
+	// Remove duplicates objects
+	$objects = stringArrayRemoveDuplicates($objects);
+	return $objects;
+}
+
+global proc InvertMultiCutPlane(string $cutHistoryNode){
+	undoInfo -swf 0;
+	float $cutPlaneRotateX = `getAttr ($cutHistoryNode+".cutPlaneRotateX")`;
+	int $cutPlaneInvert = `getAttr ($cutHistoryNode+".invert")`;
+	if ($cutPlaneInvert == 0){
+		setAttr ($cutHistoryNode+".cutPlaneRotateX") ($cutPlaneRotateX-180);
+	}
+	else{
+		setAttr ($cutHistoryNode+".cutPlaneRotateX") ($cutPlaneRotateX+180);
+	}
+	undoInfo -swf 1;
+}
+
+global proc SCPT_KillScriptJob(){
+	print "test";
+}
+
+global proc MultiCutPlaneTool(string $axis){
+	int $axisNum = 2;
+	if (`tolower($axis)` == "y"){
+		$axisNum = 3;
+	}
+	else if (`tolower($axis)` == "z"){
+		$axisNum = 4;
+	}
+	// Get selected objects
+	string $currentSel[] = `ls -sl -l`;
+	string $currentSelSet;
+	string $objectSel[] = SCPT_GetObjectSel($currentSel);
+	if (size($objectSel) > 0){
+		// Import python functions
+		python("import GENtools.tools.MultiCutPlaneTool.MultiCutPlaneTool as mcpt");
+		// Create multiCutPlaneTool node
+		string $selectType = python("mcpt.SCPT_GetComponentType()");
+		if ($selectType == ""){
+			select -r $objectSel;
+		}
+		else{
+			//$currentSel = `polyListComponentConversion -tf $currentSel`;
+			$currentSelSet = `sets $currentSel`;
+		}
+		int $optionVar = `optionVar -q "polyPlaneCutDirection"`;
+		optionVar -iv "polyPlaneCutDirection" $axisNum;
+		CutPolygon;
+		optionVar -iv "polyPlaneCutDirection" $optionVar;
+		// Create connections
+		string $cutHistoryNodes[];
+		for ($i=0; $i<size($objectSel); ++$i){
+			string $objectHistory[] = `listHistory $objectSel[$i]`;
+			if (size($objectHistory) >= 2){
+				if (`nodeType $objectHistory[1]` == "polyCut"){
+					stringArrayInsertAtIndex(size($cutHistoryNodes), $cutHistoryNodes, $objectHistory[1]);
+				}
+			}
+		}
+		// Rename first node
+		$cutHistoryNodes[0] = `rename $cutHistoryNodes[0] "multiCutPlane1"`;
+		for ($i=1; $i<size($cutHistoryNodes); ++$i){
+			//string $outputsArray[] = {".caching", ".nodeState", ".frozen", ".inputComponents", ".worldSpace", ".cutPlaneCenter", ".cutPlaneRotate", ".cutPlaneSize", ".extractFaces", ".extractOffset", ".deleteFaces", ".onObject"};
+			string $outputsArray[] = {".caching", ".nodeState", ".frozen", ".worldSpace", ".cutPlaneCenter", ".cutPlaneRotate", ".cutPlaneSize", ".extractFaces", ".extractOffset", ".deleteFaces", ".onObject"};
+			for ($oa=0; $oa<size($outputsArray); ++$oa){
+				connectAttr -f ($cutHistoryNodes[0]+$outputsArray[$oa]) ($cutHistoryNodes[$i]+$outputsArray[$oa]);
+			}
+			// Disable history display
+			setAttr ($cutHistoryNodes[$i]+".isHistoricallyInteresting") 0;
+		}
+		// Select cut node
+		if ($selectType == ""){
+			selectMode -o;
+			select -r $currentSel;
+			select -d `ls -sl -l -typ "polyCut"`;
+			select -af $cutHistoryNodes[0];
+		}
+		else{
+			select -r $currentSelSet;
+			select -af $cutHistoryNodes[0];
+			delete $currentSelSet;
+		}
+		
+		addAttr -at "bool" -ln "invert" -dv false -k true -h false $cutHistoryNodes[0];
+		scriptJob -ac ($cutHistoryNodes[0]+".invert") ("InvertMultiCutPlane(\""+$cutHistoryNodes[0]+"\")") -kws;
+		
+		string $cmd = "MultiCutPlaneTool(\""+$axis+"\");";
+		repeatLast -ac $cmd -acl "Multi Cut Plane Tool";
+	}
+}
+

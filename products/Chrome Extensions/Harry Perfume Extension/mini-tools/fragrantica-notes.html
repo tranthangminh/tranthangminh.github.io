@@ -62,7 +62,8 @@
           <option value="fix">Cần Sửa</option>
         </select>
         <button type="button" class="btn-action" id="btnColumns">Cột</button>
-        <button type="button" class="btn-action" id="btnCopy" title="Copy đủ các cột theo thứ tự ID: ID, Tên, Group, Latin, Other names, Odor profile, Nước hoa phổ biến, Số ảnh, Ảnh (ô trống ghi -)">Copy</button>
+        <button type="button" class="btn-action" id="btnCopyId" title="Copy ID (dòng theo thứ tự ID): ID, Group, Tên (ô trống ghi -)">Copy ID</button>
+        <button type="button" class="btn-action" id="btnCopyData" title="Copy Data (dòng theo thứ tự ID): ID, Group, Tên, Ảnh, Latin, Other names, Odor profile, Nước hoa phổ biến - bỏ Ghi chú / Số ảnh / Hình (ô trống ghi -)">Copy Data</button>
         <button type="button" class="btn-action btn-toolbar-icon" id="btnTogglePreview" title="Ảnh lớn: Bật (bấm để tắt)" aria-label="Ảnh lớn"><span class="icon-mask tool-icon" style="mask-image:url('../svg/images.svg');-webkit-mask-image:url('../svg/images.svg')"></span></button>
         <button type="button" class="btn-action btn-clear btn-toolbar-icon" id="btnClearAll" title="Xóa toàn bộ bảng (ID, Data) - bấm 2 lần" aria-label="Xóa tất cả"><span class="icon-mask tool-icon" style="mask-image:url('../svg/delete.svg');-webkit-mask-image:url('../svg/delete.svg')"></span></button>
       </div>
@@ -74,15 +75,15 @@
           <tr>
             <th class="th-num" title="ID note trên Fragrantica (bấm để mở trang note)">ID</th>
             <th class="th-note">Ghi chú</th>
-            <th class="th-thumb">Hình</th>
-            <th>Tên</th>
             <th>Group</th>
+            <th>Tên</th>
+            <th title="Số ảnh trong khung ảnh trang note">Số ảnh</th>
+            <th title="Tên file ảnh, link = https://fimgs.net/mdimg/sastojci/&lt;tên&gt;.&lt;ID&gt;.jpg">Ảnh</th>
+            <th class="th-thumb">Hình</th>
             <th>Latin</th>
             <th>Other names</th>
             <th>Odor profile</th>
             <th title="ID các nước hoa phổ biến có note này (theo thứ tự trên trang Fragrantica, tối đa 200)">Nước hoa phổ biến (ID)</th>
-            <th title="Số ảnh trong khung ảnh trang note">Số ảnh</th>
-            <th title="Tên file ảnh, link = https://fimgs.net/mdimg/sastojci/&lt;tên&gt;.&lt;ID&gt;.jpg">Ảnh</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>

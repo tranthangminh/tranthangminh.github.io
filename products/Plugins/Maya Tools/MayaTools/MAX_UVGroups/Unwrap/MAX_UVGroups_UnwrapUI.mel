@@ -1,0 +1,74 @@
+//MAX UV Groups - Unwrap tab (tab 1). Part of the library (procedures, plus a run-alone line at the end), sourced by
+//MAX_UVGroupsLib.mel; MAXUVG_UI calls MAXUVG_UnwrapTab() inside the main tab layout.
+//The buttons' commands are in MAX_UVGroups_UnwrapCmd.mel.
+//Add a group: copy the "Auto Unwrap" frame block (MAXUVG_Frame = header colour, open / closed
+//remembered), close it with setParent ..; twice, keep the controls' names unique (MAXUVG_Unwrap*).
+
+global proc MAXUVG_UnwrapTab()
+{
+    columnLayout -adj 1 -rowSpacing 4;
+        MAXUVG_Frame("Auto Unwrap", "Frame_unwrap");
+            columnLayout -adj 1 -rowSpacing 4;
+                checkBox -l "Straighten grid shells (step 5)" -v (MAXUVG_OptInt("UnwrapStraight", 1))
+                    -ann "On: a shell whose faces make a full rectangle grid (quads, or quads split into 2 triangles) is laid as a straight grid, unfolded along one direction, then straightened again (less stretch). Off: step 5 is skipped."
+                    -cc "optionVar -iv MAXUVG_UnwrapStraight `checkBox -q -v MAXUVG_UnwrapStraightCB`" MAXUVG_UnwrapStraightCB;
+                checkBox -l "Auto detect mirror meshes (step 9)" -v (MAXUVG_OptInt("UnwrapMirror", 1))
+                    -ann "On: a mesh with two mirrored halves gets the same UVs on both halves (stacked). Off: step 9 is skipped."
+                    -cc "optionVar -iv MAXUVG_UnwrapMirror `checkBox -q -v MAXUVG_UnwrapMirrorCB`" MAXUVG_UnwrapMirrorCB;
+                checkBox -l "Stack similar shells (steps 10-12)" -v (MAXUVG_OptInt("UnwrapStack", 1))
+                    -ann "On: inside each mesh, shells of the same shape are stacked (moved only, mirror-image shapes stay apart), the stacks oriented again, then the mesh's pieces packed into a square keeping the stacks. Off: steps 10-12 are skipped."
+                    -cc "optionVar -iv MAXUVG_UnwrapStack `checkBox -q -v MAXUVG_UnwrapStackCB`" MAXUVG_UnwrapStackCB;
+                string $autoBT = `button -h 40 -l "Auto Unwrap (per mesh)"
+                    -ann "One undo step. More than 100 meshes: the 4 tiles U / V 0-2, 0-1 first."
+                    -c "MAXUVG_AutoUnwrap()"`;
+                MAXUVG_Green($autoBT);
+                //the steps, collapsed by default (open / closed remembered: optionVar MAXUVG_UnwrapStepsClosed)
+                frameLayout -l "What Auto Unwrap does" -cll 1 -cl (MAXUVG_OptInt("UnwrapStepsClosed", 1)) -mw 4 -mh 4
+                    -cc "optionVar -iv MAXUVG_UnwrapStepsClosed 1" -ec "optionVar -iv MAXUVG_UnwrapStepsClosed 0";
+                    //the steps of MAXUVG_AutoUnwrap, one per line (keep in step with MAX_UVGroups_UnwrapCmd.mel)
+                    text -l ("On the selected meshes:\n"
+                        + "1. Automatic Mapping (each mesh)\n"
+                        + "2. Select hard edges > Cut UVs\n"
+                        + "3. Sew soft edges back (never into a tube / ball) > Unfold\n"
+                        + "4. Close slits inside a shell (hard edges stay cut) > Unfold again\n"
+                        + "5. Straighten grid shells > Unfold one direction > straighten again\n"
+                        + "6. Same texel density for all\n"
+                        + "7. Orient shells: tightest angle, up (+Y) to +V\n"
+                        + "8. Unstack shells\n"
+                        + "9. Mirror: a symmetric mesh's 2 halves share (stack) UVs\n"
+                        + "10. Stack similar shells (inside each mesh, moved only)\n"
+                        + "11. Orient the stacked shells again\n"
+                        + "12. Pack each mesh into a square (fills the gaps, keeps stacks)\n"
+                        + "13. One scale for all: biggest mesh block starts from the mesh count\n"
+                        + "    (100 > 1x1, 25 > 2x2, 9 > 3x3, 4 > 5x5 of 10x10), grows while all fit in 0-1\n"
+                        + "14. Each mesh into the smallest block it fits, packed big first")
+                        -al "left" -ww 1 -w 100 -h 304;
+                setParent ..;
+            setParent ..;
+        setParent ..;
+        //tools on their own (each one undo step): selected meshes, or faces / UVs of some shells
+        MAXUVG_Frame("Unwrap", "Frame_unwrapTools");
+            columnLayout -adj 1 -rowSpacing 4;
+                //iconTextButton -rpt 1: G repeats the button (Maya's button has no -rpt)
+                string $rect = `iconTextButton -h 36 -rpt 1 -style "iconAndTextHorizontal"
+                    -i (MAXUVG_Dir() + "icons/straighten-grid-shell-rectangle.svg")
+                    -l "Straighten grid shells\n(rectangle shape)"
+                    -ann "Shells that are a full rectangle of quads (or quads split into 2 triangles), like step 5 of Auto Unwrap: laid as a straight grid, unfolded along one direction, straightened again. Select meshes (all their shells) or faces / UVs (their shells only). G repeats it."
+                    -c "MAXUVG_UnwrapStraighten(0)"`;
+                string $any = `iconTextButton -h 36 -rpt 1 -style "iconAndTextHorizontal"
+                    -i (MAXUVG_Dir() + "icons/straighten-grid-shell-any.svg")
+                    -l "Straighten grid shells\n(any shape)"
+                    -ann "The same for a square grid of any shape: L, steps, a bent strip, a frame with a hole (quads, or quads split into 2 triangles). Select meshes (all their shells) or faces / UVs (their shells only). G repeats it."
+                    -c "MAXUVG_UnwrapStraighten(1)"`;
+                MAXUVG_RepeatLookIcon($rect);
+                MAXUVG_RepeatLookIcon($any);
+            setParent ..;
+        setParent ..;
+    setParent ..;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_UVGroupsLib.mel loads the parts ($gMAXUVG_Loading = 1). The path is written
+//here, not through MAXUVG_Dir(): the library (and its helper) may not be loaded yet.
+global int $gMAXUVG_Loading;
+if (!$gMAXUVG_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_UVGroups/MAX_UVGroupsLib.mel\"");

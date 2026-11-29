@@ -1,0 +1,41 @@
+global string $gMAX_topShelf;
+$gMAX_topShelf = $gShelfTopLevel;
+
+string $serverSysCopy = "U:/minhtran/MAX_Collections/MayaTools/MAX_Collections/SYS_Copy.mel";
+if (`filetest -f $serverSysCopy` == 1){
+    global int $gSysCopyResult;
+    eval("source \"" + $serverSysCopy + "\"");
+    if ($gSysCopyResult) InstallToShelfCMD;
+    else confirmDialog -icn "warning" -t "Install Failed" -m "Can't copy MAX Collections from U: drive.\nNothing was changed. See Script Editor for details." -b "OK" -defaultButton "OK";
+}
+else confirmDialog -icn "warning" -t "Install Failed" -m ("Can't find:\n" + $serverSysCopy + "\n\nNothing was changed.") -b "OK" -defaultButton "OK";
+global proc InstallToShelfCMD(){
+    global string $gMAX_topShelf;
+    string $currentShelf = `tabLayout -q -st $gMAX_topShelf`;
+    shelfButton 
+        -parent $currentShelf 
+        -annotation "MAX Collections"
+        -label "MAX Collections"
+        -image (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections.png")
+        -command "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Max_Collections.mel\\\"\");"
+        -sourceType "mel";
+    ConfirmDialogCMD;
+}
+
+//ConfirmDialogCMD;
+global proc ConfirmDialogCMD(){
+    if (`window -exists GuideWindow`) deleteUI GuideWindow;
+    string $myWindow = `window -mnb 0 -mxb 0 -rtf 1 -s 1 -title "Congratulation!" GuideWindow`;
+    
+    columnLayout -columnOffset "both" 30 -rs 10 -adj 1;
+        text -h 5 -l "";
+        text -l "Install completed\nShelf button created!";
+        iconTextButton -style "iconOnly" -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections.png") ColorManagementButton;
+        text -l "Press this icon to use MAX_Collections tool!";
+        button -l "OK, I understand" -c "deleteUI -window GuideWindow; eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Max_Collections.mel\\\"\"); eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/HowToUseCMD.mel\\\"\");";
+        text -h 5 -l "";
+    setParent ..;
+    
+    showWindow GuideWindow;
+    window -e GuideWindow;
+}

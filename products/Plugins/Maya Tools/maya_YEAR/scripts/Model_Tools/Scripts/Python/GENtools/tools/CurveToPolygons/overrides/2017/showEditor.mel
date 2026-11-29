@@ -1,0 +1,321 @@
+//string $showEditorPath = (`getenv "MAYA_LOCATION"`+"/scripts/others/showEditor.mel");
+//eval("source \""+$showEditorPath+"\";");
+
+proc AEattachEditor( string $formLayoutName )
+{
+	setParent $formLayoutName;
+	// attach the internal layouts
+	string $formChildren[] = `formLayout -q -ca $formLayoutName`;
+	if (size($formChildren) > 0) {
+		string $attachCmd = "formLayout -e ";
+		$attachCmd += (" -af " + $formChildren[0] + " top 5 ");
+		for ($i = 0; $i < size($formChildren); $i++) {
+			if ($i != 0) {
+				$attachCmd += (" -ac " + $formChildren[$i] +
+								" top 5 " + $formChildren[$i-1]);
+			}
+			$attachCmd += (" -af " + $formChildren[$i] +
+							" left 0 ");
+			$attachCmd += (" -af " + $formChildren[$i] +
+							" right 0 ");
+		}
+	if (`scrollLayout -exists $formChildren[$i-1]`)
+			$attachCmd += (" -af " + $formChildren[$i-1] + " bottom 0 ");
+		$attachCmd += $formLayoutName;
+		eval $attachCmd;
+	}
+	setParent ..;
+}
+
+proc int globalViewCounter()
+//
+//	Description:
+//		Returns the value of the global view counter.
+//
+{
+	int $counter = 1;
+	if( `optionVar -exists AEGlobalViewCounter` ){
+		$counter = `optionVar -q AEGlobalViewCounter`;
+	}
+	return( $counter );
+}
+
+proc string getActiveView( string $node )
+//
+//	Description:
+//		Return the active view, if any, for the specified node; $node must be
+//	non-empty.
+//
+{
+	string $activeView;
+	string $nodeType = `nodeType $node`;
+	string $templateName = "AE" + $nodeType;
+	string $templateRoot = AEvalidatedTemplateName( $node, $templateName );
+	if( $templateRoot != "" ){
+		string $var = ($templateRoot + "CustomView");
+		if( `optionVar -exists $var`){
+			$activeView = `optionVar -query $var`;
+		}
+	}
+	return $activeView;
+}
+
+proc updateOptionVars( string $viewName, string $node, string $nodeType )
+//
+//	Description:
+//		Updates the optionVars for the given $nodeType and $viewName.
+//
+{
+	string $templateName = ("AE" + $nodeType);
+	string $templateRoot = AEvalidatedTemplateName( $node, $templateName );
+	if( ($templateRoot != "") || ($viewName == "") ){
+		// Only update the nodeType based optionVars if there is a valid
+		// custom template, or if the view is being set to default.
+		//
+		optionVar -sv ($templateRoot+ "CustomView") $viewName;
+		int $newViewCounter = globalViewCounter();
+		optionVar -iv ($templateRoot+ "ViewCounter") $newViewCounter;
+	}
+}
+
+proc AEattachTabHeader (string $node)
+{
+	string $parent = `setParent AEnodeNameHeaderLayout`;
+	string $ntype = `nodeType $node`;
+	text -e -label ($ntype + ":") AEnodeTypeLabel;
+
+	nameField -e
+		-object $node
+		AEnodeNameField;
+
+	// Setup the backward
+	symbolButton -e
+		-c ("AEpropagateMenuCB -backward \"\" \""+$node+"\"")
+		AEbackwardButton;
+	string $backwardMenu = $parent+"|AEbackwardButton|menu";
+	popupMenu -e
+		-pmc ("AEpropagateMenuCB -backward "+$backwardMenu+" \""+$node+"\"")
+		$backwardMenu;
+
+	// Setup the forward
+	symbolButton -e
+		-c ("AEpropagateMenuCB -forward \"\" \""+$node+"\"")
+		AEforwardButton;
+	string $forwardMenu = $parent+"|AEforwardButton|menu";
+	popupMenu -e
+		-pmc ("AEpropagateMenuCB -forward "+$forwardMenu+" \""+$node+"\"")
+		$forwardMenu;
+
+	if( 0 == isValidAttrPresetNodeType( $ntype )){
+		button -e -en 0 AEpresetButton;
+	} else {
+		int $hasPresets = false;
+
+		// first check the local and release presets
+		string $ppath = `internalVar -userPrefDir`;
+		$ppath = substitute( "prefs", $ppath, "presets/attrPresets");
+		$ppath  = $ppath + $ntype;
+		string $fpath = `getenv "MAYA_LOCATION"`;
+		$fpath = $fpath + "/presets/attrPresets/" + $ntype;
+		if( `file -q -ex $ppath` || `file -q -ex $fpath` )
+			$hasPresets = true;
+
+		// if we didnt find any, see if the preset path has some
+		if(!$hasPresets) {
+			// MAYA_PRESET_PATH points at equivalents to the presets directory
+			string $mayaPresetPath = `getenv MAYA_PRESET_PATH`;
+			string $presetPaths[];
+			if (`about -nt`)
+				tokenize $mayaPresetPath ";" $presetPaths;
+			else
+				tokenize $mayaPresetPath ":" $presetPaths;
+			for($presetPath in $presetPaths) {
+				$fpath = $presetPath;
+				$fpath = $fpath + "/attrPresets/" + $ntype;
+				if( `file -q -ex $fpath` ) {
+					$hasPresets = true;
+					break;
+				}
+			}
+		}
+
+		int $enable = true;
+
+		// if any presets exist for node type, indicate with a "*"
+		if( $hasPresets ){
+			button -e -enable $enable -label (uiRes("m_showEditor.kPresetsStar")) -w 70 -h 20 AEpresetButton;
+		} else {
+			button -e -enable $enable -label (uiRes("m_showEditor.kPresets"))  -w 70 -h 20 AEpresetButton;
+		}
+	}
+
+	string $presetMenu = $parent+"|AEpresetButton|menu";
+	popupMenu -e
+		-pmc ("commitAENotes($gAECurrentTab);AEshowPresetMenu \""+$presetMenu+"\" \""+$node+"\"")
+		$presetMenu;
+
+	// Setup the Focus button
+	button -e
+		-c ("commitAENotes($gAECurrentTab);showEditor \"" + $node + "\"")
+		AEfocusButton;
+
+	// Setup the Show All button
+	button -e
+		-c ("toggleAEFilter \"\" 1 1")
+		AEshowAllButton;
+
+	// Setup the HideByType button
+	button -e
+		-c ("hideNodeTypeAEFilter \"" + $node + "\"")
+		AEhideByTypeButton;
+
+	setParent ..;
+
+}
+
+proc AEattachSelectButton( string $node )
+{
+	// Setup the Select button
+	setParent AEselectAndCloseButtonLayout;
+	string $command = "commitAENotes($gAECurrentTab);";
+	if(`objectType -isa animLayer $node` == 1) {
+		$command += "select -noExpand \""+$node+"\"";
+	}
+	else {
+		$command += "select \""+$node+"\"";
+	}
+	button -e
+		-c $command
+		AEselectButton;
+}
+
+global proc AEbuildControls()
+{
+	global string	$gAETabLayoutName;
+	global string	$gAEControlLayoutName;
+	global string	$gLastViewedAEType;
+	global string	$gRelatedNodes[];
+	global string	$gAECurrentTab;
+	global string	$gAEPrevCurrentTab;
+
+	if(AEisDisplayEmpty())
+		return;
+
+	// get the tab info
+	//
+	string $tab = `tabLayout -q -selectTab $gAETabLayoutName`;
+	int $tabIndex = `tabLayout -q -selectTabIndex $gAETabLayoutName`;
+	string $node = $gRelatedNodes[$tabIndex-1];
+
+	if (!`objExists $node`) return;
+
+	string $nodeType = `nodeType $node`;
+	string $nodeTypeForm = ("AttrEd"+$nodeType+"FormLayout");
+	string $focusNode = $gRelatedNodes[0];
+	string $focusNodeType = `nodeType $focusNode`;
+	
+	// build the formLayout if it doesn't already exist
+	//
+	setParent $gAEControlLayoutName;
+	if (!`formLayout -exists $nodeTypeForm`) {
+		formLayout -vis false $nodeTypeForm;
+		setParent ..;
+	}
+
+	// Attach and setup the name field, focus, and preset buttons before
+	// invoking createEditor. This will allow the AE template to make
+	// further customizations to the header (for example, the render layer
+	// AE can implement a custom pop-up menu for the preset button).
+	//
+	AEattachTabHeader $node;
+
+	string $activeView = getActiveView( $node );
+	string $localView = getLocalView( $activeView, $node );
+	int $updateVar = false;
+	if( $activeView != $localView || $nodeType == "polyTweak" ){
+		if( $localView ==  "" ){
+			// The switch to the default view requires us to delete the
+			// existing layout, since it must be a custom layout. We also
+			// need to update the optionVars for this nodeType since the last
+			// known view has now changed.
+			//
+			updateOptionVars( $localView, $node, $nodeType );
+			if( `formLayout -exists $nodeTypeForm` ){
+				deleteUI -layout $nodeTypeForm;
+			}
+			setParent $gAEControlLayoutName;
+			formLayout -vis false $nodeTypeForm;
+			setParent ..;
+		} else {
+			// Set the active view to the new view, and update the optionVar
+			// when switching views
+			//
+			$updateVar = true;
+		}
+		$activeView = $localView;
+	}
+	if( `formLayout -exists $nodeTypeForm` ){
+		if( AEisCustomLayout( $nodeTypeForm ) == ($activeView == "") ){
+			// Mismatched layout; delete current one
+			//
+			deleteUI -layout $nodeTypeForm;
+			setParent $gAEControlLayoutName;
+			formLayout -vis false $nodeTypeForm;
+			setParent ..;
+		}
+	}
+	if( $activeView == "" ){
+		// create the attribute editor
+		//
+		createEditor -qfd $nodeTypeForm $node;
+	} else {
+		// Custom view
+		//
+		AEvalidatedTemplateName( $node, $nodeType );
+		setLocalView( $activeView, $node, $updateVar );
+	}
+	// We can now make the layout visible
+	//
+	formLayout -e -vis true $nodeTypeForm;
+
+	// attach everything else
+	//
+	AEattachEditor $nodeTypeForm;
+	AEattachSelectButton($node);
+
+	$gLastViewedAEType = `nodeType $node`;
+
+	// keep track of the tab for this node
+	//
+	setTabMarker( $focusNodeType, $node );
+
+	// display the built AE
+	//
+	tabLayout -e -st $nodeTypeForm $gAEControlLayoutName;
+	$gAEPrevCurrentTab = $gAECurrentTab;
+	$gAECurrentTab = $node;
+
+	AEupdateNode($gAEPrevCurrentTab, $gAECurrentTab);
+
+	// Update any Notes
+	{
+		// Try committing the previously showing node before showing this AE.
+		// This will apply whatever was in the Notes section to the
+		// previously showing node.
+		//
+		// Checking gAEPrevCurrentTab !="" avoids very first time AE is opened.
+		// Checking gAEPrevCurrentTab != gAECurrentTab avoids redundant commits.
+		//
+		killScriptJobAENotes();
+		if( ($gAEPrevCurrentTab != "") &&
+			($gAEPrevCurrentTab != $gAECurrentTab) ) {
+			commitAENotes($gAEPrevCurrentTab );
+		}
+
+		// Update the AE notes section to display the notes of the
+		// current node.
+		//
+		updateAENotes( $gAECurrentTab, "notes" );
+		setupScriptJobAENotes( $gAECurrentTab, "notes" );
+	}
+}

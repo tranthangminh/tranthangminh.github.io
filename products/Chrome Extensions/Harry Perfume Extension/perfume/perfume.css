@@ -285,8 +285,8 @@
 }
 
 .search-item .item-thumb {
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   object-fit: contain;
   border-radius: 4px;
   background-color: transparent;
@@ -297,8 +297,8 @@
 }
 
 .search-item .item-thumb-placeholder {
-  width: 40px;
-  height: 40px;
+  width: 50px;
+  height: 50px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -392,30 +392,23 @@
   flex-shrink: 0;
 }
 
-/* Bảng giá + nút Fragrantica cùng 1 hàng (icon bên phải, bảng giá co lại 240 - 250px để chừa chỗ) */
-.item-price-line {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-/* Chỉ trong hàng có icon: bảng giá co từ 250px xuống tối thiểu 240px (đặt flex cho bảng ở ngoài hàng này sẽ
-   kéo cao bảng vì .item-info xếp dọc) */
-.item-price-line .product-price-table {
-  flex: 0 1 250px;
-  min-width: 240px;
-}
-
-/* Ẩn sẵn (vẫn giữ chỗ để dòng không nhảy), rê chuột vào dòng mới hiện; căn mép trên với bảng giá */
-.item-fragrantica {
-  display: inline-flex;
+/* Khung ảnh chai: chứa ảnh + nút Fragrantica đè góc phải dưới */
+.item-thumb-wrap {
+  position: relative;
   flex-shrink: 0;
-  align-self: flex-start;
+  display: flex;
+}
+
+/* Nút Fragrantica 25 × 25 đè góc phải dưới ảnh 50px (lòi ra ngoài 6px, không che chữ / giá).
+   Ẩn sẵn, rê chuột vào thẻ mới hiện; nằm trên ảnh (ảnh phóng 1.45 khi rê chuột) */
+.item-fragrantica {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  z-index: 2;
+  display: inline-flex;
   width: 25px;
   height: 25px;
-  margin-top: 5px; /* bằng margin-top của .product-price-table để mép trên thẳng hàng */
-  margin-left: auto; /* căn phải thẻ, thẳng hàng badge tồn kho */
   border-radius: 50%;
   opacity: 0;
   transition: opacity 0.15s ease, transform 0.15s ease;
@@ -438,29 +431,26 @@
 }
 
 /* Dòng không có bảng giá (sản phẩm chưa có giá, hoặc đang bật ẩn giá): 2 cột.
-   Cột 1 = tên, căn giữa trên dưới. Cột 2 = tồn kho trên, icon Fragrantica dưới, cả cụm căn giữa trên dưới.
-   display: contents để tên / tồn kho / icon nằm thẳng trong lưới của .item-info. */
+   Cột 1 = tên, căn giữa trên dưới. Cột 2 = tồn kho, căn giữa trên dưới.
+   display: contents để tên / tồn kho nằm thẳng trong lưới của .item-info. */
 .search-item.no-price .item-info,
 .prices-hidden .search-item .item-info {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: 1fr auto auto 1fr;
+  grid-template-rows: 1fr auto 1fr;
   column-gap: 8px;
-  row-gap: 4px;
   align-self: stretch;
 }
 
 .search-item.no-price .item-name-row,
-.search-item.no-price .item-price-line,
-.prices-hidden .search-item .item-name-row,
-.prices-hidden .search-item .item-price-line {
+.prices-hidden .search-item .item-name-row {
   display: contents;
 }
 
 .search-item.no-price .item-text,
 .prices-hidden .search-item .item-text {
   grid-column: 1;
-  grid-row: 1 / 5;
+  grid-row: 1 / 4;
   align-self: center;
 }
 
@@ -469,14 +459,6 @@
   grid-column: 2;
   grid-row: 2;
   justify-self: center;
-}
-
-.search-item.no-price .item-fragrantica,
-.prices-hidden .search-item .item-fragrantica {
-  grid-column: 2;
-  grid-row: 3;
-  justify-self: center;
-  margin: 0;
 }
 
 .item-stock-zero {
@@ -490,71 +472,67 @@
 /* Dải lịch sử xem gần đây -> Đã được tách riêng ra file perfume-recent.css */
 
 /* ==========================================================================
-   BẢNG HIỂN THỊ GIÁ 3 CỘT CHUẨN THỐNG NHẤT (Loại | Giá | Tồn Kho)
-   Dùng chung cho cả Giá Bán và Giá Vốn - Thẻ bọc ngoài 180px
+   BẢNG GIÁ 5 CỘT (Loại | Giá | SL ┃ Chiết | Giá chiết) - dùng chung Giá Bán và Giá Vốn.
+   Lưới 6 cột, LUÔN đủ (bên nào không có giá thì để trống), cột 4 = vạch dọc 1px span đủ số dòng.
+   Bề ngang cố định để các thẻ thẳng cột: cột 2 vừa "88.888k", cột 3 vừa 2 chữ số (>99 hiện "99+"),
+   cột 4 vừa "20ml", cột 5 vừa "8.888k"; cột 1 ăn phần còn lại (kéo panel rộng thì giãn ra).
+   Không khung bọc: ngăn với tên bằng vạch ngang dưới .item-name-row
    ========================================================================== */
 .product-price-table {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  width: 250px;
-  max-width: 250px;
-  margin-top: 5px;
-  background: var(--bg-sexondary);
-  border: 1px solid var(--border-color);
-  border-radius: 6px;
-  padding: 4px 6px;
-  box-sizing: border-box;
-  transition: border-color var(--transition-speed) ease;
-}
-
-.search-item:hover .product-price-table.price-table-sell {
-  border-color: rgba(229, 193, 88, 0.45);
-}
-
-.search-item:hover .product-price-table.price-table-cost {
-  border-color: rgba(192, 132, 252, 0.45);
-}
-
-.product-price-table .product-price-row {
-  display: grid !important;
-  grid-template-columns: 1fr 54px 30px !important;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7.6ch 2ch 1px 4.6ch 6.6ch;
+  column-gap: 6px;
+  row-gap: 1px;
   align-items: center;
-  gap: 6px;
-  padding: 1.5px 0;
   font-size: 11px;
-  line-height: 1.35;
-  box-sizing: border-box;
-  background: transparent !important;
-  border: none !important;
+  line-height: 1.5;
   width: 100%;
+  box-sizing: border-box;
 }
 
+/* Vạch ngang ngăn tên với bảng giá (thay cho khung bọc bảng); ẩn giá / không có giá thì không có vạch */
+.search-item:not(.no-price) .item-name-row {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+/* Toàn bảng giá in thường (400), kể cả số lượng (ghi đè font-weight 700 của .stock-zero / .stock-positive) */
 .product-price-table .price-col-type {
-  font-weight: 600;
+  font-weight: 400;
   text-align: right;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+
+/* Cột 1 (Full / Tester / Gốc): chữ dài thì cắt "…" bên TRÁI, giữ phần cuối (dung tích): "…ull 20/100ml".
+   direction: rtl đưa dấu "…" sang trái; chữ nằm trong <bdi> nên vẫn đọc trái sang phải, "/" ")" không bị đảo */
+.product-price-table .price-col-name {
+  direction: rtl;
+  text-align: right;
+}
+
+.product-price-table .price-col-sep {
+  grid-column: 4;
+  align-self: stretch;
+  background: var(--border-color);
 }
 
 .product-price-table .price-col-val {
-  font-weight: 700;
+  font-weight: 400;
   text-align: right;
   letter-spacing: 0.2px;
   white-space: nowrap;
+  min-width: 0;
 }
 
 .product-price-table .price-col-stock {
-  font-weight: 700;
+  font-weight: 400;
   font-size: 10px;
   text-align: right;
   white-space: nowrap;
-}
-
-.product-price-table .price-col-stock.stock-empty {
-  opacity: 0.35;
-  font-weight: 500;
+  overflow: visible;
 }
 
 /* Màu sắc phân loại biến thể (theo hệ màu Token) */

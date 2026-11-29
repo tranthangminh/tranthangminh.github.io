@@ -1,0 +1,283 @@
+//MAX Collections - UV tab. Part of the library (procedures, plus a run-alone line at the end): MAX_CollectionsLib.mel
+//sources this file, MAXCollectionsUI calls MAX_UVTabUI() inside the main tab layout.
+//Sub tabs Tools / Transform / Unfold / Align. The buttons' commands are in MAX_Collections_UVCmd.mel
+//(+ MAX_Collections_UVMaya2018Fix.mel on Maya 2018); Map size / Texel are saved and loaded below.
+
+global proc MAX_UVTabUI()
+{
+    global float $gMAX_cGreen[], $gMAX_headerUV[], $gMAX_bgTertiary[]; //theme colours (MAX_Collections_Theme.mel)
+    columnLayout -w 275 -adj 1 UV;
+        string $tabStrip4 = `setParent -q`;
+        separator -style "none" -h 13; //room for the color strip
+        catch(maxColumnLayout($tabStrip4, "-topStrip cGreen")); //tab color strip, stays on top while scrolling
+    ////////////////////////////////////////////////////////
+    iconTextButton -h 35 -l "UV Toolkit" -c "toggleUVToolkit;" -i "UVtoolKit.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal";
+    //Sub tabs (switch tabs), the last opened one is remembered
+    separator -h 20 -style "in"; //divider above the sub tabs
+    tabLayout -sc "MAX_SubTabChangedCMD(\"MAX_UVSubTabs\")" MAX_UVSubTabs;
+    columnLayout -adj 1;
+        frameLayout -l "Tools" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
+        gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 92 50;
+            iconTextButton -l "*UV\nGridding"
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVGridding.mel\\\"\")"
+                -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriUVGridding.png") -rpt 1 -style "iconAndTextHorizontal" -ann "";
+                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-58.html\"";
+                    menuItem -l "Option" -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVGriddingOptions.mel\\\"\")";
+            iconTextButton -l "Delete Edge\nPreserve\nBorder" -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriDeleteEdgePreserveBorder.png")
+                -rpt 1 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriDeleteEdgePreserveBorder.mel\\\"\")"
+                -style "iconAndTextHorizontal" -ann "Delete Edge without touching UV";
+                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-254.html\"";
+            iconTextButton -l "UV\nGroups" -i "polyLayoutUV.png"
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_UVGroups/MAX_UVGroups.mel\\\"\")"
+                -style "iconAndTextHorizontal" -ann "MAX UV Groups: group UV shells, layout without breaking groups / stacks";
+        setParent ..;
+separator -h 20 -style "in";
+        gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 92 50;
+            iconTextButton -l "Polyraven\nv1.0.2" -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/PolyravenUVToolsV1.0.2.png")
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/PolyravenUVToolsV1.0.2.mel\\\"\")"
+                -style "iconAndTextHorizontal" -ann "";
+                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://www.youtube.com/watch?v=cVTwmZStnbo\"";
+                    menuItem -l "Source link" -c "showHelp -absolute \"https://www.polyraven.com\"";
+            iconTextButton -l "UV Set\nList" -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.png")
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.mel\\\"\")"
+                -style "iconAndTextHorizontal" -ann "";
+                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-234.html\"";
+         setParent ..;
+    setParent ..;
+    	//SELECT BY TYPE
+    	frameLayout -l "Select by Type" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
+    	    gridLayout -numberOfColumns 2 -cellWidthHeight 135 25;
+        	    iconTextButton -w 145 -i "selectBackFacingUV.png" -l "Back-Facing" -st "iconAndTextHorizontal" -c"SelectUVBackFacingComponents";
+                iconTextButton -w 145 -i "selectFrontFacingUV.png" -l "Front-Facing" -st "iconAndTextHorizontal" -c"SelectUVFrontFacingComponents";
+                iconTextButton -w 145 -i "selectOverlappingUV.png" -l "Overlapping" -st "iconAndTextHorizontal" -c"SelectUVOverlappingComponents";
+                iconTextButton -w 145 -i "selectNonOverlappingUV.png" -l "Non-Overlapping" -st "iconAndTextHorizontal" -c"SelectUVNonOverlappingComponents";
+                iconTextButton -w 145 -i "selectTextureBorders.png" -l "Texture Borders" -st "iconAndTextHorizontal" -c"SelectUVBorderComponents";
+                iconTextButton -w 145 -i "selectUnmapedFace.png" -l "Unmapped" -st "iconAndTextHorizontal" -c"SelectUnmappedFaces";
+            setParent ..;
+    	setParent ..;
+    	setParent ..; //end merged tab Tools
+	    //TRANSFORM
+	    columnLayout -adj 1;
+    	    columnLayout -adjustableColumn true;
+    	        columnLayout -adjustableColumn true -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+        	        rowLayout -nc 10 -adj 5;
+        	            text -al "left" -w 55 -l "Map Size:";
+        	            intField -w 75 -v 2048 -cc "UV_ReCheckValue; UV_SyncToolkitMapSizeCMD; MAX_SaveOptionVar;" MapSizeField;
+        	            /*optionMenu -cc "intField -e -v `optionMenu -q -v MapSizeOptionMenu` MapSizeField;" MapSizeOptionMenu;
+                            menuItem -l "256";
+                            menuItem -l "512";
+                            menuItem -l "1024";
+                            menuItem -l "2048";
+                            menuItem -l "4096";
+                            menuItem -l "8192";*/
+        	        setParent ..;
+        	        rowLayout -nc 10 -adj 5;
+        	            text -al "left" -w 55 -l "Base Texel:";
+        	            floatField -w 75 -v 10.24 -ec "MAX_SaveOptionVar; UV_ReCheckValue; UV_SyncToolkitTexelCMD; UV_SetUpValue;" TexelField;
+        	            button -w 45 -l "Get" -c "UV_GetTexelCMD" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2];
+        	            button -w 45 -l "Update" -c "UV_ReCheckValue; UV_SyncToolkitTexelCMD; UV_SetUpValue; MAX_SaveOptionVar";
+        	        setParent ..;
+    	        setParent ..;
+    	        rowColumnLayout -nc 5 -adj 2 -rs 2 2 -cs 2 2;
+    	            text -w 30 -l "100%" PercentText0;
+    	            intSlider -w 70 -min 1 -max 20 -v 10 -s 1 -dc "UV_CalculateTexFieldCMD(0)" TexelSlider0;
+    	            floatField TexelField0;
+    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(0);";
+    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(0);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2];
+    	            
+    	            text -w 30 -l "80%" PercentText1;
+    	            intSlider -w 70 -min 1 -max 20 -v 8 -s 1 -dc "UV_CalculateTexFieldCMD(1)" TexelSlider1;
+    	            floatField TexelField1;
+    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(1);";
+    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(1);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2];
+    	            
+    	            text -w 30 -l "60%" PercentText2;
+    	            intSlider -w 70 -min 1 -max 20 -v 6 -s 1 -dc "UV_CalculateTexFieldCMD(2)" TexelSlider2;
+    	            floatField TexelField2;
+    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(2);";
+    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(2);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]; 
+
+    	            text -w 30 -l "40%" PercentText3;
+    	            intSlider -w 70 -min 1 -max 20 -v 4 -s 1 -dc "UV_CalculateTexFieldCMD(3)" TexelSlider3;
+    	            floatField TexelField3;
+    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(3);";
+    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(3);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]; 
+
+    	            text -w 30 -l "20%" PercentText4;
+    	            intSlider -w 70 -min 1 -max 20 -v 2 -s 1 -dc "UV_CalculateTexFieldCMD(4)" TexelSlider4;
+    	            floatField TexelField4;
+    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(4);";
+    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(4);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]; 
+    	        setParent ..;
+separator -h 20 -style "in";
+    	        rowLayout -nc 5 -adj 3;
+    	            iconTextButton -h 40 -i "scale_M.png" -l "Ratio\nScale" -st "iconAndTextHorizontal";
+    	            columnLayout -adj 1;
+        	            rowLayout -nc 3 -adj 2;
+            	            floatField -w 55 -v 100 -cc "UV_RatioScalePercentCMD" TexelScaleField01;
+            	            text -l ">";
+            	            floatField -w 55 -v 125 -cc "UV_RatioScalePercentCMD" TexelScaleField02;
+            	        setParent ..;
+        	            text -l "" RatioScalePercent;
+        	        setParent ..;
+    	            iconTextButton -h 30 -l "Scale" -c "UV_ReCheckValue; UV_RatioScaleCMD();" -style "textOnly" -rpt 1; 
+    	        setParent ..;
+separator -h 20 -style "in";
+    	        rowLayout -nc 3 -adj 1;
+        	        text -l "Flip:\n(multi obj)";
+    	            iconTextButton -w 100 -h 30 -l "Flip U" -c "polyEditUV -su -1 -sv 1;" -i "flipU.png" -st "iconAndTextHorizontal" -rpt 1;
+    	            iconTextButton -w 100 -h 30 -l "Flip V" -c "polyEditUV -su 1 -sv -1;" -i "flipV.png" -st "iconAndTextHorizontal" -rpt 1; 
+    	        setParent ..;
+    	    setParent ..;
+	    setParent ..;
+	    //UNFOLD
+	    columnLayout -adj 1;
+	        frameLayout -l "Unfold" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
+	        rowLayout -nc 5 -adj 1;
+	            iconTextButton -i "polyUnfoldUV.png" -h 35 -l "Unfold Along:" -st "iconAndTextHorizontal";
+    	        iconTextButton -i "trackCursor.png" -h 35 -w 40 -l "UV" -c "uvTkDoUnfoldAlong(2); uvTkDoUnfoldAlong(1);" -ann "Unfold Along UV" -st "iconOnly"
+    	            -rpt 1;
+    	        iconTextButton -i "trackHorizontal.png" -h 35 -w 40 -l "U" -c "uvTkDoUnfoldAlong(2)" -ann "Unfold Along U" -st "iconOnly";
+            	iconTextButton -i "trackVertical.png" -h 35 -w 40 -l "V" -c "uvTkDoUnfoldAlong(1)" -ann "Unfold Along V" -st "iconOnly";
+    	    setParent ..;
+separator -h 20 -style "in";
+	        rowLayout -nc 5 -adj 1;
+	            iconTextButton -i "polyStraightenUV.png" -l "Straighten\nUVs Along:" -st "iconAndTextHorizontal";
+    	        iconTextButton -i "trackCursor.png" -h 35 -w 40 -l "UV" -c "ApplyStraightenUVCMD(12)" -ann "Straighten UVs Along UV" -st "iconOnly";
+    	        iconTextButton -i "trackHorizontal.png" -h 35 -w 40 -l "U" -c "ApplyStraightenUVCMD(1)" -ann "Straighten UVs Along U" -st "iconOnly";
+            	iconTextButton -i "trackVertical.png" -h 35 -w 40 -l "V" -c "ApplyStraightenUVCMD(2)" -ann "Straighten UVs Along V" -st "iconOnly";
+    	    setParent ..;
+    	    rowLayout -nc 5 -adj 1;
+    	        text -l "";
+        	    text -l "Angle";
+            	intSlider -w 90 -min 1 -max 9 -v 6 -s 1 -dc "UV_CalculateStraightenUVCMD()" StraightenUVSlider;
+            	intField -w 50 -v 30 StraightenUVField;
+	        setParent ..;
+	    setParent ..;
+	    //ALIGN AND SNAP
+	    frameLayout -l "Align and Snap" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
+    	    rowLayout -nc 5 -adj 1;
+    	        iconTextButton -i "polyMatchUV.png" -l "Align" -st "iconAndTextHorizontal";
+    	        gridLayout -numberOfColumns 1 -cellWidthHeight 35 35;
+        	        iconTextButton -i "UVAlignMiddleU.png" -c"performAlignUV avgU;" -rpt 1;
+                    iconTextButton -i "UVAlignMiddleV.png" -c"performAlignUV avgV;" -rpt 1;
+                setParent ..;
+                columnLayout -adj 1;
+                    iconTextButton -w 20 -i "UVEditorVAxis.png";
+                setParent ..;
+            	gridLayout -numberOfColumns 3 -cellWidthHeight 30 25;
+                    text -l "";
+                    iconTextButton -i "UVAlignTop.png"     -c"performAlignUV maxV;" -rpt 1;
+                    text -l "";
+
+                    iconTextButton -i "UVAlignLeft.png"    -c"performAlignUV minU;" -rpt 1;
+                    iconTextButton -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/AlignCenter.png")        -c"performAlignUV avgU; performAlignUV avgV;" -rpt 1;
+                    iconTextButton -i "UVAlignRight.png"   -c"performAlignUV maxU;" -rpt 1;
+                        
+                    text -l "";
+                    iconTextButton -i "UVAlignBottom.png"  -c"performAlignUV minV;" -rpt 1;
+                setParent ..;
+	        setParent ..;
+separator -h 20 -style "in";
+	        rowLayout -nc 5;
+    	        text -w 20 -l "";
+    	        columnLayout -w 95;
+        	        text -l "Snap";
+                	gridLayout -numberOfColumns 3 -cellWidthHeight 25 25;
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells topLeft;";
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells top;";
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells topRight;";
+    
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells left;";
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells center;";
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells right;";
+                            
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottomLeft";
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottom";
+                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottomRight";
+                    setParent ..;
+                    text -h 24 -l "";
+                setParent ..;
+                image -w 25 -i "UVEditorVAxisDisabled.png";
+    	        columnLayout;
+            	    text -l "Pivot";
+                    gridLayout -numberOfColumns 3 -cellWidthHeight 25 25;
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topLeft;";
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topMiddle;";
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topRight;";
+        
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middleLeft;";
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middle;";
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middleRight;";
+                                
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomLeft";
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomMiddle";
+                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomRight";
+                    setParent ..;
+                    button -w 50 -l "Reset" -c "performResetPivot;";
+        	    setParent ..;
+	        setParent ..;
+separator -h 20 -style "in";
+    	    rowLayout -nc 5 -adj 1;
+    	        iconTextButton -i "polyMatchUV.png" -l "Match UVs" -st "iconAndTextHorizontal";
+            	iconTextButton -rpt 1 -style "textOnly" -w 124 -l "Apply" -c "UV_ApplyMatchUVCMD";
+    	    setParent ..;
+    	    rowLayout -nc 5 -adj 1;
+    	        text -al "right" -l "Tolerance";
+            	intSlider -w 90 -min 1 -max 8 -v 3 -s 1 -dc "UV_CalculateMatchUVCMD()" MatchUVSlider;
+            	floatField -w 50 -v 0.0005 MatchUVField;
+    	    setParent ..;
+	    setParent ..;
+	    setParent ..; //end merged tab Unfold / Align
+	    setParent ..; //end sub tabs
+	    MAX_SubTabEndCMD("MAX_UVSubTabs", {"Tools", "Transform", "Unfold / Align"});
+    setParent ..;
+}
+
+//MAP SIZE / TEXEL OF THE UV TAB
+//LOAD OPTIONVAR
+global proc MAX_SaveOptionVar(){
+    global int $gMAX_maxMapSize; $gMAX_maxMapSize = `intField -q -v MapSizeField`;
+    global float $gMAX_maxTexel; $gMAX_maxTexel = `floatField -q -v TexelField`;
+        	            
+    //Saved in Maya's optionVars (userPrefs.mel), Maya reads and writes them itself
+    optionVar -intValue "MAX_MapSize" $gMAX_maxMapSize;
+    optionVar -floatValue "MAX_Texel" $gMAX_maxTexel;
+    print ("Map Size: " + $gMAX_maxMapSize + ", Texel: " + $gMAX_maxTexel + "\n");
+
+    //Update value to MAX Collection (UV Toolkit only exists after UV Editor is opened)
+    if (`floatField -exists uvTkTexelDensityField`){
+        floatField -e -v $gMAX_maxTexel uvTkTexelDensityField; uvTkTexelDensityChangeCB;
+    }
+}
+
+global proc MAX_LoadUVValuesCMD(){
+    global int $gMAX_maxMapSize;
+    global float $gMAX_maxTexel;
+    global float $gMAX_texelValue[];
+    if (!`optionVar -exists "MAX_MapSize"`){
+        //Move the values of older versions (FileInformation/__MAX_OptionVar.mel) to optionVars, once
+        string $old[] = MAX_ReadOldDataFileCMD(MAX_InfoFolderCMD() + "__MAX_OptionVar.mel");
+        if (size($old) == 0) return;
+        int $oldMapSize = MAX_DataValue($old, "maxMapSize");
+        float $oldTexel = MAX_DataValue($old, "maxTexel");
+        optionVar -intValue "MAX_MapSize" $oldMapSize;
+        optionVar -floatValue "MAX_Texel" $oldTexel;
+    }
+    $gMAX_maxMapSize = `optionVar -q "MAX_MapSize"`;
+    $gMAX_maxTexel = `optionVar -q "MAX_Texel"`;
+
+    intField -e -v $gMAX_maxMapSize MapSizeField;
+    floatField -e -v $gMAX_maxTexel TexelField;
+    $gMAX_texelValue[0] = $gMAX_maxTexel;
+    for ($i = 0; $i < 5; $i++){
+        $gMAX_texelValue[$i] = ($gMAX_texelValue[0]*(5-$i)*0.2);
+        floatField -e -v $gMAX_texelValue[$i] ("TexelField" + $i);
+    }
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_CollectionsLib.mel loads the parts ($gMAX_PartsLoading = 1). The path is written
+//here: the library (and its helpers) may not be loaded yet.
+global int $gMAX_PartsLoading;
+if (!$gMAX_PartsLoading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\"");

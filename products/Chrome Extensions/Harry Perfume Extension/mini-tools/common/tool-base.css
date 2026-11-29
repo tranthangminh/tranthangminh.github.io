@@ -472,6 +472,92 @@ html, body {
   background-color: rgba(229, 193, 88, 0.35) !important;
 }
 
+/* 4b. Cố định cột đầu (ToolShell.initFreeze, giống Xem > Cố định của Google Sheet): JS gắn .tool-sticky + left.
+   Cột cố định cuối có vạch ranh giới (.tool-freeze-edge). Ô dính giữ nền đặc kể cả lúc sáng dòng, để chữ cuộn ngang
+   không lộ ra bên dưới. (Tool Đồng bộ DSKH có bản riêng .dskh-sticky trong dskh-sync.css) */
+.excel-table .tool-sticky {
+  position: sticky;
+  z-index: 2;
+}
+
+.excel-table thead th.tool-sticky {
+  z-index: 12;
+}
+
+.excel-table .tool-freeze-edge {
+  box-shadow: inset -2px 0 0 color-mix(in srgb, var(--text-secondary) 55%, transparent), 3px 0 4px rgba(0, 0, 0, 0.18);
+}
+
+.excel-table tbody tr.excel-row:hover td.tool-sticky {
+  background-color: var(--bg-card) !important;
+  background-image: linear-gradient(rgba(229, 193, 88, 0.22), rgba(229, 193, 88, 0.22));
+}
+
+.excel-table tbody tr.excel-row:hover td.td-num.tool-sticky {
+  background-color: var(--bg-secondary) !important;
+  background-image: linear-gradient(rgba(229, 193, 88, 0.35), rgba(229, 193, 88, 0.35));
+}
+
+/* Nút + menu Cố định trên toolbar */
+.tool-freeze {
+  position: relative;
+}
+
+.tool-freeze-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 50;
+  min-width: 230px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 4px;
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.tool-freeze-menu[hidden] {
+  display: none;
+}
+
+.tool-freeze-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tool-freeze-item:hover:not(:disabled) {
+  background-color: var(--bg-hover);
+}
+
+.tool-freeze-item.is-current {
+  color: var(--gold-primary);
+}
+
+.tool-freeze-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.tool-freeze-mark {
+  width: 12px;
+  flex-shrink: 0;
+  color: var(--c-green);
+  font-weight: 800;
+}
+
 /* Ô 2 hàng (Input / Output): trên là ô nhập (sửa được, chữ phụ), dưới là kết quả (chỉ xem, vàng).
    Dùng: <td class="td-edit td-stack"><div class="cell-stack"><textarea class="excel-cell-textarea">..</textarea><div class="cell-result">..</div></div></td> */
 .cell-stack {
@@ -613,8 +699,9 @@ html, body {
   bottom: 16px;
   left: 50%;
   transform: translateX(-50%);
-  background-color: #1e293b;
-  color: #f8fafc;
+  /* Nền accent theo theme, chữ màu chữ-trên-accent (giống toast panel) */
+  background-color: var(--gold-primary);
+  color: var(--text-dark);
   border: 1px solid var(--gold-primary);
   border-radius: 6px;
   padding: 8px 16px;

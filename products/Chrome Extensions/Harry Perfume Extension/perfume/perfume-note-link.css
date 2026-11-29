@@ -1,0 +1,59 @@
+/* ==========================================================================
+   Tên note trong phần Hương của trang chi tiết nước hoa (perfume/perfume-note-link.js)
+   ========================================================================== */
+
+/* Tên note có ID: chữ bình thường (không gạch chân cho dễ đọc), rê chuột chữ vàng + con trỏ bàn tay, bấm được */
+.scent-note-link {
+  cursor: pointer;
+  transition: color 0.12s ease;
+}
+
+.scent-note-link:hover {
+  color: var(--gold-primary);
+}
+
+/* Khung ảnh note lúc rê chuột: đè đúng ô ảnh Fragrantica (#prodFragImg, bên phải ảnh chính), cùng kích thước ô đó
+   (JS đặt left / top / width / height), không đẩy nội dung. Tên note nằm đè dải dưới ảnh */
+#detailView .product-img-col {
+  position: relative;
+}
+
+.scent-note-hover {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  border: 1px solid var(--gold-primary);
+  border-radius: 8px;
+  background-color: var(--bg-card);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.scent-note-hover[hidden] {
+  display: none;
+}
+
+.scent-note-hover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.scent-note-hover-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--gold-primary);
+  background: rgba(0, 0, 0, 0.55);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

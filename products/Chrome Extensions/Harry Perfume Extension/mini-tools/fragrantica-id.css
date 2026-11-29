@@ -102,6 +102,12 @@ a.fi-link:hover {
   white-space: nowrap;
 }
 
+/* "✓ trùng sheet" / "≠ sheet" nằm dòng riêng dưới ID tìm được */
+.fi-meta-line {
+  display: block;
+  line-height: 1.2;
+}
+
 .fi-id .fi-top,
 .fi-id .cell-result {
   text-align: right;

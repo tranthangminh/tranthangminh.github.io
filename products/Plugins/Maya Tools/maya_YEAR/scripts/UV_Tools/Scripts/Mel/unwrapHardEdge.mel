@@ -1,0 +1,46 @@
+global proc cpmakeUV(){
+
+	global int $cp_maya_v1;
+
+	string $op[] = `filterExpand -ex 1 -sm 12`;
+
+    {
+    string $listPlug[] = `pluginInfo -q -ls`;
+    
+    int $isload  = stringArrayCount("Unfold3D", $listPlug);
+    
+    if($isload == 0){
+        error " ' Unfold3D ' Plugin has to be loaded in order to continue.\n";
+    }
+}
+    
+    for($i in $op){
+        
+  		string $opId[] = `polyListComponentConversion -tf $i`;
+        polyProjection -ch 1 -t "planar" -ibd on -kir  -md "c" $opId;
+        
+        select -r $i;
+
+		polySelectConstraint -m 0 -dis; polySelectConstraint -m 3 -t 0x8000 -sm 1; polySelectConstraint -m 0 -dis;
+
+		if(!size(`ls -sl -fl`)){error ($i + "Your mesh as no hard edges, UV generation failed.\n");}
+
+		polyMapCut -ch 1;
+
+		$opId = `polyListComponentConversion -tuv $i`;
+ 	
+ 		if($cp_maya_v1 > 2016){
+ 			u3dUnfold -ite 10 -p 1 -bi 1 -tf 1 -ms 1024 -rs 0 $i;
+ 		}else{
+ 			u3dUnfold -ite 1 -p 0 -bi 1 -tf 1 -ms 1024 -rs 0 $i;
+ 			polyLayoutUV -lm 0 -sc 0 -se 0 -rbf 0 -fr 0 -ps 0.2 -l 2 -gu 1 -gv 1 -ch 1 $i;
+ 		}
+
+        u3dUnfold -ite 10 -p 1 -bi 1 -tf 1 -ms 1024 -rs 0 $i;//>2016 version
+ 
+    }
+
+select -r $op;
+}
+
+cpmakeUV;

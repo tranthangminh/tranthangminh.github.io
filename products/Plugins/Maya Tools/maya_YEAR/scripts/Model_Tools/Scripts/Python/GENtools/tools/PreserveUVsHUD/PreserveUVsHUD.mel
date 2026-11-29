@@ -1,0 +1,90 @@
+// Create PreserveUVsHUD Shelf Button
+global proc PUVH_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"menuIconDisplay.png\" ";
+		$cmd += "-l \"Preserve UVs HUD\" ";
+		$cmd += "-ann \"Preserve UVs HUD\" ";
+		$cmd += "-iol \"PUVH\" ";
+		$cmd += "-c \"if (`exists PUVH_CreateHud`) PUVH_CreateHud();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc PUVH_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("PreserveUVsHUD", "GENtools.View.Preserve UVs HUD", "Preserve UVs HUD", "mel", "if (`exists PUVH_CreateHud`) PUVH_CreateHud();");
+		GENtools_CreateRunTimeCommand("TogglePreserveUVs", "GENtools.View.Preserve UVs HUD", "Toggle Preserve UVs", "mel", "if (`exists PUVH_TogglePreserveUVs`) PUVH_TogglePreserveUVs();");
+	}
+}
+PUVH_CreateRunTimeCommand();
+
+global proc PUVH_TogglePreserveUVs(){
+	setTRSPreserveUVs(!`optionVar -query trsManipsPreserveUvs`);
+	if (`headsUpDisplay -exists PreserveUVsHUD` == 1){
+		headsUpDisplay -refresh PreserveUVsHUD;
+	}
+}
+
+global proc string PUVH_Query(){
+	string $PUVH_Result;
+	int $PUV_State = `optionVar -query trsManipsPreserveUvs`;
+	if ($PUV_State == 1){
+		$PUVH_Result = "On";
+	}
+	else{
+		$PUVH_Result = "Off";
+	}
+	if ((`manipMoveContext -query -preserveUV Move` != $PUV_State) || (`manipRotateContext -query -preserveUV Rotate` != $PUV_State) || (`manipScaleContext -query -preserveUV Scale` != $PUV_State)){
+		setTRSPreserveUVs($PUV_State);
+	}	
+	return $PUVH_Result;
+}
+
+global proc PUVH_UpdateMenuItems(int $value){
+	global string $PUVH_MenuItems[];
+	for ($i=0; $i<size($PUVH_MenuItems); ++$i){
+		if (`menuItem -query -exists $PUVH_MenuItems[$i]`){
+			menuItem -edit -checkBox $value $PUVH_MenuItems[$i];
+		}
+	}
+}
+
+global proc PUVH_CreateHud(){
+	if (`headsUpDisplay -exists PreserveUVsHUD` == 1){
+		headsUpDisplay -remove PreserveUVsHUD;
+		optionVar -intValue PreserveUVsHUD 0;
+		PUVH_UpdateMenuItems(0);
+	}
+	else{
+		int $PUVH_Block = `headsUpDisplay -nextFreeBlock 0`;
+		headsUpDisplay	-section			0
+						-block				($PUVH_Block+0)
+						-blockAlignment		"left"
+						-blockSize			"small"
+						-padding			15
+						-label				"Preserve UVs:"
+						-labelFontSize		"small"
+						-dataAlignment		"left"
+						-dataFontSize		"small"
+						-command			"PUVH_Query();"
+						-event				"ToolSettingsChanged"
+						PreserveUVsHUD;
+		optionVar -intValue PreserveUVsHUD 1;
+		PUVH_UpdateMenuItems(1);
+	}
+}
+
+// Startup
+global proc PUVH_Startup(){
+	global string $PUVH_MenuItems[];
+	$PUVH_MenuItems = {};
+	if (`optionVar -exists PreserveUVsHUD` == 1){
+		if (`optionVar -query PreserveUVsHUD` == 1 && `headsUpDisplay -exists PreserveUVsHUD` == 0){
+			PUVH_CreateHud();
+		}
+	}
+}

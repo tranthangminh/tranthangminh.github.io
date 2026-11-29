@@ -153,7 +153,9 @@ async function handleRefreshButtonClick() {
 // Hàm tải dữ liệu từ Google Sheet Web App (Hỗ trợ Tiến trình thật 100% theo KB & số dòng)
 async function fetchSheetData() {
   const isSilent = allProducts.length > 0;
-  
+  // Tab Note Hương (tab Metadata) tải song song, riêng lỗi riêng, không ảnh hưởng Nước Hoa
+  if (window.NotesTab) window.NotesTab.fetch();
+
   if (!refreshAbortController) {
     refreshAbortController = new AbortController();
   }
@@ -260,7 +262,8 @@ async function fetchSheetData() {
 
     // Tải thành công 100% & Dữ liệu hợp lệ -> Tiến hành ghi đè dữ liệu
     // Sản phẩm luôn theo bảng chữ cái tên (Văn mẫu giữ thứ tự sheet), lưu cache đã sắp cho mọi tab / Mini Tools
-    allProducts = sortProductsByName(data);
+    // Chai chưa có ảnh trên sheet mà có fragrantica_id: lấy ảnh chai từ Fragrantica (fillProductImages, common/formatters.js)
+    allProducts = fillProductImages(sortProductsByName(data));
     await StorageHelper.set("cachedProducts", allProducts);
     syncPromotionsFromProducts(allProducts);
 
@@ -417,6 +420,7 @@ const tabImport = document.getElementById("tabImport");
 const tabStats = document.getElementById("tabStats");
 const tabMiniTools = document.getElementById("tabMiniTools");
 const tabPerfume = document.getElementById("tabPerfume");
+const tabNotes = document.getElementById("tabNotes");
 const tabNews = document.getElementById("tabNews");
 const tabOrder = document.getElementById("tabOrder");
 const tabRowSub = document.getElementById("tabRowSub");
@@ -425,6 +429,7 @@ const paneImport = document.getElementById("paneImport");
 const paneStats = document.getElementById("paneStats");
 const paneMiniTools = document.getElementById("paneMiniTools");
 const panePerfume = document.getElementById("panePerfume");
+const paneNotes = document.getElementById("paneNotes");
 const paneNews = document.getElementById("paneNews");
 const paneOrder = document.getElementById("paneOrder");
 
@@ -560,10 +565,10 @@ if (btnConfirmLogout) {
 
 // Điều hướng Tab
 function switchTab(activeTab, activePane) {
-  [tabImport, tabStats, tabMiniTools, tabPerfume, tabNews, tabOrder].forEach(t => {
+  [tabImport, tabStats, tabMiniTools, tabPerfume, tabNotes, tabNews, tabOrder].forEach(t => {
     if (t) t.classList.remove("active");
   });
-  [paneImport, paneStats, paneMiniTools, panePerfume, paneNews, paneOrder].forEach(p => {
+  [paneImport, paneStats, paneMiniTools, panePerfume, paneNotes, paneNews, paneOrder].forEach(p => {
     if (p) p.style.display = "none";
   });
   if (activeTab) activeTab.classList.add("active");
@@ -608,6 +613,13 @@ if (tabPerfume) {
   });
 }
 
+if (tabNotes) {
+  tabNotes.addEventListener("click", () => {
+    switchTab(tabNotes, paneNotes);
+    if (window.NotesTab) window.NotesTab.show();
+  });
+}
+
 if (tabNews) {
   tabNews.addEventListener("click", () => {
     switchTab(tabNews, paneNews);
@@ -633,7 +645,7 @@ async function loadCachedProducts() {
   try {
     const cached = await StorageHelper.get("cachedProducts");
     if (cached && Array.isArray(cached)) {
-      allProducts = sortProductsByName(cached);
+      allProducts = fillProductImages(sortProductsByName(cached));
       syncPromotionsFromProducts(allProducts);
       return true;
     }

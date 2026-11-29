@@ -1,0 +1,52 @@
+//Maya Preference 2018 (Release 1)
+//
+//
+
+nameCommand
+	-annotation "XrayNameCommand"
+	-sourceType "mel"
+	-command ("Xray")
+	XrayNameCommand;
+
+nameCommand
+	-annotation "WireframeOnShadedNameCommand"
+	-sourceType "mel"
+	-command ("WireframeOnShaded")
+	WireframeOnShadedNameCommand;
+
+nameCommand
+	-annotation "HistoryNFreezeNOptimizeNameCommand"
+	-sourceType "mel"
+	-command ("HistoryNFreezeNOptimize")
+	HistoryNFreezeNOptimizeNameCommand;
+
+nameCommand
+	-annotation "MaxMakingMenu_PressNameCommand"
+	-sourceType "mel"
+	-command ("MaxMakingMenu_Press")
+	MaxMakingMenu_PressNameCommand;
+
+nameCommand
+	-annotation "MaxMakingMenu_ReleaseNameCommand"
+	-sourceType "mel"
+	-command ("MaxMakingMenu_Release")
+	MaxMakingMenu_ReleaseNameCommand;
+
+nameCommand
+	-annotation "ExportSelectionNameCommand"
+	-sourceType "mel"
+	-command ("ExportSelection")
+	ExportSelectionNameCommand;
+
+nameCommand
+	-annotation "ImportNameCommand"
+	-sourceType "mel"
+	-command ("Import")
+	ImportNameCommand;
+
+nameCommand
+	-annotation "RedoNameCommand"
+	-sourceType "mel"
+	-command ("Redo")
+	RedoNameCommand;
+

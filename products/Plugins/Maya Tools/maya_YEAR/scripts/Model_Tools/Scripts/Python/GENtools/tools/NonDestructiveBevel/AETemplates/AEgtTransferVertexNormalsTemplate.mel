@@ -1,0 +1,9 @@
+global proc AEgtTransferVertexNormalsTemplate (string $nodeName){
+	editorTemplate -beginScrollLayout;
+		
+		// include/call base class/node attributes		
+		AEpolyModifierInclude $nodeName;
+
+	editorTemplate -addExtraControls;
+	editorTemplate -endScrollLayout;
+}

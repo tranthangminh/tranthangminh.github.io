@@ -15,37 +15,41 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
 }
 
+/* Bố cục giống preview Note Hương: hàng 1 tên căn giữa, hết bề ngang, luôn 1 dòng; hàng 2 tag vừa chữ căn giữa;
+   hàng 3 ảnh chính + ảnh Fragrantica ngang hàng căn giữa, icon Fragrantica sát mép phải căn giữa theo chiều cao ảnh;
+   hàng 4 các dòng Hương căn trái. Không đường kẻ */
 .product-header-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  border-bottom: 1px dashed var(--border-color);
-  padding-bottom: 10px;
-  margin-bottom: 12px;
-}
-
-.product-header-row.no-border {
-  border-bottom: none;
-  padding-bottom: 0;
   margin-bottom: 8px;
+  text-align: center;
 }
 
+/* Luôn 1 dòng: cỡ 15px, tên dài thì fitProdName (perfume-preview.js) co chữ dần tới 10px; vẫn không vừa thì "…" */
 #prodName {
   margin: 0 !important;
   font-size: 15px;
   font-weight: 700;
   color: var(--text-primary);
-  text-align: left;
+  text-align: center;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #prodName:hover {
   color: var(--gold-primary);
 }
 
-#prodName {
-  flex: 1;
-  min-width: 0;
+.product-img-col .prod-fragrantica {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  margin-top: 0;
+  transform: translateY(-50%);
+}
+
+.product-img-col .prod-fragrantica:hover {
+  transform: translateY(-50%) scale(1.1);
 }
 
 /* Nút Fragrantica bên phải tên sản phẩm */
@@ -71,19 +75,16 @@
   display: block;
 }
 
+/* Hàng tag (tồn kho / quốc gia / năm): mỗi tag rộng vừa chữ, căn giữa */
 .product-meta-row {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 12px;
-  width: 100%;
-  border-bottom: 1px dashed var(--border-color);
-  padding-bottom: 10px;
 }
 
 .product-meta-row .product-meta {
-  display: block;
-  width: 100%;
   box-sizing: border-box;
 }
 
@@ -119,29 +120,28 @@
 }
 
 .product-body-columns {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
+  display: block;
 }
 
-/* Cột ảnh: ảnh chính + ảnh Fragrantica bên dưới */
+/* Hàng ảnh: ảnh chính 100×100 + ảnh Fragrantica cao 100px (rộng theo tỉ lệ ảnh) ngang hàng, căn giữa */
 .product-img-col {
-  flex: 0 0 100px;
-  width: 100px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
 }
 
 .product-frag-img {
   display: block;
-  width: 100px;
+  flex: 0 0 auto;
+  height: 100px;
   padding: 0;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: transparent;
   overflow: hidden;
   cursor: zoom-in;
+  box-sizing: border-box;
   transition: border-color 0.15s ease;
 }
 
@@ -151,8 +151,9 @@
 
 .product-frag-img img {
   display: block;
-  width: 100%;
-  height: auto;
+  height: 100%;
+  width: auto;
+  max-width: 220px;
 }
 
 /* Khung xem ảnh lớn: ảnh vừa khung (contain), 2 nút bên dưới */
@@ -243,8 +244,9 @@
   background: transparent;
 }
 
+/* Các dòng Hương: dưới hàng ảnh, căn trái (tên note dài xuống nhiều dòng, căn trái dễ đọc hơn) */
 .product-scent-info {
-  flex: 1;
+  margin-top: 12px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -266,11 +268,14 @@
   color: var(--text-primary);
 }
 
+/* Mùi tương tự / Người thích chai này cũng thích: không đường kẻ phía trên */
 .similar-block {
   margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
   text-align: left;
+}
+
+#alsoLikeBlock {
+  margin-top: 6px;
 }
 
 .similar-list {
@@ -342,14 +347,12 @@
   color: var(--gold-primary);
 }
 
-/* Tags mùa & thời điểm */
+/* Tags mùa & thời điểm: ngay dưới 4 dòng Hương, không đường kẻ */
 .tags-block {
   display: flex;
   flex-wrap: nowrap;
   gap: 4px;
   margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
   width: 100%;
   box-sizing: border-box;
 }

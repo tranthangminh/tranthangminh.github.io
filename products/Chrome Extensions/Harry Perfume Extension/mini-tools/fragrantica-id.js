@@ -1,7 +1,9 @@
 /**
  * FRAGRANTICA-ID.JS - Cửa sổ ".Tìm ID Fragrantica"
  * - Dữ liệu lấy thẳng từ Data Sets (Apps Script google-data-sets.js, tab Master Data): tên (brand_n_name), giới tính (sex),
- *   năm (namramat / year_XXXX trong tag), ID có sẵn (fragrantica_id) + 26 cột dữ liệu Fragrantica. Không dán.
+ *   năm (namramat / year_XXXX trong tag), ID có sẵn (fragrantica_id) + 33 cột dữ liệu Fragrantica (cuối bảng: 4 cột ID note
+ *   top_notes_id / middle_notes_id / base_notes_id / main_note_id, 3 cột ID nước hoa perfume_similar_id /
+ *   perfume_also_like_id / perfume_collection_id). Không dán.
  *   Kết quả lưu khóa riêng fragranticaId*
  * - Get ID (quyền scripting + fragrantica.com có sẵn trong manifest, không hỏi): mở 1 cửa sổ Fragrantica riêng,
  *   gõ từng tên vào ô tìm kiếm của trang (searchInPage), chọn kết quả khớp nhất (fragrantica-id-matcher.js).
@@ -9,6 +11,8 @@
  * - Get Data: theo ID (ưu tiên ID sheet, rồi ID từ Get ID) mở thẳng trang nước hoa trong cửa sổ đó, đọc dữ liệu giống
  *   bookmarklet fragrantica-get-data.html (scrapePerfumePage) rồi điền hàng dưới các cột. 3 lựa chọn: tất cả / chưa có
  *   Data / cần xem xét + cần sửa
+ * - Get Data thu nhỏ tab của tool còn 25% (chrome.tabs.setZoom per-tab, chỉ tab đó) để trang tải sẵn các khu phía dưới, ít
+ *   phải cuộn; xong lượt trả về 100%
  * - Nghỉ ngẫu nhiên giữa các lần: Get ID 1-2 giây, Get Data 1,5-3 giây (Get Data đọc khi trang vừa có nội dung, không chờ tải xong hẳn). Gặp captcha / trang lạ / hết thời gian chờ 2 lần liền: dừng và báo, không cố vượt
  * - Sắp xếp hiển thị: Thứ tự sheet (mặc định, dòng cuối = mới nhất) / A-Z; Get chạy theo thứ tự đang hiển thị
  * - Copy ID (ưu tiên ID sheet) hoặc Copy Data (ưu tiên data Get về, từ cột ID tới hết), luôn theo thứ tự dòng sheet
@@ -21,6 +25,7 @@
   const FILTER_KEY = "fragranticaIdFilter";
   const SORT_KEY = "fragranticaIdSort";
   const LARGE_IMAGE_KEY = "fragranticaIdShowLargeImage";
+  const FREEZE_KEY = "fragranticaIdFreeze";
   const SEARCH_URL = "https://www.fragrantica.com/search/";
   // Nghỉ giữa 2 lần (đo thật 25/11/2026). Get ID: ô tìm kiếm chạy qua dịch vụ tìm kiếm riêng (Algolia), không tải trang
   // Fragrantica -> 1-2 giây. Get Data: mỗi trang nước hoa kéo theo ~195 file và từng bị 429 lúc nghỉ 2-4 giây -> 1,5-3 giây
@@ -56,11 +61,25 @@
     { key: "top_notes_en", label: "Top Notes - EN", width: 220 },
     { key: "middle_notes_en", label: "Middle Notes - EN", width: 220 },
     { key: "base_notes_en", label: "Base Notes - EN", width: 220 },
-    { key: "main_note_en", label: "MainNote_EN", width: 220 }
+    { key: "main_note_en", label: "MainNote_EN", width: 220 },
+    // ID note (đọc từ link /notes/<Tên>-<ID>.html của từng note), cùng thứ tự với cột tên; Main = mọi note trong khu
+    // "Main notes according to your votes" (không giới hạn 6 như cột tên). Tên biến = tên tiêu đề cột sheet
+    { key: "top_notes_id", label: "top_notes_id", width: 90 },
+    { key: "middle_notes_id", label: "middle_notes_id", width: 90 },
+    { key: "base_notes_id", label: "base_notes_id", width: 90 },
+    { key: "main_note_id", label: "main_note_id", width: 165 },
+    // ID nước hoa ở 3 mục trang Fragrantica (đợt này chỉ lấy về, chưa dùng): This perfume reminds me of / People who like
+    // this also like / Collections. Không bắt buộc (chai ít vote có thể không có)
+    { key: "perfume_similar_id", label: "perfume_similar_id", width: 165 },
+    { key: "perfume_also_like_id", label: "perfume_also_like_id", width: 165 },
+    { key: "perfume_collection_id", label: "perfume_collection_id", width: 165 }
   ];
+  // Cột thêm sau: Data lấy trước khi có các cột này -> "Get sản phẩm chưa có Data" lấy lại
+  const NOTE_ID_KEYS = ["top_notes_id", "middle_notes_id", "base_notes_id", "main_note_id",
+    "perfume_similar_id", "perfume_also_like_id", "perfume_collection_id"];
   const EXTRA_FIELDS = [ACCORDS_FIELD, ...REST_FIELDS];
   // Thứ tự giá trị Get Data trả về = thứ tự cột sheet từ cột ID (giống bookmarklet): ID, Main Accords, năm, Collections,
-  // 5 Rating, 6 mùa / giờ, 5 Longevity, 4 Sillage, Top / Middle / Base / Main notes
+  // 5 Rating, 6 mùa / giờ, 5 Longevity, 4 Sillage, Top / Middle / Base / Main notes, 4 cột ID note
   const DATA_KEYS = ["main_accords", "year", ...REST_FIELDS.map(f => f.key)];
 
   // Bề ngang cố định từng cột (px); bảng rộng = tổng các cột đang hiện, cửa sổ hẹp hơn thì cuộn ngang
@@ -93,9 +112,13 @@
     Array.from(tr.children).forEach((th, i) => { th.style.width = `${COLUMNS[i].width}px`; });
   }
 
+  let colVisible = () => true;   // cột đang hiện (từ nút Cột), dùng cho Cố định
+  let freeze = null;             // ToolShell.initFreeze: cố định N cột đầu khi cuộn ngang
   function applyColumns(p) {
+    colVisible = p.isVisible;
     ToolShell.applyHiddenColumns(table, COLUMNS, p.isVisible);
     table.style.width = `${COLUMNS.filter(c => p.isVisible(c.key)).reduce((s, c) => s + c.width, 0)}px`;
+    if (freeze) freeze.apply();
   }
   const EMPTY_HTML = `<tr><td class="fi-empty" colspan="${COLUMNS.length}"><div class="fi-empty-box">Chưa có dữ liệu Data Sets. ` +
     `Bấm <b>Tải lại</b> (cần mạng, hoặc mở tab Nước Hoa cho có dữ liệu trước).</div></td></tr>`;
@@ -124,6 +147,11 @@
     buildExtraHeaders();
     picker = await ToolShell.initColumnPicker(document.getElementById("btnColumns"),
       { storageKey: COLUMNS_KEY, columns: COLUMNS, defaults: null }, applyColumns);
+    // Cố định cột đầu (giống tool Đồng bộ DSKH / Google Sheet), mặc định cố định cột #
+    freeze = await ToolShell.initFreeze({
+      button: document.getElementById("btnFreeze"), menu: document.getElementById("freezeMenu"), table,
+      container: spreadsheetContainer, columns: COLUMNS, storageKey: FREEZE_KEY, defaultCount: 1, isVisible: k => colVisible(k)
+    });
     ToolShell.initThemeToggle(document.getElementById("btnToggleTheme"), document.getElementById("themeIcon"));
     ToolShell.initImagePreview(spreadsheetContainer, document.getElementById("btnTogglePreview"), LARGE_IMAGE_KEY);
     bindEvents();
@@ -274,7 +302,8 @@
   }
 
   // Các cột thuộc nhóm trống nguyên nhóm (Rating / mùa + giờ / Longevity / Sillage), cộng Top Notes, Main Notes nếu trống
-  const NOTE_REQUIRED = ["top_notes_en", "main_note_en"];
+  // Luôn phải có: Main Accords, Top Notes, Main Notes (thiếu = đọc lại; vẫn thiếu thì Cần xem xét / Cần sửa như nhóm vote)
+  const NOTE_REQUIRED = ["main_accords", "top_notes_en", "main_note_en"];
   const VOTE_GROUPS = [NUM_FIELDS.slice(0, 5), NUM_FIELDS.slice(5, 11), NUM_FIELDS.slice(11, 16), NUM_FIELDS.slice(16, 20)];
   function missingVoteKeys(d) {
     if (!d || !d.values) return [];
@@ -321,7 +350,7 @@
     const v = String(d.values[key] ?? "");
     // Ô vote thuộc nhóm trống nguyên nhóm: vàng (đã thấy khu Longevity, Fragrantica không có vote) / đỏ (trang chưa tải đủ)
     if (missingVoteKeys(d).includes(key)) {
-      const what = NOTE_REQUIRED.includes(key) ? "note này" : "số vote nhóm này";
+      const what = key === "main_accords" ? "Main Accords" : (NOTE_REQUIRED.includes(key) ? "note này" : "số vote nhóm này");
       const tip = d.loaded ? `Fragrantica không có ${what} (trang đã tải)` : `Trang chưa tải ${what}`;
       return `<div class="cell-result${d.loaded ? "" : " is-alert"}" title="${escAttr(tip)}">${escHtml(v || "-")}</div>`;
     }
@@ -363,7 +392,8 @@
     // "Không thấy" hoặc "Lỗi". Dòng chưa tìm (kể cả dòng chỉ có ID sheet) thì hàng dưới trống
     const searched = SEARCHED.includes(r.state);
     const found = searched && r.state !== "error" ? (r.chosenId || "") : "";
-    const cmp = found && r.existing ? (found === r.existing ? ` <span class="fi-meta" title="Trùng ID trên sheet">✓ trùng sheet</span>` : ` <span class="fi-meta" title="Khác ID trên sheet">≠ sheet</span>`) : "";
+    // "✓ trùng sheet" / "≠ sheet" xuống dòng riêng dưới ID tìm được
+    const cmp = found && r.existing ? (found === r.existing ? `<span class="fi-meta fi-meta-line" title="Trùng ID trên sheet">✓ trùng sheet</span>` : `<span class="fi-meta fi-meta-line" title="Khác ID trên sheet">≠ sheet</span>`) : "";
     const idBottom = found
       ? `<a class="cell-result fi-link ${cls}"${linkAttrs}>${escHtml(found)}${cmp}</a>`
       : (searched ? `<div class="cell-result is-alert">${r.state === "error" ? "Lỗi" : "Không thấy"}</div>` : `<div class="cell-result"></div>`);
@@ -399,7 +429,12 @@
     } else {
       yearCell = pairCell(r.year, o ? o.year : "", o ? o.yScore : 0);
     }
-    const sexCell = pairCell(r.sex, o ? (GENDER_LABEL[o.gender] || "") : "", o ? o.gScore : 0);
+    // Giới tính: khác sheet là đỏ (kể cả Unisex với Nam / Nữ), trùng xanh, thiếu 1 bên chữ thường. Chỉ đổi màu hiển thị,
+    // điểm gScore dùng để tự chọn kết quả giữ nguyên (Unisex với Nam / Nữ = 0)
+    const fSex = o ? (GENDER_LABEL[o.gender] || "") : "";
+    const ourSex = M.normGender(r.sex);
+    const sexScore = !fSex || !ourSex ? 0 : (ourSex === o.gender ? 1 : -1);
+    const sexCell = pairCell(r.sex, fSex, sexScore);
 
     // Nút từng dòng (cột Ghi chú): Tìm / Tìm lại (Get ID), Lấy data (khi có ID), Xóa (khi đã có kết quả).
     // Đang chạy tới dòng này: ẩn nút; đang chờ trong hàng: "Đang chờ..."
@@ -419,7 +454,7 @@
     let dataText = DATA_NOTE[ds] || "";
     if (ds === "review") {
       const nDiff = dataDiffs(r).length;
-      const what = !notesMissing(r.data) ? "số vote" : (onlyNotesMissing(r.data) ? "note" : "số vote + note");
+      const what = !notesMissing(r.data) ? "số vote" : (onlyNotesMissing(r.data) ? "accord / note" : "số vote + accord / note");
       dataText = votesMissing(r.data)
         ? `Data: thiếu ${what} (Fragrantica không có?)${nDiff ? `, ${nDiff} cột khác sheet` : ""}`
         : `${dataText} (${nDiff})`;
@@ -445,6 +480,7 @@
   function render() {
     tbody.innerHTML = rows.length ? displayOrder().map(i => rowHtml(rows[i], i)).join("") : EMPTY_HTML;
     if (rows.length) Array.from(tbody.rows).forEach(applyFilter);
+    if (freeze) freeze.apply();
     updateSummary();
   }
 
@@ -455,6 +491,7 @@
     tmp.innerHTML = rowHtml(rows[i], i);
     const tr = tmp.firstElementChild;
     old.replaceWith(tr);
+    if (freeze) freeze.applyRow(tr);
     applyFilter(tr);
     updateSummary();
   }
@@ -587,8 +624,10 @@
 
   // ---------- Get Data: đọc trang nước hoa (giống bookmarklet fragrantica-get-data.html) ----------
   // Chạy TRONG trang /perfume/x/x-<ID>.html (tự chứa đủ). Cuộn trang cho Longevity / Sillage tải, bấm "Show votes" lấy
-  // Main notes, đọc chữ trên trang. Trả về { values: [28 giá trị: ID, accords, năm, collections, 5 rating, 6 mùa / giờ,
-  // 5 longevity, 4 sillage, top, middle, base, main], incomplete, loaded } hoặc { error: "blocked" | "wrong-page", detail }
+  // Main notes, đọc chữ trên trang. Trả về { values: [35 giá trị: ID, accords, năm, collections, 5 rating, 6 mùa / giờ,
+  // 5 longevity, 4 sillage, top, middle, base, main, ID top, ID middle, ID base, ID main, ID nước hoa similar / also like /
+  // collection], incomplete, loaded }
+  // hoặc { error: "blocked" | "wrong-page", detail }
   async function scrapePerfumePage(expectId) {
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const BLOCK_RE = /just a moment|attention required|access denied|too many requests|verify you are human|captcha/i;
@@ -602,9 +641,8 @@
 
     // Khu Longevity / Sillage chỉ tải khi nằm trên màn hình đủ lâu. Cuộn xuống từng bước 80% màn hình, dừng 0,3 giây
     // (thử thật 25/11/2026 trên Dior Sauvage: dừng 0,1 giây thì trang không kịp tải, cuộn tới đáy vẫn không có; 0,3 giây
-    // thì tải ở ~5.600px), tối đa tới SCROLL_MAX px (khu đó thường ở ~6.000px); thấy chữ LONGEVITY là dừng ngay,
-    // không cuộn xuống phần review
-    const SCROLL_MAX = 12000;
+    // thì tải ở ~5.600px), tối đa tới SCROLL_MAX px (khu đó thường ở ~6.000px); thấy chữ LONGEVITY là dừng
+    const SCROLL_MAX = 16000;
     const hasPerf = () => /(^|\n)\s*LONGEVITY\s*(\n|$)/i.test(document.body.innerText);
     const seek = async () => {
       const step = Math.max(400, Math.round(innerHeight * 0.8));
@@ -615,6 +653,25 @@
       }
       for (let i = 0; i < 10 && !hasPerf(); i++) await sleep(100);
       return hasPerf();
+    };
+    // Sau Longevity cuộn tiếp (cùng bước / cùng nhịp) tới khu review để 3 mục ID nước hoa tải: "This perfume reminds me of"
+    // chỉ tải khi cuộn tới (Collections / People who like this also like có sẵn). Dừng khi 1 trong các mốc ĐÃ HIỆN TRÊN MÀN
+    // HÌNH (chữ "Add Your Review" có sẵn trong trang ngay từ đầu, chỉ xét có trong trang là sai) - nhiều mốc để lỡ cuộn lố
+    // vẫn dừng được. Tới mốc mà chưa thấy mục "reminds me of" thì chờ thêm tối đa 1,5 giây (chai ít vote có thể không có).
+    // Thử thật 26/11/2026: Aventus mục đó ở ~7.570px, mốc Add Your Review ngay dưới mục "also like"
+    const REVIEW_MARK = /^(add your review|all reviews by date|most helpful reviews|newest reviews)$/i;
+    const leafText = e => (e.textContent || "").trim().replace(/\s+/g, " ");
+    const reviewSeen = () => Array.from(document.body.querySelectorAll("h1, h2, h3, h4, h5, div, span, b, p, a"))
+      .some(e => !e.children.length && REVIEW_MARK.test(leafText(e)) && e.getBoundingClientRect().top < innerHeight);
+    const hasSimilar = () => /(^|\n)\s*this perfume reminds me of\s*(\n|$)/i.test(document.body.innerText);
+    const seekReviews = async () => {
+      const step = Math.max(400, Math.round(innerHeight * 0.8));
+      for (let y = scrollY; y < SCROLL_MAX && !reviewSeen(); ) {
+        y += step;
+        scrollTo({ top: y, left: 0, behavior: "instant" });
+        await sleep(300);
+      }
+      for (let i = 0; i < 15 && !hasSimilar(); i++) await sleep(100);
     };
     // Chữ "Longevity" của khu Performance (ưu tiên cái nằm sau chữ "Performance") để cuộn về giữa màn hình lúc chờ số vote
     const perfAnchor = () => {
@@ -751,12 +808,76 @@
           main = L2.slice(s2 + 1, e2).filter(x => num(x) === null).slice(0, 6).join(", ");
         }
       } catch (e) {}
-      return [pid, accords, year, coll, ...rating, ...wear, ...lon, ...sil, top, mid, base, main];
+      return [pid, accords, year, coll, ...rating, ...wear, ...lon, ...sil, top, mid, base, main, ...noteIds(), ...perfumeIds()];
+    };
+
+    // ID note (link /notes/<Tên>-<ID>.html). Main = mọi link trong khung của tiêu đề "Main notes according to your votes"
+    // (thẻ cha gần nhất có link, sau khi đã bấm Show votes). Link ngoài khung đó: đi theo thứ tự trang, tiêu đề Top / Middle /
+    // Base notes (hoặc "Fragrance notes" khi không chia tầng -> cột Top) chọn khu; gặp "Vote for ingredients" / "Sponsored:" /
+    // "Designer ..." thì hết khu. Bỏ ID trùng, giữ thứ tự. Thử thật 26/11/2026: Aventus Top 75, 132, 146, 77, 91 · Middle
+    // 170, 34, 14 · Base 31, 4, 39, 41, 563; Santal 33 (chỉ "Fragrance notes"): khu Main nằm ngay sau tiêu đề Fragrance notes,
+    // trước danh sách note -> phải tách theo khung, không theo thứ tự
+    const noteIds = () => {
+      const out = { top: [], mid: [], base: [], main: [] };
+      const SEC = [[/^top notes$/i, "top"], [/^middle notes$/i, "mid"], [/^base notes$/i, "base"], [/^fragrance notes$/i, "top"]];
+      const END = /^(vote for ingredients|sponsored:|designer )/i;
+      const LINKS = 'a[href*="/notes/"]';
+      const mainHead = Array.from(document.body.querySelectorAll("h1, h2, h3, h4, h5, div, span, b, p"))
+        .find(e => e.children.length === 0 && /^main notes according to your votes$/i.test((e.textContent || "").trim()));
+      let mainBox = mainHead ? mainHead.parentElement : null;
+      for (let up = 0; up < 4 && mainBox && !mainBox.querySelector(LINKS); up++) mainBox = mainBox.parentElement;
+      // Khung tìm được mà chứa luôn tiêu đề tầng hương = đã leo quá khung Main -> bỏ (cột Main ghi "-")
+      if (mainBox && (!mainBox.querySelector(LINKS) || /(^|\n)\s*(top|middle|base|fragrance) notes\s*(\n|$)/i.test(mainBox.innerText))) mainBox = null;
+      let sec = null;
+      for (const el of document.body.querySelectorAll("*")) {
+        if (el.tagName === "A") {
+          const key = mainBox && mainBox.contains(el) ? "main" : sec;
+          const m = key && (el.getAttribute("href") || "").match(/\/notes\/[^?#]*-(\d+)\.html/);
+          if (m && !out[key].includes(m[1])) out[key].push(m[1]);
+          continue;
+        }
+        if (el.children.length) continue;
+        const t = (el.textContent || "").trim();
+        if (!t || t.length > 60) continue;
+        const hit = SEC.find(([re]) => re.test(t));
+        if (hit) sec = hit[1];
+        else if (END.test(t)) sec = null;
+      }
+      const j = a => (a.length ? a.join(", ") : "-");
+      return [j(out.top), j(out.mid), j(out.base), j(out.main)];
+    };
+
+    // ID nước hoa ở 3 mục: This perfume reminds me of (perfume_similar_id), People who like this also like
+    // (perfume_also_like_id), Collections (perfume_collection_id). Mỗi mục = khung của tiêu đề (thẻ cha gần nhất có link
+    // /perfume/...-<ID>.html); khung chứa luôn tiêu đề mục khác / mốc review hoặc > 80 link = leo quá -> bỏ. Bỏ ID chính chai
+    // này, bỏ trùng, giữ thứ tự trang. Thử thật 26/11/2026: Aventus 20 / 20 / 6 ID; Burberry Weekend (ID 1000) 20 / 20 / "-"
+    const perfumeIds = () => {
+      const LINK = 'a[href*="/perfume/"]';
+      const SECS = [/^this perfume reminds me of$/i, /^people who like this also like$/i, /^collections$/i];
+      const OTHER = /^(collections|this perfume reminds me of|people who like this also like|add your review|all reviews by date|most helpful reviews|newest reviews)$/i;
+      const leafs = Array.from(document.body.querySelectorAll("*")).filter(e => !e.children.length);
+      return SECS.map(re => {
+        const ids = [];
+        for (const h of leafs.filter(e => re.test(leafText(e)))) {
+          let box = h.parentElement;
+          for (let up = 0; up < 5 && box && !box.querySelector(LINK); up++) box = box.parentElement;
+          if (!box || !box.querySelector(LINK)) continue;
+          if (Array.from(box.querySelectorAll("*")).some(e => e !== h && !e.children.length && OTHER.test(leafText(e)))) continue;
+          const links = Array.from(box.querySelectorAll(LINK));
+          if (links.length > 80) continue;
+          for (const a of links) {
+            const m = (a.getAttribute("href") || "").match(/\/perfume\/[^?#]*-(\d+)\.html/);
+            if (m && m[1] !== pid && !ids.includes(m[1])) ids.push(m[1]);
+          }
+          if (ids.length) break;
+        }
+        return ids.length ? ids.join(", ") : "-";
+      });
     };
 
     // 4 nhóm số vote: Rating (4-8), When to wear (9-14), Longevity (15-19), Sillage (20-23). Thiếu nguyên 1 nhóm = chưa tải kịp.
-    // Top Notes (24) và Main Notes (27) cũng phải có (trống = "-" hoặc "")
-    const groups = v => [v.slice(4, 9), v.slice(9, 15), v.slice(15, 20), v.slice(20, 24), [v[24]], [v[27]]];
+    // Main Accords (1), Top Notes (24) và Main Notes (27) luôn phải có (trống = "-" hoặc "")
+    const groups = v => [v.slice(4, 9), v.slice(9, 15), v.slice(15, 20), v.slice(20, 24), [v[1]], [v[24]], [v[27]]];
     const missing = v => !v || groups(v).some(g => g.every(x => !x || x === "-"));
     // Cuộn tới khu Longevity rồi đọc (không thấy khu đó vẫn đọc thử). Thiếu nhóm vote / note nào: đưa chữ Longevity ra giữa
     // màn hình, chờ 2 giây, đọc lại, tối đa 5 lần (không thấy chữ thì đứng yên chờ, không cuộn tiếp). Vẫn thiếu thì trả về
@@ -770,6 +891,7 @@
       await sleep(300);
       loaded = await seek();
     }
+    if (!blocked()) await seekReviews();
     let values = await run();
     for (let k = 0; k < 5 && missing(values); k++) {
       const anchor = perfAnchor();
@@ -866,6 +988,20 @@
     throw new Error("Trang Fragrantica tải quá lâu");
   }
 
+  // Thu nhỏ tab của tool lúc Get Data (mẹo của Minh): ở 25% một màn hình chứa gấp ~4 lần chiều ngang và chiều dọc, các khu
+  // chỉ tải khi hiện trên màn hình (Longevity / Sillage, This perfume reminds me of) tải ngay hoặc sau 1-2 lần cuộn.
+  // Chrome chỉ cho tối thiểu 25%. scope "per-tab": chỉ tab của tool, không đụng các tab Fragrantica khác (mặc định Chrome
+  // nhớ zoom theo trang web -> mọi tab fragrantica.com đều nhỏ theo). Zoom per-tab tự về mặc định mỗi lần tab chuyển trang
+  // nên đặt lại sau khi mỗi trang nước hoa có nội dung; xong lượt Get Data trả về mặc định. Lỗi (Chrome chặn) thì bỏ qua,
+  // phần cuộn trang vẫn làm như cũ
+  const DATA_ZOOM = 0.25;
+  async function setTabZoom(tabId, factor) {
+    try {
+      await chrome.tabs.setZoomSettings(tabId, { scope: "per-tab" });
+      await chrome.tabs.setZoom(tabId, factor);
+    } catch (e) {}
+  }
+
   // Mở trang nước hoa theo ID trong tab của tool rồi đọc dữ liệu
   async function scrapeInTab(id) {
     const tabId = await ensureSearchTab(false);
@@ -880,6 +1016,7 @@
       await sleep(150);
     }
     await waitPageReady(tabId, id);
+    await setTabZoom(tabId, DATA_ZOOM);
     try {
       const [inj] = await chrome.scripting.executeScript({ target: { tabId }, func: scrapePerfumePage, args: [id] });
       return (inj && inj.result) || { error: "inject", detail: "Không nhận được kết quả" };
@@ -903,7 +1040,9 @@
     "id:missing": () => rows.map((r, i) => i).filter(i => !rows[i].existing && ["pending", "none", "error"].includes(rows[i].state)),
     "id:reviewfix": () => rows.map((r, i) => i).filter(i => ID_REVIEW_FIX.includes(rows[i].state)),
     "data:all": () => rows.map((r, i) => i).filter(i => dataIdOf(rows[i])),
-    "data:missing": () => rows.map((r, i) => i).filter(i => dataIdOf(rows[i]) && (!rows[i].data || dataStatus(rows[i]) === "fix")),
+    // Chưa có Data: chưa Get / lỗi, hoặc Data lấy trước khi có 4 cột ID note
+    "data:missing": () => rows.map((r, i) => i).filter(i => dataIdOf(rows[i]) && (!rows[i].data || dataStatus(rows[i]) === "fix" ||
+      (rows[i].data.values && !NOTE_ID_KEYS.every(k => k in rows[i].data.values)))),
     "data:reviewfix": () => rows.map((r, i) => i).filter(i => dataIdOf(rows[i]) && ["review", "fix"].includes(dataStatus(rows[i])))
   };
   const JOB_LABEL = {
@@ -1022,7 +1161,7 @@
   }
 
   // Số ô vote + Top / Main Notes đọc được (để chọn lần lấy tốt hơn khi lấy lại)
-  const voteCount = v => [...v.slice(4, 24), v[24], v[27]].filter(x => x && x !== "-").length;
+  const voteCount = v => [...v.slice(4, 24), v[1], v[24], v[27]].filter(x => x && x !== "-").length;
 
   async function startRun(items, kind) {
     if (typeof chrome === "undefined" || !chrome.scripting) {
@@ -1068,6 +1207,8 @@
     } catch (e) {
       stopReason = `Lỗi: ${e.message || e}`;
     } finally {
+      // Trả zoom tab của tool về mặc định (100%) sau lượt có Get Data (xong / dừng / lỗi)
+      if (searchTabId !== null && (kind === "data" || queue.some(q => q.kind === "data"))) await setTabZoom(searchTabId, 0);
       rows.forEach(r => { delete r._searching; delete r._queued; });
       try { await save(); } catch (e) {}
       queue = [];
@@ -1110,7 +1251,8 @@
     showToast(`✨ Đã copy ${label} ${ToolShell.copiedRangeText(result, rows.length)}!`, 3000);
   }
 
-  // Copy Data: từ cột ID tới hết, đúng thứ tự cột sheet (ID, Main Accords, namramat, Collections, 20 cột vote, 4 cột notes).
+  // Copy Data: từ cột ID tới hết, đúng thứ tự cột sheet (ID, Main Accords, namramat, Collections, 20 cột vote, 4 cột notes,
+  // 4 cột ID note, 3 cột ID nước hoa) = 35 cột.
   // Ưu tiên data Get về; ô chưa có hoặc Get về "-" (Fragrantica không có) thì giữ giá trị sheet (dán vào không xóa mất
   // dữ liệu cũ), sheet cũng trống mới ghi "-". Cột ID = ID đã dùng để Get Data. Dòng bỏ qua: giữ sheet
   function dataLine(r) {

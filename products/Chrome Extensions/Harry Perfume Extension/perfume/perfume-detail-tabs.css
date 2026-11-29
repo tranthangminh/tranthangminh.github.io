@@ -1,0 +1,48 @@
+/* ==========================================================================
+   Trang chi tiết nước hoa - 2 tab dưới ảnh (perfume/perfume-detail-tabs.js)
+   Thông tin | Giá và Tư vấn: 2 nút chia đều, tab đang chọn chữ vàng + gạch dưới vàng
+   ========================================================================== */
+
+.pd-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pd-tab {
+  padding: 7px 4px;
+  margin-bottom: -1px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.pd-tab:hover {
+  color: var(--text-primary);
+}
+
+.pd-tab.active {
+  color: var(--gold-primary);
+  border-bottom-color: var(--gold-primary);
+}
+
+/* Khối giá bán nhanh nằm trong thẻ chi tiết: bỏ nền / lề riêng của .price-section */
+#pdPanePrice .price-section {
+  background: none;
+  border-radius: 0;
+  padding: 12px 0 0 0;
+  margin: 0;
+}
+
+.pd-empty {
+  padding: 16px 0 4px 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}

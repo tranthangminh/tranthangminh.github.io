@@ -1,0 +1,20 @@
+global proc fanConnect()
+{
+    if(size(`ls -sl`) < 2 || size(`polyEvaluate -faceComponent`) < 1 || size(`polyEvaluate -vertexComponent`) < 1){
+		warning "Please Select A Face And A Vertex!";
+		}
+	else{
+         string $uSel[] = `ls -orderedSelection -fl`;
+         string $faceSel = $uSel[0];
+         string $vtxSel = $uSel[1];
+         float $mergeXYZ[] = `pointPosition $vtxSel`;
+         polyPoke -ws 1  -tx 0 -ty 0 -tz 0 -ch 1 $faceSel;
+         ConvertSelectionToVertices;
+         ShrinkPolygonSelectionRegion; //get poke face vert
+         string $pokeFaceVert[] = `ls -sl`;
+         move -ws -a $mergeXYZ[0] $mergeXYZ[1] $mergeXYZ[2];
+         polyMergeVertex -ch 1 -d 0.000001 $pokeFaceVert[0] $vtxSel;
+         select -cl;
+         SelectMultiComponentMask;
+	}
+}

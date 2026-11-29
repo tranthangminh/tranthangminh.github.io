@@ -1,0 +1,600 @@
+global proc string hsDigitSet(int $v)
+{
+ string $digit;  
+  
+    for($i=1; $i <= $v; $i++ ){
+          
+       $digit = ($digit + "0");
+
+          }
+
+   //print (`sizeBytes($digit)` + "\n");
+      
+          return $digit;
+}
+//=================
+global proc string[] hsDigitAndNumber(int $start,int $end,int $digit)
+{
+ string $result[];
+ string $count;
+ string $number = $start;
+    int $a,$b,$c;
+    int $d = -1;
+
+
+            if($end >= $start){
+                    
+                               $c = $start - 1;
+                               $size = $end - $start;
+                               
+                               for($x=0; $x <= $size; $x++){
+               
+                                                                $c = $c + 1;
+                                                                $number = $c;
+                                                                $a = sizeBytes($number);   
+                                                                $b = $digit - $a;    
+                                                                $count = hsDigitSet($b);
+                                                                $d = $d + 1;
+                                                                $result[$d] = ($count + $number); 
+              
+                                                                }       
+                               }     
+             if($start >= $end){     
+                    
+                                $c = $start + 1;
+                                $size = $start - $end;
+                                
+                                for($x=$size;$x >= 0; $x--){
+               
+                                                                $c = $c - 1;
+                                                                $number = $c;
+                                                                $a = sizeBytes($number);   
+                                                                $b = $digit - $a;    
+                                                                $count = hsDigitSet($b);
+                                                                $d = $d + 1;
+                                                                $result[$d] = ($count + $number); 
+              
+                                                                }       
+                               }                               
+
+
+                               return $result;
+}
+global proc string[] hsArrangeToDoListWithSortGrp(string $notSortGrp[],string $newNameGrp[])
+{
+ string $sortGrp[] = hsListSelectionWithoutRef($notSortGrp,1);   
+ string $renameGrp[];
+    int $v = size($notSortGrp)-1; 
+    int $x = -1;
+    int $y;
+    //==== to do list 
+    for($sort in $sortGrp){
+               
+           $x = $x + 1; 
+               
+                          //==== Select list 
+                          for($i=0; $i <= $v; $i++){
+                                   
+                                   $y = $i;   
+ 
+                                                       if($sort == $notSortGrp[$y]){
+                                                                             
+                                                                            
+                                                                             
+                                                                                    $renameGrp[$x] = $newNameGrp[$y];
+
+                                                                                     print $renameGrp; 
+
+          
+                                                                                    }
+                              
+         
+                         
+                                                         }
+
+                         
+                          }
+
+                         return $renameGrp;
+}
+//======================================================
+global proc string[] hsCreateNameWithToDoList(string $notSortGrp[],int $sol)
+{
+ string $orgName;
+ string $newName[];
+    int $size = size($notSortGrp);
+    int $x = -1;
+ //==================        
+         switch($sol)
+                       {
+                   
+                        case 1:
+                              //=== rename ===============
+                               string $name = (`textFieldGrp -q -text hsRenameTextField1`);
+                                  int $startV = (`intFieldGrp -q -value1 hsRenameIntField1`);
+                                  int $v = (`intFieldGrp -q -value1 hsRenameIntField2`);
+                               string $numberA[] = hsDigitAndNumber($startV,$size,$v);
+                               
+                               for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $newName[$x] = ($name + $numberA[$x]);
+
+                                                            } 
+	                               
+	                             
+	                               break;
+                  
+                         case 2:
+                               //=== remove ===============   
+                                string $removeName =`textFieldGrp -q -text hsReplaceTextField1`;
+ 
+                                for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = hsGetOrgName($notSort);
+                                                            $newName[$x] = `substitute $removeName $orgName " "`;
+                                                            
+                                                            } 
+
+	                    
+	                                break;
+	              
+	                      case 3:
+	                            //=== prefix and $suffix =============== 
+                                 string $prefix = (`textFieldGrp -q -text hsPrefixTextField1`);
+            
+                                for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = hsGetOrgName($notSort);
+                                                            $newName[$x] = ($prefix + $orgName);
+
+                                                            } 
+
+	                                break;
+	                       case 4:          
+	                             //=== prefix and $suffix ===============    
+	                              string $suffix = (`textFieldGrp -q -text hsPrefixTextField2`);    
+	                                
+	                            for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = hsGetOrgName($notSort);
+                                                            $newName[$x] = ($orgName + $suffix);
+
+                                                            } 
+	                                
+	                                
+	                                break; 
+	                       case 5:         
+	                              //=== add digit to suffix =============== 
+                                  int $startV2 = (`intFieldGrp -q -value1 hsPrefixIntField1`);
+                                  int $v2 = (`intFieldGrp -q -value1 hsPrefixIntField2`);
+                                  string $numberB[] = hsDigitAndNumber($startV2,$size,$v2); 
+                 
+	                            for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = hsGetOrgName($notSort);
+                                                            $newName[$x] = ($orgName + $numberB[$x]);
+
+                                                            } 
+	                                
+	                                break;         
+
+                   }
+
+                          
+                          
+        string $result[] = hsArrangeToDoListWithSortGrp($notSortGrp,$newName);                
+                          
+                             return $result;   
+  
+}
+//======================================================
+//======= Replace Names ==========
+global proc hsReplaceNames()
+{
+ string $type[] = {"","selected","hierarchy","all"};
+ string $orgName = (`textFieldGrp -q -text hsReplaceTextField1`);
+ string $newName = (`textFieldGrp -q -text hsReplaceTextField2`);
+    int $v = (`radioButtonGrp -q -select hsRenameRadioGrp1`);
+        searchReplaceNames $orgName $newName $type[$v];
+}
+//======= rename funtion ==========
+global proc int hsRenameFuntion(int $method,int $sol)
+{
+ string $notSortGrp[] = hsSelectedForNameTools(0);
+ string $sortGrp[] = hsListSelectionWithoutRef($notSortGrp,1);  ;
+ string $newName[] = hsCreateNameWithToDoList($notSortGrp,$sol);
+    int $y = -1;
+    int $ex;
+
+  for($each in $sortGrp){
+
+                         $y = $y + 1;
+                         
+                         $orgName = hsGetOrgName($each);
+
+                         if($method == 1){
+                                          select -r $each;
+                                          
+                                          searchReplaceNames $orgName $newName[$y] "selected";
+                                         }
+                         if($method == 2){
+                                          rename $each $newName[$y];
+                                         }
+
+                         }
+
+                                  return 0; 
+
+}
+//================ Selection ===================
+global proc string[] hsListSelectionWithoutRef(string $notSortGrp[],int $v)
+{
+ string $notRenamAble[] = {"front","persp","top","side"};
+ string $targetGrpA[] = stringArrayRemove($notRenamAble,$notSortGrp);
+ string $referenceGrp[] = `ls -referencedNodes`; 
+ string $targetGrpB[] = stringArrayRemove($referenceGrp,$targetGrpA); 
+ string $nonRenameAbleGrp[] = stringArrayRemove($targetGrpB,$referenceGrp); 
+ string $result[] = stringArrayCatenate($result,$targetGrpB);
+         
+    int $x = size($targetGrpB);   
+
+
+         if($v == 1){ 
+
+                      string $targetGrpC[] = sort($targetGrpB);
+                     
+                                clear ($result);
+                                     
+                                     for($each in $targetGrpC){
+            
+                                                               $x = $x - 1; 
+         
+                                                               $result[$x] =  $each;
+        
+                                                               }
+                             
+                     }
+
+                   
+                                 return $result; 
+}
+//===================================
+global proc string[] hsSelectedForNameTools(int $v)
+{
+ int $radioV = (`radioButtonGrp -q -select hsRenameRadioGrp1`);
+ 
+ switch($radioV)
+                  {
+                   
+                   case 1:
+                   string $notSortGrp1[] = `ls -selection -type transform`;
+                   string $targetGrp1[] = hsListSelectionWithoutRef($notSortGrp1,$v);
+                   return $targetGrp1;
+                  
+                   case 2:
+                   
+                   select -hierarchy;
+                   string $notSortGrp2[] = `ls -selection -type transform`;
+	                string $targetGrp2[] = hsListSelectionWithoutRef($notSortGrp2,$v);
+                   return $targetGrp2;
+	               case 3:
+	               
+                   string $notSortGrp3[] = `ls -objectsOnly -type transform`;
+                   string $targetGrp3[] = hsListSelectionWithoutRef($notSortGrp3,$v);  
+                   return $targetGrp3;
+                   }
+}
+//===========================================================
+// Script Name: hs Remove Name Spaces V.2 
+// Author: Roy Yu
+// Last Updated: Thur.July.7.2016
+// Contact: roy791202@gmail.com
+// Description:
+//
+//  After import the obj from reference editor.that will put 
+// the ":" between name spaces and obj name.it may not be an 
+// issue but sometime it will not that convenient to search
+// the obj.with this case you may use this script.any feedback 
+// or response plz send the email to me. 
+//===========================================================
+global proc int hsCount|Digit(string $target)
+{
+ int $x =`gmatch $target "*|*"`; 
+ int $v;
+    
+    if($x == 1){       
+                string $pass = substituteAllString($target,"|","  ");  
+                string $result[] = stringToStringArray($pass," ");              
+                $v = size($result)-1;
+                }
+           else {
+                $v = 0;
+                }         
+                return $v;             
+}
+//===========================================================
+global proc int[] hsBatchCount|Digit(string $targetGrp[])
+{
+ int $x = size($targetGrp)-1;
+ int $y;
+ int $v[];
+        
+        for($i=0; $i <= $x; $i++){ 
+              
+                $y = $i;
+             
+      $v[$y] = hsCount|Digit($targetGrp[$y]);                
+                               
+           }
+           
+                return $v;
+} 
+//===========================================================
+global proc string hsRemoveNameSpaces(string $target,string $search)
+{
+ string $replace = substituteAllString($target,$search, "/");
+ string $hsresult = basenameEx($replace);
+              
+              return $hsresult;
+}
+
+//===========================================================
+global proc string hsGetNameSpaces(string $target)
+{
+ string $orgName = hsRemoveNameSpaces($target,":");
+    int $allSize = sizeBytes($target);
+    int $strSize = sizeBytes($orgName);
+    int $n = ($allSize - $strSize); 
+ string $newName = startString($target,$n);
+
+              return $newName;
+}
+//===========================================================
+global proc string[] hsBatchRemoveNameSpaces(string $targetGrp[])
+{
+ string $newName[];
+ string $target,$rename;
+    int $allSize = size($targetGrp) -1;
+    int $targetSize;
+    int $x = 0;
+    int $y;
+    
+      for($i=0; $i <= $allSize; $i++){
+          
+          $y = $i;
+                
+      $target = hsGetNameSpaces($targetGrp[$y]);
+      $targetSize = sizeBytes($target);  
+
+
+       if($targetSize >= 1){
+           
+            $x = $x + 1;
+           
+            $newName[$x] = hsRemoveNameSpaces($targetGrp[$y],":");
+            
+            // searchReplaceNames $targetGrp[$y] $newName[$x]; ==> can`t work 
+            // why? I guess "searchReplaceNames" couldn`t replace with ":"
+          
+            rename $targetGrp[$y] $newName[$x];   
+            
+                      }
+                
+          }
+        
+                    return $newName;   
+}
+//===========================================================
+global proc string hsGetOrgName(string $target)
+{          
+ string $orgNameA,$orgNameB;
+    int $x =`gmatch $target "*:*"`;
+    int $y =`gmatch $target "*|*"`; 
+
+       if($x == 1){       
+                    $orgNameA = hsRemoveNameSpaces($target,":");
+                    $orgNameB = hsRemoveNameSpaces($orgNameA,"|"); 
+                   }
+   else if($y == 1){         
+                    $orgNameA = hsRemoveNameSpaces($target,"|");    
+                    $orgNameB = hsRemoveNameSpaces($orgNameA,":");
+                    }  
+               else { 
+                    $orgNameB = $target;
+                    }
+                     
+                     return $orgNameB;
+}
+//========== Remove Name Spaces Mehod 1 =================================================
+global proc string[] hsRemoveNameSpacesTrigger()
+{
+ //===== Transforms =======
+ string $notSortObjGrp[] = `ls -objectsOnly -type transform`;
+ string $targetObjGrp[] = hsListSelectionWithoutRef($notSortObjGrp,1);
+ string $newName[] = hsBatchRemoveNameSpaces($targetObjGrp);
+         clear ($targetObjGrp);
+ //====== Materials Textures ======
+ string $notSortMatGrp[] = `ls -materials -textures`;
+ string $targetMatGrp[] = hsListSelectionWithoutRef($notSortMatGrp,1);
+ string $returnObjA[] = hsBatchRemoveNameSpaces($targetMatGrp);
+        stringArrayCatenate($newName,$returnObjA); 
+        clear ($targetMatGrp); 
+ //====== Dependency Nodes ======
+ string $notSortGrp[] = `ls -dependencyNodes`;
+ string $targetGrp[] = hsListSelectionWithoutRef($notSortGrp,1);
+ string $returnObjB[] = hsBatchRemoveNameSpaces($targetGrp);
+        stringArrayCatenate($newName,$returnObjB);
+        clear ($targetGrp);
+
+                  return $newName; 
+}
+//============= Remove Name Spaces Mehod 2 ===================================
+global proc string[] hsGetReferenceNameSpaces(string $referenceGrp[])
+{
+ string $resultGrp[];
+ string $orgName;
+    int $x;
+    int $y = -1;
+    
+ for($each in $referenceGrp){
+                                $y = $y + 1; 
+                                
+                                $orgName = hsGetNameSpaces($each);
+                                      $x = sizeBytes($orgName)-1;
+                            $resultGrp[$y] = startString($each,$x);
+                          
+                          } 
+
+                          return $resultGrp; 
+
+}
+//======== preview result from UI ==========
+global proc string hsRenameGetValueFromPreviewA()
+{
+ string $result; 
+ string $name = (`textFieldGrp -q -text hsRenameTextField1`);
+ string $count1,$count2;   
+ string $startV = (`intFieldGrp -q -value1 hsRenameIntField1`);
+    int $v = (`intFieldGrp -q -value1 hsRenameIntField2`);
+        $count1 = $startV;
+    int $x = sizeBytes($count1);
+    int $y = $v - $x;  
+    
+    if($v <= $x){
+    
+       $result = $name + $count1;     
+
+              }
+              
+    else if($v > $x){
+        
+        $count2 = hsDigitSet($y);
+
+        
+        $result = $name + $count2 + $count1;
+    
+              }
+        
+         //print ($result + "\n");
+         //=== preview the Text 
+  deleteUI hsRenamePreviewText1;
+  textFieldGrp   -columnWidth 1 80 -label " preview : " -text $result -editable false  -parent hsRenameRowLayout1 hsRenamePreviewText1;           
+           
+              return $result;
+}
+//==================
+global proc string hsRenameGetValueFromPreviewB()
+{
+ string $result; 
+ string $count1,$count2;   
+ string $startV = (`intFieldGrp -q -value1 hsPrefixIntField1`);
+    int $v = (`intFieldGrp -q -value1 hsPrefixIntField2`);
+        $count1 = $startV;
+    int $x = sizeBytes($count1);
+    int $y = $v - $x;  
+    
+    if($v <= $x){
+    
+       $result = $count1;     
+
+              }
+              
+    else if($v > $x){
+        
+        $count2 = hsDigitSet($y);
+
+        $result = $count2 + $count1;
+    
+              }
+
+  deleteUI hsRenamePreviewText2;
+  textFieldGrp  -columnWidth 1 80 -label " preview : " -text $result -editable false  -parent hsPrefixRowLayout3 hsRenamePreviewText2;           
+           
+              return $result;
+}
+//========== UI Window ==========  
+global proc HSNameToolsWindow()
+{
+ string $result;
+//If the window are already exists then delete it.  
+ if ((`window -ex HSNameToolsWindow`) == true){
+     	       deleteUI HSNameToolsWindow;
+ 		}
+  //Name the title of the window also the name we can call it out.
+   window -title "HS Naming Tools"-s false -titleBar true -minimizeButton 1 -maximizeButton 1 HSNameToolsWindow;;
+         //=================  
+          columnLayout -adjustableColumn true -h 1 -w 1 -columnAttach "both" 1 -columnWidth 1 -columnAlign "center" hsRenameColumnLayout1;
+           
+           frameLayout -marginWidth 1 -marginHeight 1 -enable true -labelVisible false -borderVisible true -parent hsRenameColumnLayout1 hsRenameInFrame0; 
+           frameLayout -marginWidth 4 -marginHeight 4 -enable true -labelVisible false -borderVisible true -parent hsRenameInFrame0 hsRenameInFrame1;
+           frameLayout -marginWidth 1 -marginHeight 1 -enable true -collapsable false -label " Name Tools " -parent hsRenameInFrame1 hsRenameOutFrame0; 
+                 
+                 //=================
+                 rowColumnLayout -numberOfRows 1 -rowHeight 1 25 -rowAttach 1 "both" 1 -parent hsRenameOutFrame0 hsRenameRowLayout2; 
+                 radioButtonGrp -numberOfRadioButtons 3 -columnAlign3 "left" "left" "left" -labelArray3 "Selected" "Hierarchy" "All" -select 1 -parent hsRenameRowLayout2 hsRenameRadioGrp1;
+                 //====== Renames ===========
+           frameLayout -marginWidth 4 -marginHeight 4 -enable true -backgroundColor 0.1 0.1 0.2 -collapsable false -label " Rename option " -parent hsRenameOutFrame0 hsRenameOutFrame1;
+           columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1 -columnAlign "center" -parent hsRenameOutFrame1 hsRenameColumnLayout2;
+                 rowColumnLayout -width 1  -numberOfRows 1 -rowHeight 1 32 -parent hsRenameColumnLayout2 hsRenameRowLayout1; 
+                 textFieldGrp   -columnWidth 1 80 -label "Preview: " -text $result -editable false  -parent hsRenameRowLayout1 hsRenamePreviewText1; 
+                 separator -horizontal true -height 15 -style "in" -parent hsRenameColumnLayout2;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent hsRenameColumnLayout2 hsRenameRowLayout3;  
+                 textFieldGrp   -columnWidth 1 80 -label "       Name: " -text "" -editable true -changeCommand "hsRenameGetValueFromPreviewA();" -parent hsRenameRowLayout3 hsRenameTextField1; 
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent hsRenameColumnLayout2 hsRenameRowLayout4; 
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 80  -label "  Start at: " -value1 1 -changeCommand "hsRenameGetValueFromPreviewA();" -parent hsRenameRowLayout4 hsRenameIntField1; 
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 72  -label "   Digit: " -value1 1 -changeCommand "hsRenameGetValueFromPreviewA();" -parent hsRenameRowLayout4 hsRenameIntField2;
+                 separator -horizontal true -height 15 -style "in" -parent hsRenameColumnLayout2;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent hsRenameColumnLayout2 hsRenameRowLayout5;
+                 button -label "   Rename   " -w 150 -h 32 -align "left"  -command "hsRenameFuntion(1,1);" -parent hsRenameRowLayout5;
+                 
+                //====== Replace Names ===========
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true -backgroundColor 0.1 0.1 0.2 -collapsable false -label "Search Replace option" -parent hsRenameOutFrame0 hsRenameOutFrame2;                  
+          columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1  -columnAlign "center" -parent hsRenameOutFrame2 hsRenameColumnLayout3;       
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 2 -rowHeight 1 44 -parent hsRenameColumnLayout3 hsReplaceRowLayout3;  
+                 textFieldGrp   -columnWidth 1 80 -label " Search for: " -text "" -editable true -parent hsReplaceRowLayout3 hsReplaceTextField1; 
+                 textFieldGrp   -columnWidth 1 80 -label " Replace with: " -text "" -editable true -parent hsReplaceRowLayout3 hsReplaceTextField2; 
+                 separator -horizontal true -height 15 -style "in" -parent hsRenameColumnLayout3;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -columnSpacing 2 20 -parent hsRenameColumnLayout3 hsReplaceRowLayout4;
+                 button -label "   Replace   " -w 150 -h 32 -align "left"  -command "hsReplaceNames();" -parent hsReplaceRowLayout4;
+                 button -label "   Remove   " -w 150 -h 32 -align "left"  -command "hsRenameFuntion(2,2);" -parent hsReplaceRowLayout4;
+                                 
+                 //====== Prefix and Suffix Names ===========
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true -backgroundColor 0.1 0.1 0.2 -collapsable false -label "Prefix Suffix option" -parent hsRenameOutFrame0 hsRenameOutFrame3;                  
+          columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1  -columnAlign "center" -parent hsRenameOutFrame3 hsRenameColumnLayout4;       
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 25 -parent hsRenameColumnLayout4 hsPrefixRowLayout1;  
+                 textFieldGrp   -columnWidth 1 80 -columnWidth 2 150 -label " Prefix: " -text "" -editable true -parent hsPrefixRowLayout1 hsPrefixTextField1; 
+                 button -label "   Add   " -w 80 -h 25 -align "left"  -command "hsRenameFuntion(1,3);" -parent hsPrefixRowLayout1;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 25 -parent hsRenameColumnLayout4 hsPrefixRowLayout2;  
+                 textFieldGrp   -columnWidth 1 80 -columnWidth 2 150 -label " Suffix: " -text "" -editable true -parent hsPrefixRowLayout2 hsPrefixTextField2; 
+                 button -label "   Add   " -w 80 -h 25 -align "left"  -command "hsRenameFuntion(1,4);" -parent hsPrefixRowLayout2;
+                 separator -horizontal true -height 15 -style "in" -parent hsRenameColumnLayout4;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 30 -parent hsRenameColumnLayout4 hsPrefixRowLayout3;
+                 textFieldGrp   -columnWidth 1 80  -label " preview: " -text $result -editable false  -parent hsPrefixRowLayout3 hsRenamePreviewText2;   
+                 separator -horizontal true -height 15 -style "in" -parent hsRenameColumnLayout4;
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 30 -parent hsRenameColumnLayout4 hsPrefixRowLayout4;
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 80  -label "  Start at : " -value1 1 -changeCommand "hsRenameGetValueFromPreviewB();" -parent hsPrefixRowLayout4 hsPrefixIntField1; 
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 72  -label "   Digit : " -value1 1 -changeCommand "hsRenameGetValueFromPreviewB();" -parent hsPrefixRowLayout4 hsPrefixIntField2;
+                 separator -horizontal true -height 15 -style "in" -parent hsRenameColumnLayout4;
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent hsRenameColumnLayout4 hsPrefixRowLayout6;
+                 button -label "   Add Digit To Suffix   " -w 150 -h 25 -align "left"  -command "hsRenameFuntion(1,5);" -parent hsPrefixRowLayout6;
+                 //======= Close ========== 
+                 
+    //Display the window.            
+    window -e -w 360 HSNameToolsWindow;
+    showWindow HSNameToolsWindow;
+}
+//===================== End line =======================
+
+HSNameToolsWindow();

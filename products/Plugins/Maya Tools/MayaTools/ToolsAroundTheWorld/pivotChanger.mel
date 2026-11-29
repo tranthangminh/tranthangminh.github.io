@@ -1,0 +1,252 @@
+////////////////////////////////////////////////////////////////////////////
+/////////////////////////   center pivots    ///////////////////////////////
+////////////////////////////////////////////////////////////////////////////
+
+global proc minMax(int $axis, int $plusMinus) {
+    string $selObject[] = `ls -sl`;
+    for ($i in $selObject){
+        //boundingbox info
+        float $bBox[] = `exactWorldBoundingBox $i`;
+        //center pivot
+        xform -ws -p true -cp $i; 
+        //variable center pivot position
+        float $centerPos[] = `xform -q -ws -sp $i`;
+        
+        float $x;
+        float $y;
+        float $z;
+    
+        if ($axis == 0){
+           $y = $centerPos[1];
+           $z = $centerPos[2];
+           if ($plusMinus == 0) $x = $bBox[0];
+           else $x = $bBox[3];
+        }
+        
+        if ($axis == 1)
+        {
+           $x = $centerPos[0];
+           $z = $centerPos[2];
+           if ($plusMinus == 0) $y = $bBox[1];
+           else $y = $bBox[4];
+        }
+        
+        if ($axis == 2)
+        {
+           $x = $centerPos[0];
+           $y = $centerPos[1];
+           if ($plusMinus == 0) $z = $bBox[2];
+           else $z = $bBox[5];
+        }
+    
+        xform -ws -piv $x $y $z $i;
+    }
+
+}
+
+
+////////////////////////////////////////////////////////////////////////////
+/////////////////////////   Baskets pivotlar    ///////////////////////////////
+////////////////////////////////////////////////////////////////////////////
+
+global proc toMiddle(string $x,string $y,string $z) {
+    
+    string $selObject[] = `ls -sl`;
+    float $bBox[] = `exactWorldBoundingBox $selObject[0]`;
+    xform -ws -p true -cp $selObject[0]; 
+    float $centerPos[] = `xform -q -ws -sp $selObject[0]`;
+    
+    int $arrayX;
+    int $arrayY;
+    int $arrayZ;
+
+    if ($y == "min") $arrayY = 1;
+    else $arrayY = 4;
+
+    if ($x == "min") $arrayX = 0;
+    else $arrayX = 3;
+
+    if ($z == "min") $arrayZ = 2;
+    else $arrayZ = 5;
+    
+    xform -ws -piv $bBox[$arrayX] $bBox[$arrayY] $bBox[$arrayZ] $selObject[0];
+}
+
+
+///////////////////////////////////////////////////////////////////////////////////////////////////
+global proc ToVerts() {
+    
+    string $selVerts[] = `ls -sl -fl`;
+    //create cluster
+    string $cl[] = `newCluster " -relative -envelope 1"`;
+    
+    //create joint
+    select -cl;
+    string $jnt = `joint`;
+    
+    //point Constraint the joint to the cluster
+    string $ptCnsJnt[] = `pointConstraint $cl $jnt`;
+    
+    //find the point constraint
+    string $findPtCns[] = `listRelatives -type pointConstraint $jnt`;
+    
+    float $jointX = `getAttr ($jnt + ".translateX")`;
+    float $jointY = `getAttr ($jnt + ".translateY")`;
+    float $jointZ = `getAttr ($jnt + ".translateZ")`;
+    
+    select $findPtCns[0] $cl[0] $jnt; doDelete;
+    
+    string $num[];
+    $numoftokens = `tokenize $selVerts[0] "." $num`;
+    
+    xform -ws -piv $jointX $jointY $jointZ $num[0];
+    
+    select -cl; 
+
+    for ($each in $selVerts){
+       select -add $each;
+    }
+
+}
+//////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+////////////////// pivot point saving procedure //////////////////////////////
+
+global proc pivPos(string $posName) {
+    
+    string $selObject[] = `ls -sl`;
+    float $pivPos01[] = `xform -q -ws -sp $selObject[0]`;
+      
+    //check if the group exists
+    if (`objExists pivotchanger`){
+       if (`objExists $posName`) delete $posName;
+       
+       spaceLocator -a -n $posName;
+       setAttr ($posName + ".translateX") $pivPos01[0]; 
+       setAttr ($posName + ".translateY") $pivPos01[1];
+       setAttr ($posName + ".translateZ") $pivPos01[2];
+       parent $posName pivotchanger; 
+       select $selObject[0]; 
+    } else {
+       //make the group
+       group -em -w -n "pivotchanger";
+       setAttr -lock 1 pivotchanger.translateX;
+       setAttr -lock 1 pivotchanger.translateY;
+       setAttr -lock 1 pivotchanger.translateZ;
+       setAttr -lock 1 pivotchanger.rotateX;
+       setAttr -lock 1 pivotchanger.rotateY;
+       setAttr -lock 1 pivotchanger.rotateZ;
+       setAttr -lock 1 pivotchanger.scaleX;
+       setAttr -lock 1 pivotchanger.scaleY;
+       setAttr -lock 1 pivotchanger.scaleZ;
+       setAttr pivotchanger.visibility 0;
+       //make the locator
+       spaceLocator -a -n $posName;
+       setAttr ($posName + ".translateX") $pivPos01[0]; 
+       setAttr ($posName + ".translateY") $pivPos01[1];
+       setAttr ($posName + ".translateZ") $pivPos01[2];
+       parent $posName pivotchanger;   
+       select $selObject[0]; 
+    }
+ 
+
+}
+
+
+////////////////////////// Move pivot to the saved Location /////////////////////
+
+global proc pivToPos(string $whichPointToGo) {
+    
+    string $currentObject[] = `ls -sl`;
+    float $x = `getAttr ($whichPointToGo + ".translateX")`;
+    float $y = `getAttr ($whichPointToGo + ".translateY")`;
+    float $z = `getAttr ($whichPointToGo + ".translateZ")`;
+    xform -ws -piv $x $y $z $currentObject[0];
+}
+
+
+
+//////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////   Window   ///////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////
+
+global proc pivotChanger() {
+    string $selObject[] = `ls -sl`;
+    global string $butonName;
+    if (`window -ex "pivotWin"`) deleteUI pivotWin;
+    
+    window -title "Pivot Changer" -widthHeight 180 110 pivotWin;   
+    frameLayout -label "Bottom Corners---Top Corners" -collapsable 0;
+    gridLayout -numberOfColumns 8 -cellWidthHeight 20 20; 
+
+    button -label "" -w 23 -command "toMiddle(\"min\",\"min\",\"min\")";
+    button -label "" -w 23 -command "toMiddle(\"max\",\"min\",\"min\")";
+    text -label "    ";
+    text -label "    ";
+    text -label "    ";
+    text -label "    ";
+    button -label "" -w 23 -command "toMiddle(\"min\",\"max\",\"min\")";
+    button -label "" -w 23 -command "toMiddle(\"max\",\"max\",\"min\")";
+    button -label "" -w 23 -command "toMiddle(\"min\",\"min\",\"max\")";
+    button -label "" -w 23 -command "toMiddle(\"max\",\"min\",\"max\")";
+    text -label "    ";
+    text -label "    ";
+    text -label "    ";
+    text -label "    ";
+    button -label "" -w 23 -command "toMiddle(\"min\",\"max\",\"max\")";
+    button -label "" -w 23 -command "toMiddle(\"max\",\"max\",\"max\")";
+    setParent..;
+    setParent..;
+    
+    frameLayout -label "To Middle Point" -collapsable 0;
+    gridLayout -numberOfColumns 4 -cellWidthHeight 40 20;
+    iconTextButton -bgc .3 0 0 -label "Xmax" -w 40 -command "minMax(0,1)"          -st "textOnly" -rpt 1 ;
+    iconTextButton -bgc 0 .3 0 -label "Ymax" -w 40 -command "minMax(1,1)"           -st "textOnly" -rpt 1 ;
+    iconTextButton -bgc 0 0 .3 -label "Zmax" -w 40 -command"minMax(2,1)"            -st "textOnly" -rpt 1 ;
+    iconTextButton -label "CP" -w 10 -command "xform -ws -p true -cp"   -st "textOnly" -rpt 1 ;
+    iconTextButton -bgc .3 0 0 -label "Xmin" -w 40 -command "minMax(0,0)"           -st "textOnly" -rpt 1 ;
+    iconTextButton -bgc 0 .3 0 -label "Ymin" -w 40 -command "minMax(1,0)"           -st "textOnly" -rpt 1 ;
+    iconTextButton -bgc 0 0 .3 -label "Zmin" -w 40 -command "minMax(2,0)"           -st "textOnly" -rpt 1 ;
+    iconTextButton -label "WO" -w 10 -command "xform -ws -piv 0 0 0"    -st "textOnly" -rpt 1 ;
+    setParent..;
+    setParent..;
+     
+    
+    frameLayout -label "To vertex" -collapsable 0;
+    columnLayout ;
+    button -label "Snap to this Vertex!" -command "ToVerts";
+    setParent..;
+    setParent..;
+    
+    frameLayout -label "Save Pivot Positions" -collapsable 1;
+    rowColumnLayout -numberOfColumns 5
+                    -columnWidth 1 40
+                    -columnWidth 2 20
+                    -columnWidth 3 30
+                    -columnWidth 4 40
+                    -columnWidth 5 20 ; 
+    button -label "#1" -w 40 -command "pivPos(\"pos1\")";
+    button -label ">" -w 20 -command "pivToPos(\"pos1\")";
+    text -label "        ";
+    button -label "#2" -w 40 -command "pivPos(\"pos2\")";
+    button -label ">" -w 20 -command "pivToPos(\"pos2\")";
+
+    button -label "#3" -w 40 -command "pivPos(\"pos3\")";
+    button -label ">" -w 20 -command "pivToPos(\"pos3\")";
+    text -label "        ";
+    button -label "#4" -w 40 -command "pivPos(\"pos4\")";
+    button -label ">" -w 20 -command "pivToPos(\"pos4\")";;
+
+    button -label "#5" -w 40 -command "pivPos(\"pos5\")";
+    button -label ">" -w 20 -command "pivToPos(\"pos5\")";
+    text -label "        ";
+    button -label "#6" -w 40 -command "pivPos(\"pos6\")";
+    button -label ">" -w 20 -command "pivToPos(\"pos6\")";
+
+    button -label "Delete All" -w 80 -command "delete pivotchanger";
+    showWindow pivotWin;
+
+}
+
+pivotChanger();

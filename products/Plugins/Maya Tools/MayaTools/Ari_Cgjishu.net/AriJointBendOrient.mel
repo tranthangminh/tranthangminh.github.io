@@ -1,0 +1,434 @@
+//--------------------------------------------------------------------------
+//
+// ScriptName : AriJointBendOrient
+// Contents   : ジョイントの折れてる向きに方向付けします。
+// Author     : Ari
+// URL        : http://cgjishu.net/
+// Since      : 2018/06/10
+// LastUpdate : 
+//
+//--------------------------------------------------------------------------
+
+
+AriJointBendOrient;
+
+proc int[] AriNumber10to2(int $number){
+	int $boolList[];
+	int $baisu=pow(2,20);
+	$amari=$number;
+	for($i=20;$i>=0;$i--){
+		if($amari-$baisu>=0){
+			$amari=$amari-$baisu;
+			$boolList[$i]=1;
+		}
+		else $boolList[$i]=0;
+		$baisu=$baisu/2;
+	}
+	return $boolList;	
+}
+proc int ListNum (string $obj){
+	int $num;
+	string $parent[]=`listRelatives -p -pa $obj`;
+	string $children[];
+	if($parent[0]=="")	$children=`ls -as`;
+	else $children=		`listRelatives -c -pa $parent[0]`;
+	int $i=0;
+	for($child in $children){
+		if($child == $obj){
+			$num=$i;
+			break;
+		}
+		$i++;
+	}
+	return $num;
+}
+proc vector vectorNormalize(vector $normal){
+	float $NormalArray[3] = {($normal.x), ($normal.y), ($normal.z)};
+	normalize($NormalArray);
+	vector $NormalizeNormal = <<$NormalArray[0], $NormalArray[1], $NormalArray[2]>>;
+	return $NormalizeNormal;
+}
+proc float[] QuaternionMultiplication(float $Q[], float $R[]){
+	float $quater[4];
+	float  $t1 = $Q[0];
+	vector $V1 = <<$Q[1],$Q[2],$Q[3]>>;
+	float  $t2 = $R[0];
+	vector $V2 = <<$R[1],$R[2],$R[3]>>;
+	$quater[0] = $t1*$t2-dot($V1,$V2);
+	vector $vec = ($t1*$V2)+($t2*$V1)+cross($V1,$V2);
+	$quater[1] = $vec.x;
+	$quater[2] = $vec.y;
+	$quater[3] = $vec.z;
+	return $quater;
+}
+proc vector QuaternionRotate(vector $p, vector $v, float $rad){
+	vector $moveP;
+	float $P[];
+	$P[0] = 0;
+	$P[1] = ($p.x);
+	$P[2] = ($p.y);
+	$P[3] = ($p.z);
+	float $Q[];
+	$Q[0] = cos($rad/2);
+	$Q[1] = ($v.x)*sin($rad/2);
+	$Q[2] = ($v.y)*sin($rad/2);
+	$Q[3] = ($v.z)*sin($rad/2);
+	float $R[];
+	$R[0] = cos($rad/2);
+	$R[1] = -($v.x)*sin($rad/2);
+	$R[2] = -($v.y)*sin($rad/2);
+	$R[3] = -($v.z)*sin($rad/2);
+	float $PQR[]=QuaternionMultiplication($R,$P);
+	$PQR=QuaternionMultiplication($PQR,$Q);
+	$moveP=<<$PQR[1],$PQR[2],$PQR[3]>>;
+	return $moveP;
+}
+proc AriJointBendOrient_bent(string $joint,int $mode){
+	int $axisMode = 17;
+	int $minusMode = false;
+	if(`optionVar -exists "AriJointBendOrient_axis"`)	$axisMode = `optionVar -q "AriJointBendOrient_axis"`;
+	int $axisModeList[10] = AriNumber10to2($axisMode);
+	int $primaryAxisMode   = 0; 
+	int $secondaryAxisMode = 1; 
+	if($axisModeList[0]==true) $primaryAxisMode = 0;
+	if($axisModeList[1]==true) $primaryAxisMode = 1;
+	if($axisModeList[2]==true) $primaryAxisMode = 2;
+	if($axisModeList[3]==true) $secondaryAxisMode = 0;
+	if($axisModeList[4]==true) $secondaryAxisMode = 1;
+	if($axisModeList[5]==true) $secondaryAxisMode = 2;
+	if($axisModeList[6]==true) $minusMode = true;
+	if(objectType($joint) != "joint" )return;
+	string $parents[] =`listRelatives -p -pa $joint`;
+	string $jointParents[] =`listRelatives -p -pa -type "joint" $joint`;
+	string $children[]=`listRelatives -c -pa $joint`;
+	string $parent = $parents[0];
+	string $parentJ= $jointParents[0];
+	string $child = $children[0];
+	print("\n"+$joint+"\n");
+	print("Parent : "+$parent+"\n");
+	print("ParentJ: "+$jointParents[0]+"\n");
+	print("Child  : "+$child+"\n");
+	if(!size($children)){	
+		makeIdentity -apply true -t 0 -r 0 -s 0 -n 0  -jointOrient $joint;
+		return;
+	}
+	string $childChildren[] = `listRelatives -c -pa $child`;
+	if($mode==1){
+		if(size($childChildren)!=1) $mode=0;
+	}
+	if($mode==0){
+		if(!size($jointParents)){
+			if(size($childChildren)){
+				$mode=1;
+			}
+		}
+	}
+	vector $jointPos = `xform -q -ws -t $joint`;
+	vector $childPos = `xform -q -ws -t $child`;
+	vector $jointVector  = $childPos-$jointPos;
+	if($mode==0){
+		if($parentJ != "")makeIdentity -apply true -t 0 -r 1 -s 0 -n 0  $parentJ;
+		makeIdentity -apply true -t 0 -r 1 -s 0 -n 0  $joint;
+		if($primaryAxisMode==0 && $secondaryAxisMode==2) joint -e  -oj xyz $joint;
+		if($primaryAxisMode==0 && $secondaryAxisMode==1) joint -e  -oj xzy $joint;
+		if($primaryAxisMode==1 && $secondaryAxisMode==2) joint -e  -oj yxz $joint;
+		if($primaryAxisMode==1 && $secondaryAxisMode==0) joint -e  -oj yzx $joint;
+		if($primaryAxisMode==2 && $secondaryAxisMode==1) joint -e  -oj zxy $joint;
+		if($primaryAxisMode==2 && $secondaryAxisMode==0) joint -e  -oj zyx $joint;
+		float $rotAngle;
+		if($parentJ != ""){
+			vector $parentPos = `xform -q -ws -t $parentJ`;
+			vector $parentVector = $parentPos - $jointPos;
+			$rotAngle = rad_to_deg(`angle $jointVector $parentVector`);
+		}
+		if($minusMode){
+			vector $reRotAxis;
+			if($primaryAxisMode==0) $reRotAxis = <<180, 0 ,0>>;
+			if($primaryAxisMode==1) $reRotAxis = <<0, 180 ,0>>;
+			if($primaryAxisMode==2) $reRotAxis = <<0, 0, 180>>;
+			rotate -r -pcp -os ($reRotAxis.x) ($reRotAxis.y) ($reRotAxis.z) $joint;
+			makeIdentity -apply true -t 0 -r 1 -s 0 -n 0  $joint;
+			print ("-");
+		}
+		print ($rotAngle + "\n");
+		return;
+	}
+	vector $childChildPos = `xform -q -ws -t $childChildren[0]`;
+	vector $targetVector = $childChildPos - $jointPos;
+	float $jointAngle = rad_to_deg(`angle $jointVector $targetVector`);
+	if($jointAngle<0.1 && $jointAngle>-0.1){
+		print ($jointAngle+"度のためキャンセル\n");
+		return;
+	}
+	if($mode==1){
+		float $rotRad;
+		float $rotDeg; 
+		vector $cross1;
+		vector $cross2;
+		vector $cross3;
+		vector $rot1;
+		vector $rot2;
+		vector $rot3;
+		vector $rot1Axis;
+		vector $rot2Axis;
+		vector $rot3Axis;
+		vector $primaryAxis;
+		if($primaryAxisMode==0) $primaryAxis = <<1,0,0>>;
+		if($primaryAxisMode==1) $primaryAxis = <<0,1,0>>;
+		if($primaryAxisMode==2) $primaryAxis = <<0,0,1>>;
+		vector $jointVectorPlane;
+		if($primaryAxisMode==0) $jointVectorPlane = <<$jointVector.x, 0, $jointVector.z>>;
+		if($primaryAxisMode==1) $jointVectorPlane = <<$jointVector.x, $jointVector.y, 0>>;
+		if($primaryAxisMode==2) $jointVectorPlane = <<0, $jointVector.y, $jointVector.z>>;
+		$rotRad = `angle $jointVectorPlane $primaryAxis`;
+		$rotDeg = rad_to_deg($rotRad);
+		$cross1 = cross($jointVectorPlane, $primaryAxis);
+		float $crossTes;
+		if($primaryAxisMode==0) $crossTes = $cross1.y;
+		if($primaryAxisMode==1) $crossTes = $cross1.z;
+		if($primaryAxisMode==2) $crossTes = $cross1.x;
+		if(0 < $crossTes)$rotDeg = $rotDeg * -1;
+		if($primaryAxisMode==0) $rot1 = <<0, $rotDeg, 0>>;
+		if($primaryAxisMode==1) $rot1 = <<0, 0, $rotDeg>>;
+		if($primaryAxisMode==2) $rot1 = <<$rotDeg, 0, 0>>;
+		$cross1 = vectorNormalize($cross1);
+		vector $childRotPos1      = QuaternionRotate($jointVector,  $cross1, ($rotRad*-1));
+		vector $childChildRotPos1 = QuaternionRotate($targetVector, $cross1, ($rotRad*-1));
+		vector $childRotPos1Tes = $childChildRotPos1 + $jointPos;
+		$rotRad = `angle $childRotPos1 $primaryAxis`;
+		$rotDeg = rad_to_deg($rotRad);
+		$cross2 = cross($childRotPos1, $primaryAxis);
+		if($primaryAxisMode==0) $crossTes = $cross2.z;
+		if($primaryAxisMode==1) $crossTes = $cross2.x;
+		if($primaryAxisMode==2) $crossTes = $cross2.y;
+		if(0 < $crossTes)$rotDeg = $rotDeg * -1;
+		if($primaryAxisMode==0) $rot2 = <<0, 0 ,$rotDeg>>;
+		if($primaryAxisMode==1) $rot2 = <<$rotDeg, 0, 0>>;
+		if($primaryAxisMode==2) $rot2 = <<0, $rotDeg, 0>>;
+		$cross2 = vectorNormalize($cross2);
+		vector $childRotPos2      = QuaternionRotate($childRotPos1, $cross2, ($rotRad*-1));
+		vector $childChildRotPos2 = QuaternionRotate($childChildRotPos1, $cross2, ($rotRad*-1));
+		$childRotPos1Tes = $childChildRotPos2 + $jointPos;
+		if($primaryAxisMode==0) $jointVectorPlane = <<0, $childChildRotPos2.y, $childChildRotPos2.z>>;
+		if($primaryAxisMode==1) $jointVectorPlane = <<$childChildRotPos2.x, 0, $childChildRotPos2.z>>;
+		if($primaryAxisMode==2) $jointVectorPlane = <<$childChildRotPos2.x, $childChildRotPos2.y, 0>>;
+		vector $secondaryAxis;
+		if($primaryAxisMode==0 && $secondaryAxisMode==1) $secondaryAxis = <<0,0,1>>;
+		if($primaryAxisMode==0 && $secondaryAxisMode==2) $secondaryAxis = <<0,1,0>>;
+		if($primaryAxisMode==1 && $secondaryAxisMode==0) $secondaryAxis = <<0,0,1>>;
+		if($primaryAxisMode==1 && $secondaryAxisMode==2) $secondaryAxis = <<1,0,0>>;
+		if($primaryAxisMode==2 && $secondaryAxisMode==0) $secondaryAxis = <<0,1,0>>;
+		if($primaryAxisMode==2 && $secondaryAxisMode==1) $secondaryAxis = <<1,0,0>>;
+		$rotRad = `angle $jointVectorPlane $secondaryAxis`;
+		$rotDeg = rad_to_deg($rotRad);
+		$cross3 = cross($jointVectorPlane, $secondaryAxis);
+		if($primaryAxisMode==0) $crossTes = $cross3.x;
+		if($primaryAxisMode==1) $crossTes = $cross3.y;
+		if($primaryAxisMode==2) $crossTes = $cross3.z;
+		if(0 < $crossTes)$rotDeg = $rotDeg * -1;
+		if($primaryAxisMode==0) $rot3 = <<$rotDeg, 0, 0>>;
+		if($primaryAxisMode==1) $rot3 = <<0, $rotDeg, 0>>;
+		if($primaryAxisMode==2) $rot3 = <<0, 0, $rotDeg>>;
+		int $lastObjNum = ListNum($joint);
+		string $jointName = $joint;
+		string $childrenNameList[] = `parent -w $children`;
+		if($parent != ""){
+			string $parentName[] = `parent -w $jointName`;
+			$jointName = $parentName[0];
+		}
+		makeIdentity -apply true -t 0 -r 1 -s 0 -n 0 -jointOrient $jointName; 
+		if($parent != ""){
+			string $parentName[]=`parent $jointName $parent`;
+			$jointName = $parentName[0];
+			reorder -relative ($lastObjNum+1) $jointName;
+		}
+		rotate -r -pcp -os ($rot1.x) ($rot1.y) ($rot1.z) $jointName;
+		rotate -r -pcp -os ($rot2.x) ($rot2.y) ($rot2.z) $jointName;
+		rotate -r -pcp -os ($rot3.x) ($rot3.y) ($rot3.z) $jointName;
+		if(!$minusMode){
+			vector $reRotAxis;
+			if($primaryAxisMode==0) $reRotAxis = <<180, 0 ,0>>;
+			if($primaryAxisMode==1) $reRotAxis = <<0, 180 ,0>>;
+			if($primaryAxisMode==2) $reRotAxis = <<0, 0, 180>>;
+			rotate -r -pcp -os ($reRotAxis.x) ($reRotAxis.y) ($reRotAxis.z) $jointName;
+		}
+		makeIdentity -apply true -t 0 -r 1 -s 0 -n 0 $jointName;
+		parent $childrenNameList $jointName;
+	}
+	return;
+}
+global proc AriJointBendOrient(){
+	global int $AriJointBendOrient_ChildOrientTrue;
+	string $selectJoints[] = `ls -sl -type "joint"`;
+	for($joint in $selectJoints){
+		AriJointBendOrient_bent($joint,$AriJointBendOrient_ChildOrientTrue);
+	}
+	select $selectJoints;
+	$AriJointBendOrient_ChildOrientTrue = 0;
+	if(size($selectJoints)==0){
+		AriJointBendOrientOptions();
+	}
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//--------------------------------------------------------------------------
+//
+// ScriptName : AriJointBendOrientOptions
+// Contents   : AriJointBendOrientのオプション
+// Author     : Ari
+// URL        : http://cgjishu.net/
+// Since      : 2018/06/10
+// LastUpdate : 
+//
+//--------------------------------------------------------------------------
+
+
+proc int[] AriNumber10to2(int $number){
+	int $boolList[];
+	int $baisu=pow(2,20);
+	$amari=$number;
+	for($i=20;$i>=0;$i--){
+		if($amari-$baisu>=0){
+			$amari=$amari-$baisu;
+			$boolList[$i]=1;
+		}
+		else $boolList[$i]=0;
+		$baisu=$baisu/2;
+	}
+	return $boolList;	
+}
+proc int AriNumber2to10(int $boolList[]){
+	int $number;
+	int $baisu=1;
+	for($i=0;$i<size($boolList);$i++){
+		$number += $baisu*$boolList[$i];
+		$baisu = $baisu*2;
+	}
+	return $number;	
+}
+global proc AriJointBendOrientOptions_Save(){
+	global string $AriJointBendOrient_UI_primaryAxisModeRB[4];
+	global string $AriJointBendOrient_UI_orientAxisModeRB[4];
+	global string $AriJointBendOrient_UI_minusCB;
+	int $axisModeList[];
+	if(`radioButton -q -sl $AriJointBendOrient_UI_primaryAxisModeRB[0]`) $axisModeList[0]=true;
+	if(`radioButton -q -sl $AriJointBendOrient_UI_primaryAxisModeRB[1]`) $axisModeList[1]=true;
+	if(`radioButton -q -sl $AriJointBendOrient_UI_primaryAxisModeRB[2]`) $axisModeList[2]=true;
+	if(`radioButton -q -sl $AriJointBendOrient_UI_orientAxisModeRB[0]`) $axisModeList[3]=true;
+	if(`radioButton -q -sl $AriJointBendOrient_UI_orientAxisModeRB[1]`) $axisModeList[4]=true;
+	if(`radioButton -q -sl $AriJointBendOrient_UI_orientAxisModeRB[2]`) $axisModeList[5]=true;
+	$axisModeList[6] = `checkBox -q -v $AriJointBendOrient_UI_minusCB`;
+	int $axisInt = AriNumber2to10($axisModeList);
+	print $axisInt;
+	optionVar -intValue   "AriJointBendOrient_axis" $axisInt;
+}
+global proc AriJointBendOrient_GO(){
+	AriJointBendOrientOptions_Save();
+	AriJointBendOrient();
+}
+global proc AriJointBendOrientOptions_changeUI(){
+	global string $AriJointBendOrient_UI_primaryAxisModeRB[4];
+	global string $AriJointBendOrient_UI_orientAxisModeRB[4];
+	int $axisModeList[];
+	radioButton -e -en true $AriJointBendOrient_UI_orientAxisModeRB[0];
+	radioButton -e -en true $AriJointBendOrient_UI_orientAxisModeRB[1];
+	radioButton -e -en true $AriJointBendOrient_UI_orientAxisModeRB[2];
+	if(`radioButton -q -sl $AriJointBendOrient_UI_primaryAxisModeRB[0]`){
+		radioButton -e -en false $AriJointBendOrient_UI_orientAxisModeRB[0];
+		if(`radioButton -q -sl $AriJointBendOrient_UI_orientAxisModeRB[0]`)radioButton -e -sl $AriJointBendOrient_UI_orientAxisModeRB[1];
+	}
+	if(`radioButton -q -sl $AriJointBendOrient_UI_primaryAxisModeRB[1]`){
+		radioButton -e -en false $AriJointBendOrient_UI_orientAxisModeRB[1];
+		if(`radioButton -q -sl $AriJointBendOrient_UI_orientAxisModeRB[1]`)radioButton -e -sl $AriJointBendOrient_UI_orientAxisModeRB[2];
+	}
+	if(`radioButton -q -sl $AriJointBendOrient_UI_primaryAxisModeRB[2]`){
+		radioButton -e -en false $AriJointBendOrient_UI_orientAxisModeRB[2];
+		if(`radioButton -q -sl $AriJointBendOrient_UI_orientAxisModeRB[2]`)radioButton -e -sl $AriJointBendOrient_UI_orientAxisModeRB[0];
+	}
+}
+global proc AriJointBendOrientOptions(){
+	global int $AriJointBendOrient_ChildOrientTrue;
+	global string $AriJointBendOrient_UI_primaryAxisModeRB[4];
+	global string $AriJointBendOrient_UI_orientAxisModeRB[4];
+	global string $AriJointBendOrient_UI_minusCB;
+	int $jpTrue = false;
+	if(`about -uil`=="ja_JP")$jpTrue = true;
+	else $jpTrue = false;
+	string $label_primaryAxis = "Primary Axis: ";
+	string $label_orient = "Orient Axis: ";
+	string $label_apply  = "Apply";
+	string $label_childOrient = "ChildBendAxis";
+	if($jpTrue){
+		$label_primaryAxis = "主軸:  ";
+		$label_orient  = "回転軸:  ";
+		$label_apply   = "折れ方向";
+		$label_childOrient = "子の折れ方向";
+	}
+	if((`window -ex  AriJointBendOrientOptions`)==true)deleteUI AriJointBendOrientOptions;
+	window -title "AriJointBendOrientOptions" -tlb true -w 200 -h 50 AriJointBendOrientOptions;
+	string $form = `formLayout`;
+	string $column = `columnLayout -adj true`;
+	radioCollection;
+	rowLayout -nc 4 -cw 1 70;
+	text -l $label_primaryAxis;
+	$AriJointBendOrient_UI_primaryAxisModeRB[0] = `radioButton -l " X " -bgc 1 0.5 0.5 -onc "AriJointBendOrientOptions_changeUI()" -sl`;
+	$AriJointBendOrient_UI_primaryAxisModeRB[1] = `radioButton -l " Y " -bgc 0.5 1 0.5 -onc "AriJointBendOrientOptions_changeUI()"`;
+	$AriJointBendOrient_UI_primaryAxisModeRB[2] = `radioButton -l " Z " -bgc 0.5 0.5 1 -onc "AriJointBendOrientOptions_changeUI()"`;
+	setParent..;
+	radioCollection;
+	rowLayout -nc 5 -cw 1 70;
+	text -l $label_orient;
+	$AriJointBendOrient_UI_orientAxisModeRB[0] = `radioButton -l " X " -bgc 1 0.5 0.5 -onc "AriJointBendOrientOptions_changeUI()"`;
+	$AriJointBendOrient_UI_orientAxisModeRB[1] = `radioButton -l " Y " -bgc 0.5 1 0.5 -onc "AriJointBendOrientOptions_changeUI()" -sl`;
+	$AriJointBendOrient_UI_orientAxisModeRB[2] = `radioButton -l " Z " -bgc 0.5 0.5 1 -onc "AriJointBendOrientOptions_changeUI()"`;
+	$AriJointBendOrient_UI_minusCB = `checkBox -l " - "`;
+	setParent..;
+	separator -h 8 -st "in";
+	setParent..;
+	string $buttonSave  = `button       -l "Save"  -c "AriJointBendOrientOptions_Save()"`;
+	string $childButton = `button -h 38 -l $label_childOrient -c ("$AriJointBendOrient_ChildOrientTrue=true; AriJointBendOrient_GO();")`;
+	string $button      = `button -h 38 -l $label_apply -c "AriJointBendOrient_GO()"`;
+	setParent..;
+	formLayout -e 
+	-af $button	"bottom" 0  
+	-ap $button	"left" 0 50
+	-af $button	"right" 0
+	-af $childButton	"bottom" 0  
+	-ap $childButton	"right" 0 50
+	-af $childButton	"left" 0
+	-ac $buttonSave	"bottom" 0 $button 
+	-af $buttonSave	"left" 0
+	-af $buttonSave	"right" 0
+	-af $column	"top" 0 
+	-af $column	"left" 0
+	-af $column	"right" 0
+	$form;
+	showWindow;
+	int $axisMode = 17;
+	if(`optionVar -exists "AriJointBendOrient_axis"`)	$axisMode = `optionVar -q "AriJointBendOrient_axis"`;
+	int $axisModeList[] = AriNumber10to2($axisMode);
+	if($axisModeList[0]==true) radioButton -e -sl $AriJointBendOrient_UI_primaryAxisModeRB[0];
+	if($axisModeList[1]==true) radioButton -e -sl $AriJointBendOrient_UI_primaryAxisModeRB[1];
+	if($axisModeList[2]==true) radioButton -e -sl $AriJointBendOrient_UI_primaryAxisModeRB[2];
+	if($axisModeList[3]==true) radioButton -e -sl $AriJointBendOrient_UI_orientAxisModeRB[0];
+	if($axisModeList[4]==true) radioButton -e -sl $AriJointBendOrient_UI_orientAxisModeRB[1];
+	if($axisModeList[5]==true) radioButton -e -sl $AriJointBendOrient_UI_orientAxisModeRB[2];
+	AriJointBendOrientOptions_changeUI;
+}
+
+

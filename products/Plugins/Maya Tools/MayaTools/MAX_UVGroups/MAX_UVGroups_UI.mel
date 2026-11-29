@@ -1,0 +1,329 @@
+//MAX UV Groups - the dockable panel (workspaceControl MAX_UVGroupsWS). Part of the library
+//(procedures, plus a run-alone line at the end), sourced by MAX_UVGroupsLib.mel; the panel's uiScript sources that file.
+
+//---------------------------------------------------------------- UI
+//Theme colors and MAX widgets from MAX Collections when they are installed (looks only)
+global proc MAXUVG_LoadLooks()
+{
+    string $base = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    if (!`exists MAX_ThemeInitCMD` && `filetest -f ($base + "MAX_Collections_Theme.mel")`)
+        catchQuiet(eval("source \"" + $base + "MAX_Collections_Theme.mel\""));
+    if (`exists MAX_ThemeInitCMD`) MAX_ThemeInitCMD();
+    if (!`exists maxFormLayout` && `filetest -f ($base + "MAX_Collections_Widgets.mel")`)
+        catchQuiet(eval("source \"" + $base + "MAX_Collections_Widgets.mel\""));
+}
+
+//Equal columns when MAX widgets are there; the form keeps its default layout otherwise
+global proc MAXUVG_Row(string $form, int $columns)
+{
+    if (`exists maxFormLayout`) catch(maxFormLayout($form, "-columns " + $columns));
+}
+
+global proc MAXUVG_Header(string $frame)
+{
+    global float $gMAX_headerUV[];
+    if (size($gMAX_headerUV) >= 3) frameLayout -e -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2] $frame;
+}
+
+//Collapsable frame with the tab's header colour; open / closed is remembered (optionVar MAXUVG_<key>)
+global proc string MAXUVG_Frame(string $title, string $key)
+{
+    string $var = "MAXUVG_" + $key;
+    int $closed = MAXUVG_OptInt($key, 0);
+    string $frame = `frameLayout -l $title -mw 4 -mh 4 -cll 1 -cl $closed
+        -cc ("optionVar -iv " + $var + " 1") -ec ("optionVar -iv " + $var + " 0")`;
+    MAXUVG_Header($frame);
+    return $frame;
+}
+
+//Repeat-last look of MAX Collections (corner icon, #505050) on a button, when MAX widgets are there
+global proc MAXUVG_RepeatLook(string $button)
+{
+    if (!`exists maxButton`) return;
+    catch(maxButton($button, "-repeatCorner 1"));
+    if (`exists maxWidgetColor` && maxWidgetColor("repeatLast"))
+    {
+        global float $gMAX_widgetColor[];
+        button -e -bgc $gMAX_widgetColor[0] $gMAX_widgetColor[1] $gMAX_widgetColor[2] $button;
+    }
+}
+
+//The same look on an iconTextButton (-rpt 1), when MAX widgets are there
+global proc MAXUVG_RepeatLookIcon(string $button)
+{
+    if (`exists maxIconTextButton`) catch(maxIconTextButton($button, "-repeatCorner 1 -bgColor repeatLast"));
+}
+
+//Option row like BakeSet Name of MAX Collections: label on its own (left), the control fills the
+//middle, unit at the end. Every row has the same columns, so the controls line up.
+//  MAXUVG_RowStart("Shell padding", $ann); intField ...; MAXUVG_RowEnd("px");
+global proc MAXUVG_RowStart(string $label, string $ann)
+{
+    rowLayout -nc 3 -adj 2 -cw 1 92 -cw 3 52 -cat 1 "left" 2 -cat 3 "left" 4;
+    if ($label != "") text -l $label -al "left" -ann $ann;
+}
+
+//Row with a small number field (fixed width, not stretched): label, field, unit right after it.
+//  MAXUVG_FieldRow("Shell padding", $ann); intField -w 50 ...; MAXUVG_RowEnd("px");
+global proc MAXUVG_FieldRow(string $label, string $ann)
+{
+    rowLayout -nc 3 -adj 3 -cw 1 92 -cw 2 50 -cat 1 "left" 2 -cat 3 "left" 4;
+    text -l $label -al "left" -ann $ann;
+}
+
+global proc MAXUVG_RowEnd(string $unit)
+{
+    text -l $unit -al "left";
+    setParent ..;
+}
+
+//MAX Collections' green (UV tools, OK) on a button, when its theme is loaded
+global proc MAXUVG_Green(string $button)
+{
+    global float $gMAX_cGreen[];
+    if (size($gMAX_cGreen) >= 3) button -e -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] $button;
+}
+
+//The same green as '#rrggbb' for text (Qt rich text in a label); #5fad88 without the theme
+global proc string MAXUVG_GreenHex()
+{
+    global float $gMAX_cGreen[];
+    if (size($gMAX_cGreen) < 3) return "#5fad88";
+    string $hex = "#";
+    string $digits = "0123456789abcdef";
+    for ($i = 0; $i < 3; $i++)
+    {
+        int $v = (int)($gMAX_cGreen[$i] * 255.0 + 0.5);
+        if ($v > 255) $v = 255;
+        $hex += `substring $digits ($v / 16 + 1) ($v / 16 + 1)` + `substring $digits ($v % 16 + 1) ($v % 16 + 1)`;
+    }
+    return $hex;
+}
+
+//Taller tabs (24 px like MAX Collections). The tab bar exists only once the panel is shown, so
+//this runs again when Maya is idle if it was not there yet.
+global proc MAXUVG_TabHeight(string $tabs, int $again)
+{
+    if (!`tabLayout -exists $tabs`) return;
+    string $done = MAXUVG_Python("tab_height('" + `tabLayout -q -fullPathName $tabs` + "', 24)");
+    if ($done != "1" && $again) evalDeferred -lowestPriority ("MAXUVG_TabHeight(\"" + $tabs + "\", 0)");
+}
+
+//Sub tab of Layout switched: remembered; Selection Info measures what is selected now
+global proc MAXUVG_SubTabChanged()
+{
+    if (`tabLayout -exists MAXUVG_SubTabs`) optionVar -iv MAXUVG_SubTab `tabLayout -q -selectTabIndex MAXUVG_SubTabs`;
+    MAXUVG_InfoLater();
+}
+
+//List + buttons of one kind (groups or pins)
+global proc MAXUVG_SetBlock(string $kind, string $title, int $listHeight)
+{
+    string $list = MAXUVG_ListName($kind);
+    string $word = MAXUVG_Word($kind);
+    string $frame = MAXUVG_Frame($title, ("Frame_" + $kind));
+    if ($kind == "pin") frameLayout -e -ann "Shells the MAX packer does not move (the Smart / Maya packers ignore pins)" $frame;
+        columnLayout -adj 1 -rowSpacing 2;
+            if ($kind == "pin")
+                checkBox -l "Lock pins" -v (MAXUVG_OptInt("LockPins", 0)) -cc "MAXUVG_SaveOptions"
+                    -ann "On: pinned shells cannot be picked (so not moved) in the viewport / UV Editor; pick them from this list to edit them. Commands run on whole objects can still move them."
+                    MAXUVG_LockPinsCB;
+            textScrollList -h $listHeight -ams 1 -sc ("MAXUVG_SelectSets(\"" + $kind + "\")")
+                -dcc ("MAXUVG_RenameSet(\"" + $kind + "\")")
+                -ann ("Click: select the " + $word + "'s UV shells. Double click: rename. A shell is in one " + $word + " only.") $list;
+            string $r1 = `formLayout`;
+                string $newAnn = "Make a " + $word + " of the whole shells of the selection (shells in another " + $word + " move here). G repeats it.";
+                string $newCmd = "MAXUVG_NewSet(\"" + $kind + "\")";
+                string $new = `button -h 28 -l ("New " + $word) -ann $newAnn -c $newCmd`;
+                button -h 28 -l "Add" -ann ("Move the whole shells of the selection into the picked " + $word) -c ("MAXUVG_AddTo(\"" + $kind + "\")");
+                button -h 28 -l "Remove" -ann ("Take the whole shells of the selection out of their " + $word + " (an empty one is deleted)") -c ("MAXUVG_RemoveFrom(\"" + $kind + "\")");
+            setParent ..; MAXUVG_Row($r1, 3);
+            MAXUVG_RepeatLook($new);
+            string $r2 = `formLayout`;
+                button -h 24 -l "Rename" -c ("MAXUVG_RenameSet(\"" + $kind + "\")");
+                button -h 24 -l (($kind == "pin") ? "Unpin" : "Ungroup")
+                    -ann ("Delete the picked " + $word + "(s); the shells stay where they are") -c ("MAXUVG_DeleteSets(\"" + $kind + "\")");
+            setParent ..; MAXUVG_Row($r2, 2);
+        setParent ..;
+    setParent ..;
+}
+
+global proc MAXUVG_UI()
+{
+    MAXUVG_LoadLooks();
+    if (`objExists MAX_UVPinned`) MAXUVG_Root("pin");     //moves pins of the first version into a list
+    MAXUVG_RenameOldSets();
+    MAXUVG_MigrateOptions();
+    //Responsive like MAX Collections: a form fills the panel; the tabs are scrollable with
+    //-cr 1 (each page as wide as the panel, -mcw = narrowest before a horizontal scroll bar);
+    //the status line at the bottom.
+    string $form = `formLayout MAXUVG_MainForm`;
+    //selection options above the tabs: they act in every tab
+    columnLayout -adj 1 -rowSpacing 2 MAXUVG_TopCL;
+        checkBox -l "Auto select whole Group / Pin" -v (MAXUVG_OptInt("AutoSelect", 1)) -cc "MAXUVG_SaveOptions"
+            -ann "On: picking one shell of a group / pin picks all its shells, unpicking one unpicks them all. Off: only its row lights up (pick single shells to Remove them)."
+            MAXUVG_AutoSelectCB;
+        checkBox -l "Auto select whole Auto Group Overlapping" -v (MAXUVG_OptInt("AutoSelectStack", 1)) -cc "MAXUVG_SaveOptions"
+            -ann "On: picking one shell of a stack of overlapping shells picks the whole stack (also across meshes shown in the UV Editor). Needs 'Overlapping shells move as one block' on."
+            MAXUVG_AutoStackCB;
+    setParent ..;
+    tabLayout -scr 1 -cr 1 -mcw 290 -sc "MAXUVG_TabChanged" MAXUVG_Tabs;
+
+        //---- tab 1: Unwrap (MAX_UVGroups_UnwrapUI.mel)
+        MAXUVG_UnwrapTab();
+
+        //---- tab 2: Group & Pin
+        columnLayout -adj 1 -rowSpacing 4;
+            MAXUVG_RowStart("Select UV as", "");
+                button -h 26 -l "UV Shell" -c "MAXUVG_ToggleSelectAs"
+                    -ann "Click to switch: lists and overlap check select whole UV shells, or the UV vertices of those shells"
+                    MAXUVG_SelectAsBT;
+            MAXUVG_RowEnd("");
+            MAXUVG_SetBlock("group", "Groups", 140);
+            MAXUVG_SetBlock("pin", "Pins", 90);
+            MAXUVG_Frame("Auto Group Overlapping", "Frame_auto");
+                columnLayout -adj 1 -rowSpacing 2;
+                    checkBox -l "Overlapping shells move as one block" -v (MAXUVG_OptInt("Auto", 1))
+                        -ann "Shells that really lie on top of each other (stacks) are kept together. Touching does not count."
+                        -cc "MAXUVG_SaveOptions" MAXUVG_AutoCB;
+                    button -h 24 -l "Select overlapping shells" -c "MAXUVG_ShowOverlaps";
+                setParent ..;
+            setParent ..;
+        setParent ..;
+
+        //---- tab 3: Layout (Map settings, Layout settings, then the button outside the frames)
+        columnLayout -adj 1 -rowSpacing 4;
+            MAXUVG_Frame("Map settings", "Frame_map");
+                columnLayout -adj 1 -rowSpacing 3;
+                    string $annMap = "Texture size. Changing it sets Shell / Tile padding to 1/256 and 1/512 of it.";
+                    MAXUVG_RowStart("Map size", $annMap);
+                        optionMenu -cc "MAXUVG_MapChanged" -ann $annMap MAXUVG_MapOM;
+                            menuItem -l "512"; menuItem -l "1024"; menuItem -l "2048"; menuItem -l "4096"; menuItem -l "8192";
+                    MAXUVG_RowEnd("");
+                    string $annPad = "Gap between two shells (pixels of the Map size)";
+                    MAXUVG_FieldRow("Shell padding", $annPad);
+                        intField -w 50 -min 0 -max 256 -cc "MAXUVG_SaveOptions" -ann $annPad MAXUVG_PaddingIF;
+                    MAXUVG_RowEnd("px");
+                    string $annMar = "Gap between the shells and the border of the 0-1 tile (pixels)";
+                    MAXUVG_FieldRow("Tile padding", $annMar);
+                        intField -w 50 -min 0 -max 256 -cc "MAXUVG_SaveOptions" -ann $annMar MAXUVG_MarginIF;
+                    MAXUVG_RowEnd("px");
+                setParent ..;
+            setParent ..;
+            MAXUVG_Frame("Layout settings", "Frame_layout");
+                columnLayout -adj 1 -rowSpacing 3;
+                    string $annPacker = "MAX: own exact packer (tightest, keeps pins, keeps 5 results to pick, Maya 2022+). MAX (size tiers): large, then medium, small, tiny pieces (measured a bit looser). Smart: Maya's packer, pieces turned to their smallest box, several passes. Maya: one pass of Maya's packer.";
+                    MAXUVG_RowStart("Packer", $annPacker);
+                        optionMenu -cc "MAXUVG_SaveOptions" -ann $annPacker MAXUVG_PackerOM;
+                            menuItem -l "MAX (exact)"; menuItem -l "MAX (size tiers)"; menuItem -l "Smart (Maya + search)"; menuItem -l "Maya";
+                    MAXUVG_RowEnd("");
+                    //label in two lines in the label column; small field, the slider takes the rest
+                    string $annParts = "MAX packers: shells of the same mesh are put near each other (not grouped, other shells may still go between). 0% = tightest; 100% costs about 5% coverage.";
+                    rowLayout -nc 2 -adj 2 -cw 1 92 -cat 1 "left" 2;
+                        text -l "Keep parts\ntogether" -al "left" -ann $annParts;
+                        intSliderGrp -field 1 -min 0 -max 100 -v (MAXUVG_OptInt("KeepParts", 0))
+                            -cw2 50 60 -adj 2 -cc "MAXUVG_SaveOptions" -ann $annParts MAXUVG_PartsSL;
+                        //no -l = only 2 columns (field, slider): -cw3 was ignored, the defaults
+                        //(field 80 + slider 160) made the row 344 px and the tab scrolled sideways
+                    setParent ..;
+                    string $annTime = "Seconds the MAX / Smart packer may search; the best result found is kept. Esc stops early and keeps the best so far.";
+                    MAXUVG_FieldRow("Layout Time", $annTime);
+                        intField -w 50 -min 1 -max 600 -v (MAXUVG_OptInt("Time", 60)) -cc "MAXUVG_SaveOptions" -ann $annTime MAXUVG_TimeIF;
+                    MAXUVG_RowEnd("seconds");
+                    MAXUVG_RowStart("", "");
+                        checkBox -l "Rotate" -v (MAXUVG_OptInt("Rotate", 0)) -cc "MAXUVG_SaveOptions" MAXUVG_RotateCB;
+                        optionMenu -cc "MAXUVG_SaveOptions" -ann "Rotation step" MAXUVG_StepOM;
+                            menuItem -l "90 deg"; menuItem -l "45 deg"; menuItem -l "30 deg"; menuItem -l "15 deg";
+                    MAXUVG_RowEnd("");
+                    checkBox -l "Scale to the same texel density" -v (MAXUVG_OptInt("Scale", 0))
+                        -ann "Off: every shell / group keeps its current size (different texel densities)"
+                        -cc "MAXUVG_SaveOptions" MAXUVG_ScaleCB;
+                setParent ..;
+            setParent ..;
+            //label and tooltip follow the Packer (MAXUVG_LayoutLabel)
+            button -h 40 -l "Layout" -c "MAXUVG_Layout" MAXUVG_LayoutBT;
+            MAXUVG_Green("MAXUVG_LayoutBT");
+            //sub tabs: the last Layout's result / numbers of the selection as it lies
+            //-cr 1: the pages follow the panel's width (without it the widest child set the width
+            //and the whole Layout tab got a horizontal scroll bar)
+            tabLayout -cr 1 -sc "MAXUVG_SubTabChanged" MAXUVG_SubTabs;
+                columnLayout -adj 1 -rowSpacing 2 MAXUVG_ResultCL;
+                setParent ..;
+                columnLayout -adj 1 -rowSpacing 4 MAXUVG_InfoPage;
+                    text -l "Measures the shells that are selected, as they lie now (nothing is moved). Whole objects: all their shells; UVs / faces / shells: the whole shells they touch. Map size and padding: from the settings above. Hover a row's name for what it means."
+                        -al "left" -ww 1 -w 100 -h 16 MAXUVG_InfoTX;    //-w: small minimum; height from fit_rows
+                    rowLayout -nc 2 -adj 1 -cat 1 "left" 2;
+                        checkBox -l "Update on selection" -v (MAXUVG_OptInt("InfoAuto", 1))
+                            -ann "On: the numbers follow the selection while this tab is open (big selections leave Gap to Get). Off: click Get."
+                            -cc "MAXUVG_SaveOptions; MAXUVG_InfoLater" MAXUVG_InfoAutoCB;
+                        string $getBT = `button -w 70 -h 26 -l "Get" -c "MAXUVG_Info(0)"
+                            -ann "Measure the selected shells now (all rows, Gap too)"`;
+                        MAXUVG_Green($getBT);
+                    setParent ..;
+                    separator -h 6 -style "in";
+                    columnLayout -adj 1 -rowSpacing 2 MAXUVG_InfoCL;
+                    setParent ..;
+                setParent ..;
+            setParent ..;
+        setParent ..;
+
+    setParent ..;   //tabs
+    setParent ..;   //form
+    //messages go to Maya's command line (bottom of the main window), no status line of its own
+    formLayout -e
+        -attachForm MAXUVG_TopCL "top" 4 -attachForm MAXUVG_TopCL "left" 6 -attachForm MAXUVG_TopCL "right" 4
+        -attachControl MAXUVG_Tabs "top" 4 MAXUVG_TopCL -attachForm MAXUVG_Tabs "left" 0 -attachForm MAXUVG_Tabs "right" 0
+        -attachForm MAXUVG_Tabs "bottom" 2
+        $form;
+
+    tabLayout -e -tabLabelIndex 1 "Unwrap" -tabLabelIndex 2 "Group && Pin" -tabLabelIndex 3 "Layout" MAXUVG_Tabs;
+    tabLayout -e -tabLabelIndex 1 "Layout Result" -tabLabelIndex 2 "Selection Info" MAXUVG_SubTabs;
+    int $tab = MAXUVG_OptInt("Tab", 1);
+    if ($tab >= 1 && $tab <= 3) tabLayout -e -selectTabIndex $tab MAXUVG_Tabs;
+    int $sub = MAXUVG_OptInt("SubTab", 1);
+    if ($sub >= 1 && $sub <= 2) tabLayout -e -selectTabIndex $sub MAXUVG_SubTabs;
+    MAXUVG_TabHeight("MAXUVG_Tabs", 1);
+    MAXUVG_TabHeight("MAXUVG_SubTabs", 1);
+    //the Selection Info description wraps to the real width (and follows resizes)
+    MAXUVG_Python("fit_rows('" + `columnLayout -q -fullPathName MAXUVG_InfoPage` + "')");
+    optionMenu -e -sl (MAXUVG_OptInt("Step", 1)) MAXUVG_StepOM;
+    optionMenu -e -sl (MAXUVG_OptInt("MapSize", 3)) MAXUVG_MapOM;
+    int $mapNow = `optionMenu -q -v MAXUVG_MapOM`;
+    int $pads[] = MAXUVG_MapPadding($mapNow);
+    intField -e -v (MAXUVG_OptInt("Padding", $pads[0])) MAXUVG_PaddingIF;
+    intField -e -v (MAXUVG_OptInt("Margin", $pads[1])) MAXUVG_MarginIF;
+    optionMenu -e -sl (MAXUVG_OptInt("Packer", 1)) MAXUVG_PackerOM;
+    optionMenu -e -en `checkBox -q -v MAXUVG_RotateCB` MAXUVG_StepOM;
+    checkBox -e -en `checkBox -q -v MAXUVG_AutoCB` MAXUVG_AutoStackCB;
+    string $packerNow = MAXUVG_PackerName();
+    intSliderGrp -e -en ($packerNow == "raster" || $packerNow == "tiers") MAXUVG_PartsSL;
+    MAXUVG_LayoutLabel();
+    MAXUVG_SelectAsLabel();
+    MAXUVG_DeleteEmpty();
+    MAXUVG_Refresh();
+    MAXUVG_SyncSelection(0);
+    MAXUVG_ShowResult();
+    MAXUVG_InfoLater();
+    //follow the scene while the panel is open (the jobs die with the panel)
+    scriptJob -parent MAXUVG_MainForm -event "SelectionChanged" "MAXUVG_OnSelection";
+    scriptJob -parent MAXUVG_MainForm -event "SceneOpened" "MAXUVG_SceneChanged";
+    scriptJob -parent MAXUVG_MainForm -event "NewSceneOpened" "MAXUVG_SceneChanged";
+    scriptJob -parent MAXUVG_MainForm -event "Undo" "MAXUVG_UndoRedo";
+    scriptJob -parent MAXUVG_MainForm -event "Redo" "MAXUVG_UndoRedo";
+}
+
+//Open (or bring back) the dockable panel. Maya rebuilds it at startup when it was docked.
+global proc MAXUVG_Open()
+{
+    //clicking the tool again rebuilds the panel (picks up edited files, a fresh UI)
+    if (`workspaceControl -exists MAX_UVGroupsWS`) deleteUI MAX_UVGroupsWS;
+    workspaceControl -label "MAX UV Groups" -retain false -floating 1 -initialWidth 300 -initialHeight 600 -minimumWidth 300
+        -uiScript "if (!`exists MAXUVG_UI`) eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_UVGroups/MAX_UVGroupsLib.mel\\\"\"); MAXUVG_UI();"
+        MAX_UVGroupsWS;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_UVGroupsLib.mel loads the parts ($gMAXUVG_Loading = 1). The path is written
+//here, not through MAXUVG_Dir(): the library (and its helper) may not be loaded yet.
+global int $gMAXUVG_Loading;
+if (!$gMAXUVG_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_UVGroups/MAX_UVGroupsLib.mel\"");

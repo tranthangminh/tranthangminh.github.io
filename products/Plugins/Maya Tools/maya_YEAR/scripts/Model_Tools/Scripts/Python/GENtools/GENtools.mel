@@ -1,0 +1,132 @@
+global string $GENtools_Logger = false;
+
+// Global variables
+python("import GENtools.core.config.infos as ginfos");
+
+global string $GENtools_Root;
+$GENtools_Root = python("ginfos.GENtools_Root");
+
+global string $GENtools_Domain;
+$GENtools_Domain = python("ginfos.GENtools_Domain");
+
+// Get the current Maya Version
+global proc float GENtools_GetMayaVersion(){
+    python("from GENtools.core.utils.infos import getMayaVersion");
+    float $MAYA_VERSION = python("getMayaVersion()");
+	return $MAYA_VERSION;
+}
+
+global float $GENtools_Maya_Version;
+$GENtools_Maya_Version = GENtools_GetMayaVersion();
+
+// GENtools Logger
+global proc GT_Start_Logger(){
+	python("import GENtools.core.general.logger as glogger");
+	python("glogger.startScriptEditorLogger()");
+}
+global proc GT_Stop_Logger(){
+	python("import GENtools.core.general.logger as glogger");
+	python("glogger.stopScriptEditorLogger()");
+}
+if ($GENtools_Logger) GT_Start_Logger();
+else GT_Stop_Logger();
+
+// Check if user has set to load GENtools scripts on startup
+global proc GENtools_Startup(){
+	python("import GENtools.GENtools as gentools");
+	//python("gentools.startUp()");
+	python("import maya.cmds as cmds;from functools import partial;cmds.evalDeferred(partial(gentools.startUp), lowestPriority=True)");
+}
+
+// Startup Settings window
+global proc GENtools_StartupOptionsWindow(){
+	python("import GENtools.GENtools as gentools");
+	python("gentools.StartupOptionsWindow()");
+}
+
+// About window
+global proc GENtools_AboutWindow(){
+	python("import GENtools.core.gui.about as gabout");
+	python("gabout.GENtoolsAboutWindow()");
+}
+
+// Check Updates window
+global proc GENtools_CheckUpdatesWindow(){
+	python("import GENtools.GENtools as gentools");
+	python("gentools.checkUpdates()");
+}
+
+// Show GENtools marking menu
+global proc GENtools_ShowMM(){
+	python ("import GENtools.GENtools as gentools");
+	python ("gentools.createMarkingMenu()");
+}
+
+// Hide GENtools marking menu
+global proc GENtools_HideMM(){
+	python ("import GENtools.GENtools as gentools");
+	python ("gentools.deleteMarkingMenu()");
+}
+
+// Open URL in browser
+global proc GT_OpenURL(string $helpUrl){
+	python("from webbrowser import open_new_tab");
+	python("open_new_tab('"+$helpUrl+"')");
+}
+
+// RunTime command creation
+global proc GENtools_CreateRunTimeCommand(string $commandName, string $commandCategory, string $commandDescription, string $commandLanguage, string $command){
+	// If command exists but in wrong category, delete it
+	if (`runTimeCommand -exists $commandName`){
+		if (`runTimeCommand -query -category $commandName` != $commandCategory){
+			runTimeCommand -edit -delete $commandName;
+		}
+	}
+	// If command does not exists, create it
+	if (!`runTimeCommand -exists $commandName`){
+		runTimeCommand -default true -annotation $commandDescription -command $command -commandLanguage $commandLanguage -category $commandCategory $commandName;
+	}
+}
+
+// RunTime command category delete
+global proc GENtools_DeleteRunTimeCategory(string $commandCategory){
+	string $userCommandArray[] = `runTimeCommand -query -userCommandArray`;
+	for ($i=0; $i<size($userCommandArray); ++$i){
+		if (`runTimeCommand -query -category $userCommandArray[$i]` == $commandCategory){
+			runTimeCommand -edit -delete $userCommandArray[$i];
+		}
+	}
+}
+
+// Delete all GENtools runtime commands
+global proc GENtools_DeleteAllRunTimeCommands(){
+	string $category;
+	string $userCommandArray[] = `runTimeCommand -query -userCommandArray`;
+	for ($i=0; $i<size($userCommandArray); ++$i){
+		$category = `runTimeCommand -query -category $userCommandArray[$i]`;
+		string $categoryPath[];
+		int $categoryPathSize = `tokenize $category "." $categoryPath`;
+		if ($categoryPathSize > 0 && $categoryPath[0] == "GENtools"){
+			runTimeCommand -edit -delete $userCommandArray[$i];
+		}
+	}
+}
+
+// Create Shelf Button
+global proc GENtools_CreateShelfButton(string $cmd){
+	global string $gShelfTopLevel;
+	string $currentShelf;
+	if (`tabLayout -exists $gShelfTopLevel`) {
+		$currentShelf = `tabLayout -query -selectTab $gShelfTopLevel`;
+		eval("shelfButton "+$cmd+" -parent "+$currentShelf);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc GT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("GENtoolsMarkingMenuPress", "GENtools.Marking Menus", "GENtools Marking Menu", "mel", "if (`exists GENtools_ShowMM`) GENtools_ShowMM();");
+		GENtools_CreateRunTimeCommand("GENtoolsMarkingMenuRelease", "GENtools.Marking Menus", "GENtools Marking Menu", "mel", "if (`exists GENtools_HideMM`) GENtools_HideMM();");
+	}
+}
+GT_CreateRunTimeCommand();

@@ -1,0 +1,86 @@
+// Custom Delete Override
+// Autodesk/Maya2017/scripts/others/doDelete.mel
+proc skinClusterPreDelete(string $objs[])
+//      If skin influence objects are deleted, remove them
+//      as influences so that the skin in that area will not pop to zero
+//      when the object is deleted.
+{
+	// build list of skinClusters that can be ignored
+	//
+	string $skinNodesToSkip[];
+	
+	for ($obj in $objs) {
+		// check if the object is referenced.
+		// if so, we can simply ignore this object.
+		//
+		if (`referenceQuery -inr $obj` != 1) {
+
+			// check if the object is a skin influence
+			//
+			string $skins[] = `listConnections -s 0 -d 1 -type skinCluster ($obj+".worldMatrix")`;
+			for ($skinNode in $skins) {
+				if (0 == AWNumberOfOccurrencesInStringArray($skinNode,
+													   	$skinNodesToSkip)) {
+					int $removeIt = 1;
+				
+					// Check if the skin itself if also being deleted.
+					// If so, we don't need to remove the influence object.
+					//
+					string $skinGeom[] = `skinCluster -q -g $skinNode`;
+					if (size($skinGeom) > 0) {
+						if (AWNumberOfOccurrencesInStringArray($skinGeom[0],
+														  $objs)) {
+							$skinNodesToSkip[size($skinNodesToSkip)] = $skinNode;
+							$removeIt = 0;
+						}
+					}
+
+					if ($removeIt) {
+						// Check if all the influences will be deleted.
+						// If so, we don't need to remove the influence object.
+						//
+						int $allInfsDeleted = 1;
+						string $infs[] = `skinCluster -q -inf $skinNode`;
+						for ($inf in $infs) {
+							if (0 == AWNumberOfOccurrencesInStringArray($inf,
+																   $objs)) {
+								$allInfsDeleted = 0;
+								break;
+							}
+						}
+						if ($allInfsDeleted) {
+							$skinNodesToSkip[size($skinNodesToSkip)] = $skinNode;
+							$removeIt = 0;
+						}
+					}
+
+					if ($removeIt) {
+						skinCluster -e -removeInfluence $obj $skinNode;
+					}
+				}
+			}
+		}
+	}
+}
+
+global proc doDelete(){
+	string $sel[] = `ls -sl -dag`;
+	if (0 < size($sel)){
+		skinClusterPreDelete($sel);
+		delete;
+	}
+	else{
+		$sel = `ls -sl`;
+		if (0 == size($sel)){
+			$sel = `ls -preSelectHilite`;
+		}
+		if (0 < size($sel)){
+			if (size(`filterExpand -fp 1 -sm 28 $sel`) > 0){
+				DeleteCurveCVs();
+			}
+			else{
+				delete $sel;
+			}
+		}
+	}
+}

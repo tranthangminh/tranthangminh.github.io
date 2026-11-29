@@ -1,0 +1,43 @@
+global proc Detach(){
+string $Faces[] = `ls -sl`;
+string $test = $Faces[size($Faces)-1];
+string $buffer[];
+$numTokens = `tokenize $Faces[0] "." $buffer`;
+string $ObjectOG = $buffer[0];
+select $ObjectOG;
+duplicate -rr;
+string $Temp[] = `ls -sl`;
+string $ObjectDup = $Temp[0];
+int $i = 0;
+string $FacesDup[];
+clear $FacesDup;
+
+if (`nodeType $test` == "mesh"){
+    for ($i = 0; $i < size($Faces); $i++ )
+    {
+        $FacesDup[$i] = `substitute $ObjectOG $Faces[$i] $ObjectDup`;
+    }
+    PolySelectConvert 1;
+    select -add $Faces;
+    select -d $FacesDup;
+    delete;
+}
+
+else{
+    stringArrayRemoveAtIndex((size($Faces)-1), $Faces);
+    for ($i = 0; $i < size($Faces); $i++ )
+    {
+        $FacesDup[$i] = `substitute $ObjectOG $Faces[$i] $ObjectDup`;
+    }
+    PolySelectConvert 1;
+    select -add $Faces;
+    select -d $FacesDup;
+    delete;
+    parent $ObjectDup $test;
+}
+select -cl;
+select $ObjectDup;
+select -r;
+
+}
+Detach();

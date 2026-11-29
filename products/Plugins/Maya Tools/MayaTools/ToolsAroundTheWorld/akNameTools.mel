@@ -1,0 +1,665 @@
+//===========================================================
+//  Script Name: ak Name Tools 
+//  Author: Kuan Yu
+//  Last Updated: Last Updated: Fri.July.9.2016
+//  version: 1.0.0
+//  Contact: 
+//  roy791202@gmail.com
+//  Description:
+//
+//======= obj rename with the digit  you need ============= 
+// 1. Select obj
+// 2. set name , strat number , digit
+// 3. check the name with " preview the name : "
+// 4. than click "apply" button and "close"
+//
+//
+//======= ak Remove Name Spaces V.2 =============     
+// 
+// After import the obj from reference editor.that will put 
+// the ":" between name spaces and obj name.it may not be an 
+// issue but sometime it will not that convenient to search
+// the obj.with this case you may use this script.any feedback 
+// or response plz send the email to me. 
+//
+// Note:
+// searchReplaceNames $targetGrp[$y] $newName[$x]; ==> can`t work with Name Spaces. 
+// why? I guess "searchReplaceNames" couldn`t replace with ":"
+//
+//===========================================================
+//===== get the number of digit from this funtion ==========
+global proc string akDigitSet(int $v)
+{
+ string $digit;  
+  
+    for($i=1; $i <= $v; $i++ ){
+          
+       $digit = ($digit + "0");
+
+          }
+
+   //print (`sizeBytes($digit)` + "\n");
+      
+          return $digit;
+}
+//=================
+global proc string[] akDigitAndNumber(int $start,int $end,int $digit)
+{
+ string $result[];
+ string $count;
+ string $number = $start;
+    int $a,$b,$c;
+    int $d = -1;
+
+
+            if($end >= $start){
+                    
+                               $c = $start - 1;
+                               $size = $end - $start;
+                               
+                               for($x=0; $x <= $size; $x++){
+               
+                                                                $c = $c + 1;
+                                                                $number = $c;
+                                                                $a = sizeBytes($number);   
+                                                                $b = $digit - $a;    
+                                                                $count = akDigitSet($b);
+                                                                $d = $d + 1;
+                                                                $result[$d] = ($count + $number); 
+              
+                                                                }       
+                               }     
+             if($start >= $end){     
+                    
+                                $c = $start + 1;
+                                $size = $start - $end;
+                                
+                                for($x=$size;$x >= 0; $x--){
+               
+                                                                $c = $c - 1;
+                                                                $number = $c;
+                                                                $a = sizeBytes($number);   
+                                                                $b = $digit - $a;    
+                                                                $count = akDigitSet($b);
+                                                                $d = $d + 1;
+                                                                $result[$d] = ($count + $number); 
+              
+                                                                }       
+                               }                               
+
+
+                               return $result;
+}
+//===========================================================
+// if you got so many obj in the seame file also in the seame name,
+// you will`nt be able to rename the obj with what you have selected,
+// in this rule you need this funtion to rearrange the To Do List.
+//===========================================================
+global proc string[] akArrangeToDoListWithSortGrp(string $notSortGrp[],string $newNameGrp[])
+{
+ string $sortGrp[] = akListSelectionWithoutRef($notSortGrp,1);   
+ string $renameGrp[];
+    int $v = size($notSortGrp)-1; 
+    int $x = -1;
+    int $y;
+    //==== to do list 
+    for($sort in $sortGrp){
+               
+           $x = $x + 1; 
+               
+                          //==== Select list 
+                          for($i=0; $i <= $v; $i++){
+                                   
+                                   $y = $i;   
+ 
+                                                       if($sort == $notSortGrp[$y]){
+                                                                             
+                                                                            
+                                                                             
+                                                                                    $renameGrp[$x] = $newNameGrp[$y];
+
+                                                                                     print $renameGrp; 
+
+          
+                                                                                    }
+                              
+         
+                         
+                                                         }
+
+                         
+                          }
+
+                         return $renameGrp;
+}
+//======================================================
+global proc string[] akCreateNameWithToDoList(string $notSortGrp[],int $sol)
+{
+ string $orgName;
+ string $newName[];
+    int $size = size($notSortGrp);
+    int $x = -1;
+ //==================        
+         switch($sol)
+                       {
+                   
+                        case 1:
+                              //=== rename ===============
+                               string $name = (`textFieldGrp -q -text akRenameTextField1`);
+                                  int $startV = (`intFieldGrp -q -value1 akRenameIntField1`);
+                                  int $v = (`intFieldGrp -q -value1 akRenameIntField2`);
+                               string $numberA[] = akDigitAndNumber($startV,$size,$v);
+                               
+                               for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $newName[$x] = ($name + $numberA[$x]);
+
+                                                            } 
+	                               
+	                             
+	                               break;
+                  
+                         case 2:
+                               //=== remove ===============   
+                                string $removeName =`textFieldGrp -q -text akReplaceTextField1`;
+ 
+                                for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = akGetOrgName($notSort);
+                                                            $newName[$x] = `substitute $removeName $orgName " "`;
+                                                            
+                                                            } 
+
+	                    
+	                                break;
+	              
+	                      case 3:
+	                            //=== prefix and $suffix =============== 
+                                 string $prefix = (`textFieldGrp -q -text akPrefixTextField1`);
+            
+                                for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = akGetOrgName($notSort);
+                                                            $newName[$x] = ($prefix + $orgName);
+
+                                                            } 
+
+	                                break;
+	                       case 4:          
+	                             //=== prefix and $suffix ===============    
+	                              string $suffix = (`textFieldGrp -q -text akPrefixTextField2`);    
+	                                
+	                            for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = akGetOrgName($notSort);
+                                                            $newName[$x] = ($orgName + $suffix);
+
+                                                            } 
+	                                
+	                                
+	                                break; 
+	                       case 5:         
+	                              //=== add digit to suffix =============== 
+                                  int $startV2 = (`intFieldGrp -q -value1 akPrefixIntField1`);
+                                  int $v2 = (`intFieldGrp -q -value1 akPrefixIntField2`);
+                                  string $numberB[] = akDigitAndNumber($startV2,$size,$v2); 
+                 
+	                            for($notSort in $notSortGrp){
+                                                            
+                                                            $x = $x + 1;
+                                                            $orgName = akGetOrgName($notSort);
+                                                            $newName[$x] = ($orgName + $numberB[$x]);
+
+                                                            } 
+	                                
+	                                break;         
+
+                   }
+
+                          
+                          
+        string $result[] = akArrangeToDoListWithSortGrp($notSortGrp,$newName);                
+                          
+                             return $result;   
+  
+}
+//======================================================
+//======= Replace Names ==========
+global proc akReplaceNames()
+{
+ string $type[] = {"","selected","hierarchy","all"};
+ string $orgName = (`textFieldGrp -q -text akReplaceTextField1`);
+ string $newName = (`textFieldGrp -q -text akReplaceTextField2`);
+    int $v = (`radioButtonGrp -q -select akRenameRadioGrp1`);
+        searchReplaceNames $orgName $newName $type[$v];
+}
+//======= rename funtion ==========
+global proc int akRenameFuntion(int $method,int $sol)
+{
+ string $notSortGrp[] = akSelectedForNameTools(0);
+ string $sortGrp[] = akListSelectionWithoutRef($notSortGrp,1);  ;
+ string $newName[] = akCreateNameWithToDoList($notSortGrp,$sol);
+    int $y = -1;
+    int $ex;
+
+  for($each in $sortGrp){
+
+                         $y = $y + 1;
+                         
+                         $orgName = akGetOrgName($each);
+
+                         if($method == 1){
+                                          select -r $each;
+                                          
+                                          searchReplaceNames $orgName $newName[$y] "selected";
+                                         }
+                         if($method == 2){
+                                          rename $each $newName[$y];
+                                         }
+
+                         }
+
+                                  return 0; 
+
+}
+//================ Selection ===================
+global proc string[] akListSelectionWithoutRef(string $notSortGrp[],int $v)
+{
+ string $notRenamAble[] = {"front","persp","top","side"};
+ string $targetGrpA[] = stringArrayRemove($notRenamAble,$notSortGrp);
+ string $referenceGrp[] = `ls -referencedNodes`; 
+ string $targetGrpB[] = stringArrayRemove($referenceGrp,$targetGrpA); 
+ string $nonRenameAbleGrp[] = stringArrayRemove($targetGrpB,$referenceGrp); 
+ string $result[] = stringArrayCatenate($result,$targetGrpB);
+         
+    int $x = size($targetGrpB);   
+
+
+         if($v == 1){ 
+
+                      string $targetGrpC[] = sort($targetGrpB);
+                     
+                                clear ($result);
+                                     
+                                     for($each in $targetGrpC){
+            
+                                                               $x = $x - 1; 
+         
+                                                               $result[$x] =  $each;
+        
+                                                               }
+                             
+                     }
+
+                   
+                                 return $result; 
+}
+//===================================
+global proc string[] akSelectedForNameTools(int $v)
+{
+ int $radioV = (`radioButtonGrp -q -select akRenameRadioGrp1`);
+ 
+ switch($radioV)
+                  {
+                   
+                   case 1:
+                   string $notSortGrp[] = `ls -selection -type transform`;
+                   string $targetGrp[] = akListSelectionWithoutRef($notSortGrp,$v);
+
+	                     break;
+                  
+                   case 2:
+                   
+                   select -hierarchy;
+                   string $notSortGrp[] = `ls -selection -type transform`;
+	               string $targetGrp[] = akListSelectionWithoutRef($notSortGrp,$v);
+	             
+	                     break;
+	              
+	               case 3:
+	               
+                   string $notSortGrp[] = `ls -objectsOnly -type transform`;
+                   string $targetGrp[] = akListSelectionWithoutRef($notSortGrp,$v);  
+	                    
+	                     break;      
+
+                   }
+
+                            return $targetGrp;   
+
+
+}
+//===========================================================
+// Script Name: ak Remove Name Spaces V.2 
+// Author: Roy Yu
+// Last Updated: Thur.July.7.2016
+// Contact: roy791202@gmail.com
+// Description:
+//
+//  After import the obj from reference editor.that will put 
+// the ":" between name spaces and obj name.it may not be an 
+// issue but sometime it will not that convenient to search
+// the obj.with this case you may use this script.any feedback 
+// or response plz send the email to me. 
+//===========================================================
+global proc int akCount|Digit(string $target)
+{
+ int $x =`gmatch $target "*|*"`; 
+ int $v;
+    
+    if($x == 1){       
+                string $pass = substituteAllString($target,"|","  ");  
+                string $result[] = stringToStringArray($pass," ");              
+                $v = size($result)-1;
+                }
+           else {
+                $v = 0;
+                }         
+                return $v;             
+}
+//===========================================================
+global proc int[] akBatchCount|Digit(string $targetGrp[])
+{
+ int $x = size($targetGrp)-1;
+ int $y;
+ int $v[];
+        
+        for($i=0; $i <= $x; $i++){ 
+              
+                $y = $i;
+             
+      $v[$y] = akCount|Digit($targetGrp[$y]);                
+                               
+           }
+           
+                return $v;
+} 
+//===========================================================
+global proc string akRemoveNameSpaces(string $target,string $search)
+{
+ string $replace = substituteAllString($target,$search, "/");
+ string $akresult = basenameEx($replace);
+              
+              return $akresult;
+}
+
+//===========================================================
+global proc string akGetNameSpaces(string $target)
+{
+ string $orgName = akRemoveNameSpaces($target,":");
+    int $allSize = sizeBytes($target);
+    int $strSize = sizeBytes($orgName);
+    int $n = ($allSize - $strSize); 
+ string $newName = startString($target,$n);
+
+              return $newName;
+}
+//===========================================================
+global proc string[] akBatchRemoveNameSpaces(string $targetGrp[])
+{
+ string $newName[];
+ string $target,$rename;
+    int $allSize = size($targetGrp) -1;
+    int $targetSize;
+    int $x = 0;
+    int $y;
+    
+      for($i=0; $i <= $allSize; $i++){
+          
+          $y = $i;
+                
+      $target = akGetNameSpaces($targetGrp[$y]);
+      $targetSize = sizeBytes($target);  
+
+
+       if($targetSize >= 1){
+           
+            $x = $x + 1;
+           
+            $newName[$x] = akRemoveNameSpaces($targetGrp[$y],":");
+            
+            // searchReplaceNames $targetGrp[$y] $newName[$x]; ==> can`t work 
+            // why? I guess "searchReplaceNames" couldn`t replace with ":"
+          
+            rename $targetGrp[$y] $newName[$x];   
+            
+                      }
+                
+          }
+        
+                    return $newName;   
+}
+//===========================================================
+global proc string akGetOrgName(string $target)
+{          
+ string $orgNameA,$orgNameB;
+    int $x =`gmatch $target "*:*"`;
+    int $y =`gmatch $target "*|*"`; 
+
+       if($x == 1){       
+                    $orgNameA = akRemoveNameSpaces($target,":");
+                    $orgNameB = akRemoveNameSpaces($orgNameA,"|"); 
+                   }
+   else if($y == 1){         
+                    $orgNameA = akRemoveNameSpaces($target,"|");    
+                    $orgNameB = akRemoveNameSpaces($orgNameA,":");
+                    }  
+               else { 
+                    $orgNameB = $target;
+                    }
+                     
+                     return $orgNameB;
+}
+//========== Remove Name Spaces Mehod 1 =================================================
+global proc string[] akRemoveNameSpacesTrigger()
+{
+ //===== Transforms =======
+ string $notSortGrp[] = `ls -objectsOnly -type transform`;
+ string $targetGrp[] = akListSelectionWithoutRef($notSortGrp,1);
+ string $newName[] = akBatchRemoveNameSpaces($targetGrp);
+         clear ($targetGrp);
+ //====== Materials Textures ======
+ string $notSortGrp[] = `ls -materials -textures`;
+ string $targetGrp[] = akListSelectionWithoutRef($notSortGrp,1);
+ string $returnObjA[] = akBatchRemoveNameSpaces($targetGrp);
+        stringArrayCatenate($newName,$returnObjA); 
+        clear ($targetGrp); 
+ //====== Dependency Nodes ======
+ string $notSortGrp[] = `ls -dependencyNodes`;
+ string $targetGrp[] = akListSelectionWithoutRef($notSortGrp,1);
+ string $returnObjB[] = akBatchRemoveNameSpaces($targetGrp);
+        stringArrayCatenate($newName,$returnObjB);
+        clear ($targetGrp);
+
+                  return $newName; 
+}
+//============= Remove Name Spaces Mehod 2 ===================================
+global proc string[] akGetReferenceNameSpaces(string $referenceGrp[])
+{
+ string $resultGrp[];
+ string $orgName;
+    int $x;
+    int $y = -1;
+    
+ for($each in $referenceGrp){
+                                $y = $y + 1; 
+                                
+                                $orgName = akGetNameSpaces($each);
+                                      $x = sizeBytes($orgName)-1;
+                            $resultGrp[$y] = startString($each,$x);
+                          
+                          } 
+
+                          return $resultGrp; 
+
+}
+//======================
+global proc int akClearUpNameSpaces()
+{
+ string $allNamespace[] = `namespaceInfo -listOnlyNamespaces`;
+ string $default[] = { "UI","shared"};
+ string $namespaceA[] = stringArrayRemove($default,$allNamespace);
+ string $referenceGrpA[] = `ls -referencedNodes`;
+ string $referenceGrpB[] = akGetReferenceNameSpaces($referenceGrpA);
+ string $namespaceB[] = stringArrayRemove($referenceGrpB,$namespaceA);
+
+             for($each in $namespaceB){ 
+         
+                      namespace  -force -moveNamespace $each ":";
+                      namespace  -force -removeNamespace $each;
+
+                      }
+
+                       return 0;       
+              
+}
+//======== preview result from UI ==========
+global proc string akRenameGetValueFromPreviewA()
+{
+ string $result; 
+ string $name = (`textFieldGrp -q -text akRenameTextField1`);
+ string $count1,$count2;   
+ string $startV = (`intFieldGrp -q -value1 akRenameIntField1`);
+    int $v = (`intFieldGrp -q -value1 akRenameIntField2`);
+        $count1 = $startV;
+    int $x = sizeBytes($count1);
+    int $y = $v - $x;  
+    
+    if($v <= $x){
+    
+       $result = $name + $count1;     
+
+              }
+              
+    else if($v > $x){
+        
+        $count2 = akDigitSet($y);
+
+        
+        $result = $name + $count2 + $count1;
+    
+              }
+        
+         //print ($result + "\n");
+         //=== preview the Text 
+  deleteUI akRenamePreviewText1;
+  textFieldGrp   -columnWidth 1 80 -label " preview : " -text $result -editable false  -parent akRenameRowLayout1 akRenamePreviewText1;           
+           
+              return $result;
+}
+//==================
+global proc string akRenameGetValueFromPreviewB()
+{
+ string $result; 
+ string $count1,$count2;   
+ string $startV = (`intFieldGrp -q -value1 akPrefixIntField1`);
+    int $v = (`intFieldGrp -q -value1 akPrefixIntField2`);
+        $count1 = $startV;
+    int $x = sizeBytes($count1);
+    int $y = $v - $x;  
+    
+    if($v <= $x){
+    
+       $result = $count1;     
+
+              }
+              
+    else if($v > $x){
+        
+        $count2 = akDigitSet($y);
+
+        $result = $count2 + $count1;
+    
+              }
+
+  deleteUI akRenamePreviewText2;
+  textFieldGrp  -columnWidth 1 80 -label " preview : " -text $result -editable false  -parent akPrefixRowLayout3 akRenamePreviewText2;           
+           
+              return $result;
+}
+//========== UI Window ==========  
+global proc akNameToolsWindow()
+{
+ string $result;
+//If the window are already exists then delete it.  
+ if ((`window -ex akNameToolsWindow`) == true){
+     	       deleteUI akNameToolsWindow;
+ 		}
+  //Name the title of the window also the name we can call it out. 
+     window -title "ak Name Tools Window " -w 484 -sizeable 0 -maximizeButton 0 akNameToolsWindow;
+         //=================  
+          columnLayout -adjustableColumn true -h 1 -w 1 -columnAttach "both" 1 -columnWidth 1 -columnAlign "center" akRenameColumnLayout1;
+           
+           frameLayout -marginWidth 1 -marginHeight 1 -enable true  -borderStyle "in" -labelVisible false -borderVisible true -parent akRenameColumnLayout1 akRenameInFrame0; 
+           frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -labelVisible false -borderVisible true -parent akRenameInFrame0 akRenameInFrame1;
+           frameLayout -marginWidth 1 -marginHeight 1 -enable true  -borderStyle "out" -collapsable false -label " Name Tools V.1.0 " -parent akRenameInFrame1 akRenameOutFrame0; 
+                 
+                 //=================
+                 rowColumnLayout -numberOfRows 1 -rowHeight 1 25 -rowAttach 1 "both" 1 -parent akRenameOutFrame0 akRenameRowLayout2; 
+                 radioButtonGrp -numberOfRadioButtons 3 -columnAlign3 "left" "left" "left" -labelArray3 "Selected" "Hierarchy" "All" -select 1 -parent akRenameRowLayout2 akRenameRadioGrp1;
+                 //====== Renames ===========
+           frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label " Rename option " -parent akRenameOutFrame0 akRenameOutFrame1;
+           columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1 -columnAlign "center" -parent akRenameOutFrame1 akRenameColumnLayout2;
+                 rowColumnLayout -width 1  -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout2 akRenameRowLayout1; 
+                 textFieldGrp   -columnWidth 1 80 -label " preview : " -text $result -editable false  -parent akRenameRowLayout1 akRenamePreviewText1; 
+                 separator -horizontal true -height 15 -style "in" -parent akRenameColumnLayout2;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout2 akRenameRowLayout3;  
+                 textFieldGrp   -columnWidth 1 80 -label " First name : " -text "" -editable true -changeCommand "akRenameGetValueFromPreviewA();" -parent akRenameRowLayout3 akRenameTextField1;
+                 button -label "   Rename   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(1,1);" -parent akRenameRowLayout3;
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout2 akRenameRowLayout4; 
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 80  -label "  Start at : " -value1 1 -changeCommand "akRenameGetValueFromPreviewA();" -parent akRenameRowLayout4 akRenameIntField1; 
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 72  -label "   Digit : " -value1 1 -changeCommand "akRenameGetValueFromPreviewA();" -parent akRenameRowLayout4 akRenameIntField2;
+
+                 
+                //====== Replace Names ===========
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label "Search Replace option" -parent akRenameOutFrame0 akRenameOutFrame2;                  
+          columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1  -columnAlign "center" -parent akRenameOutFrame2 akRenameColumnLayout3;       
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout3 akReplaceRowLayout3;  
+                 textFieldGrp   -columnWidth 1 80 -label " Search for: " -text "" -editable true -parent akReplaceRowLayout3 akReplaceTextField1; 
+                 button -label "   Replace   " -w 120 -h 25 -align "left"  -command "akReplaceNames();" -parent akReplaceRowLayout3;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout3 akReplaceRowLayout4;
+                 textFieldGrp   -columnWidth 1 80 -label " Replace with: " -text "" -editable true -parent akReplaceRowLayout4 akReplaceTextField2; 
+                 button -label "   Remove   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(2,2);" -parent akReplaceRowLayout4;
+                                 
+                  //====== Prefix and Suffix Names ===========
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label "Prefix Suffix option" -parent akRenameOutFrame0 akRenameOutFrame3;                  
+          columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1  -columnAlign "center" -parent akRenameOutFrame3 akRenameColumnLayout4;       
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 25 -parent akRenameColumnLayout4 akPrefixRowLayout1;  
+                 textFieldGrp   -columnWidth 1 80 -label " Prefix: " -text "" -editable true -parent akPrefixRowLayout1 akPrefixTextField1; 
+                 button -label "   Add Prefix   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(1,3);" -parent akPrefixRowLayout1;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 25 -parent akRenameColumnLayout4 akPrefixRowLayout2;  
+                 textFieldGrp   -columnWidth 1 80 -label " Suffix: " -text "" -editable true -parent akPrefixRowLayout2 akPrefixTextField2; 
+                 button -label "   Add Suffix   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(1,4);" -parent akPrefixRowLayout2;
+                 separator -horizontal true -height 15 -style "in" -parent akRenameColumnLayout4;
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 30 -parent akRenameColumnLayout4 akPrefixRowLayout3;
+                 textFieldGrp   -columnWidth 1 80 -label " preview: " -text $result -editable false  -parent akPrefixRowLayout3 akRenamePreviewText2;   
+                 separator -horizontal true -height 15 -style "in" -parent akRenameColumnLayout4;
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 30 -parent akRenameColumnLayout4 akPrefixRowLayout4;
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 80  -label "  Start at : " -value1 1 -changeCommand "akRenameGetValueFromPreviewB();" -parent akPrefixRowLayout4 akPrefixIntField1; 
+                 intFieldGrp    -numberOfFields 1 -columnWidth 1 72  -label "   Digit : " -value1 1 -changeCommand "akRenameGetValueFromPreviewB();" -parent akPrefixRowLayout4 akPrefixIntField2;
+                 button -label "   Add Digit To Suffix   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(1,5);" -parent akPrefixRowLayout4;
+                 //======= Close ==========
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label " Remove Name Space " -parent akRenameOutFrame0 akRenameOutFrame4;
+          columnLayout -adjustableColumn true -columnWidth 1 -columnAttach "both" 1 -columnAlign "center" -parent akRenameOutFrame4 akRenameColumnLayout5;       
+                 //=================
+                 rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout5 akRemoveRowLayout1;  
+                 button -label " Remove Name Space : " -w 150 -h 32 -align "left"  -command "akClearUpNameSpaces();" -parent akRemoveRowLayout1;
+                 button -label "Undo" -w 150 -h 32 -bgc 0.25 0.25 0.25 -align "left" -command "Undo;" -parent akRemoveRowLayout1;
+                 button -label "Redo" -w 150 -h 32 -bgc 0.2 0.2 0.2 -align "left" -command "Redo;" -parent akRemoveRowLayout1;
+                 //button -label "   Close  " -w 150 -h 32 -align "left" -command "deleteUI akNameToolsWindow;" -parent akRemoveRowLayout1;
+                 
+    //Display the window.            
+    showWindow akNameToolsWindow;
+}
+//===================== End line ====================================
+akNameToolsWindow();

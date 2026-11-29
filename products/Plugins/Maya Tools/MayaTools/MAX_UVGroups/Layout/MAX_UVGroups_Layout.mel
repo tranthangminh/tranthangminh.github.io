@@ -1,0 +1,300 @@
+//MAX UV Groups - options (optionVar MAXUVG_*), map size / padding, Layout, the Result frame and
+//the results the MAX packer kept. Part of the library (procedures, plus a run-alone line at the end), sourced by
+//MAX_UVGroupsLib.mel.
+
+//Options of the first versions that now mean something else: Rotate / Scale are off by default,
+//padding follows the map size, Quality is picked by the packer. Runs once.
+global proc MAXUVG_MigrateOptions()
+{
+    if (!`optionVar -exists MAXUVG_OptionsV2`)
+    {
+        string $old[] = {"Rotate", "Scale", "Padding", "Margin", "Quality"};
+        for ($o in $old) optionVar -rm ("MAXUVG_" + $o);
+        optionVar -iv MAXUVG_OptionsV2 1;
+    }
+    //V3: "MAX (size tiers)" is item 2 of the Packer menu, Smart / Maya moved down one
+    if (!`optionVar -exists MAXUVG_OptionsV3`)
+    {
+        int $p = MAXUVG_OptInt("Packer", 1);
+        if ($p >= 2) optionVar -iv MAXUVG_Packer ($p + 1);
+        optionVar -iv MAXUVG_OptionsV3 1;
+    }
+    //V4: Unwrap is the first tab, Group & Pin / Layout moved right (remembered tab follows them)
+    if (!`optionVar -exists MAXUVG_OptionsV4`)
+    {
+        int $t = MAXUVG_OptInt("Tab", 2);
+        if ($t == 1 || $t == 2) optionVar -iv MAXUVG_Tab ($t + 1);
+        else optionVar -iv MAXUVG_Tab 1;
+        optionVar -iv MAXUVG_OptionsV4 1;
+    }
+}
+
+//Packer menu items -> run_layout names
+global proc string MAXUVG_PackerName()
+{
+    string $packers[] = {"raster", "tiers", "smart", "maya"};
+    int $i = `optionMenu -q -sl MAXUVG_PackerOM`;
+    return $packers[$i - 1];
+}
+
+//Shell padding / tile padding for a map size: 1/256 and 1/512 of the map
+//(4096: 16 / 8, 2048: 8 / 4, 1024: 4 / 2, 512: 2 / 1)
+global proc int[] MAXUVG_MapPadding(int $map)
+{
+    int $pad = $map / 256;
+    int $mar = $map / 512;
+    if ($pad < 1) $pad = 1;
+    if ($mar < 1) $mar = 1;
+    int $result[] = {$pad, $mar};
+    return $result;
+}
+
+//Map size changed: shell / tile padding follow it (they can still be typed in afterwards)
+global proc MAXUVG_MapChanged()
+{
+    int $map = `optionMenu -q -v MAXUVG_MapOM`;
+    int $p[] = MAXUVG_MapPadding($map);
+    intField -e -v $p[0] MAXUVG_PaddingIF;
+    intField -e -v $p[1] MAXUVG_MarginIF;
+    MAXUVG_SaveOptions();
+}
+
+global proc MAXUVG_SaveOptions()
+{
+    if (!`checkBox -exists MAXUVG_AutoCB`) return;
+    optionVar -iv MAXUVG_Auto `checkBox -q -v MAXUVG_AutoCB`;
+    if (`checkBox -exists MAXUVG_AutoSelectCB`) optionVar -iv MAXUVG_AutoSelect `checkBox -q -v MAXUVG_AutoSelectCB`;
+    if (`checkBox -exists MAXUVG_AutoStackCB`)
+    {
+        optionVar -iv MAXUVG_AutoSelectStack `checkBox -q -v MAXUVG_AutoStackCB`;
+        checkBox -e -en `checkBox -q -v MAXUVG_AutoCB` MAXUVG_AutoStackCB;     //stacks exist only with Auto group on
+    }
+    if (`checkBox -exists MAXUVG_LockPinsCB`) optionVar -iv MAXUVG_LockPins `checkBox -q -v MAXUVG_LockPinsCB`;
+    if (`checkBox -exists MAXUVG_InfoAutoCB`) optionVar -iv MAXUVG_InfoAuto `checkBox -q -v MAXUVG_InfoAutoCB`;
+    optionVar -iv MAXUVG_Rotate `checkBox -q -v MAXUVG_RotateCB`;
+    optionVar -iv MAXUVG_Step `optionMenu -q -sl MAXUVG_StepOM`;
+    optionVar -iv MAXUVG_Scale `checkBox -q -v MAXUVG_ScaleCB`;
+    optionVar -iv MAXUVG_Padding `intField -q -v MAXUVG_PaddingIF`;
+    optionVar -iv MAXUVG_Margin `intField -q -v MAXUVG_MarginIF`;
+    optionVar -iv MAXUVG_MapSize `optionMenu -q -sl MAXUVG_MapOM`;
+    optionVar -iv MAXUVG_Packer `optionMenu -q -sl MAXUVG_PackerOM`;
+    optionVar -iv MAXUVG_Time `intField -q -v MAXUVG_TimeIF`;
+    optionMenu -e -en `checkBox -q -v MAXUVG_RotateCB` MAXUVG_StepOM;
+    if (`intSliderGrp -exists MAXUVG_PartsSL`)
+    {
+        optionVar -iv MAXUVG_KeepParts `intSliderGrp -q -v MAXUVG_PartsSL`;
+        //only the MAX packers place pieces themselves
+        string $packer = MAXUVG_PackerName();
+        intSliderGrp -e -en ($packer == "raster" || $packer == "tiers") MAXUVG_PartsSL;
+    }
+    MAXUVG_LayoutLabel();
+}
+
+//The Layout button says what the picked Packer keeps: every packer keeps groups and stacks
+//(Smart / Maya through the bridged temporary mesh), only the MAX packers keep pins.
+global proc MAXUVG_LayoutLabel()
+{
+    if (!`button -exists MAXUVG_LayoutBT` || !`optionMenu -exists MAXUVG_PackerOM`) return;
+    string $packer = MAXUVG_PackerName();
+    string $what = "Lays out what is selected: whole objects, or only the picked UVs / faces / shells (with their group and stack). Groups and stacks move as one block.";
+    if ($packer == "raster" || $packer == "tiers")
+        button -e -l "Layout\n(keeps groups and pins)" -ann ($what + " Pinned shells stay where they are.") MAXUVG_LayoutBT;
+    else
+        button -e -l "Layout\n(keeps groups, NOT pins)" -ann ($what + " Pins are not kept by Maya's packer: use a MAX packer to keep them.") MAXUVG_LayoutBT;
+}
+
+global proc MAXUVG_TabChanged()
+{
+    if (`tabLayout -exists MAXUVG_Tabs`) optionVar -iv MAXUVG_Tab `tabLayout -q -selectTabIndex MAXUVG_Tabs`;
+    MAXUVG_Refresh();          //counts can change by cutting / sewing UVs: recount on every tab switch
+    MAXUVG_SyncSelection(0);
+    MAXUVG_InfoLater();        //Info tab opened: measure what is selected now
+}
+
+//---------------------------------------------------------------- actions
+global proc MAXUVG_Layout()
+{
+    MAXUVG_SaveOptions();
+    string $groups = MAXUVG_PyList(MAXUVG_Sets("group"));
+    string $pins = MAXUVG_PyList(MAXUVG_Sets("pin"));
+    string $step = `optionMenu -q -v MAXUVG_StepOM`;
+    $step = substitute("[^0-9]+", $step, "");
+    string $map = `optionMenu -q -v MAXUVG_MapOM`;
+    string $packer = MAXUVG_PackerName();
+    float $together = MAXUVG_OptInt("KeepParts", 0) / 100.0;
+    string $call = "run_layout(" + $groups
+        + ", auto=" + (`checkBox -q -v MAXUVG_AutoCB` ? "True" : "False")
+        + ", rotate=" + (`checkBox -q -v MAXUVG_RotateCB` ? "True" : "False")
+        + ", rotate_step=" + $step
+        + ", scale=" + (`checkBox -q -v MAXUVG_ScaleCB` ? "True" : "False")
+        + ", padding_px=" + `intField -q -v MAXUVG_PaddingIF`
+        + ", margin_px=" + `intField -q -v MAXUVG_MarginIF`
+        + ", map_size=" + $map
+        + ", packer='" + $packer + "'"
+        + ", budget=" + `intField -q -v MAXUVG_TimeIF`
+        + ", together=" + $together
+        + ", pin_sets=" + $pins + ")";
+    waitCursor -state on;
+    string $msg = MAXUVG_Python($call);
+    waitCursor -state off;
+    if ($msg == "") $msg = "Error\tLayout failed, see Script Editor.";
+    global string $gMAXUVG_Result;
+    global string $gMAXUVG_ResultBase;
+    $gMAXUVG_Result = $msg;
+    $gMAXUVG_ResultBase = $msg;
+    if (`tabLayout -exists MAXUVG_SubTabs`)       //show the result
+    {
+        tabLayout -e -selectTabIndex 1 MAXUVG_SubTabs;
+        optionVar -iv MAXUVG_SubTab 1;
+    }
+    MAXUVG_ShowResult();
+    MAXUVG_Refresh();
+    MAXUVG_SyncSelection(0);
+    if (`gmatch $msg "Error*"`) MAXUVG_Status("Layout failed, see Result.");
+    else MAXUVG_Status("Layout done, see Result.");
+}
+
+//Result frame of the Layout tab: one row per line 'Label<TAB>value' of run_layout (kept until the
+//next Layout, also when the panel is rebuilt)
+global proc MAXUVG_ShowResult()
+{
+    global string $gMAXUVG_Result;
+    if (!`columnLayout -exists MAXUVG_ResultCL`) return;
+    MAXUVG_ShowRows("MAXUVG_ResultCL", ($gMAXUVG_Result == "") ? "\tNo layout yet." : $gMAXUVG_Result);
+    MAXUVG_ShowChoices();
+}
+
+//Rows 'Label<TAB>value' (one per line) into a columnLayout, replacing what it showed (Result, Info)
+global proc MAXUVG_ShowRows(string $layout, string $msg)
+{
+    if (!`columnLayout -exists $layout`) return;
+    string $col = `columnLayout -q -fullPathName $layout`;
+    string $kids[] = `columnLayout -q -childArray $layout`;
+    for ($k in $kids) deleteUI ($col + "|" + $k);
+    setParent $col;
+    string $lines[];
+    tokenize $msg "\n" $lines;
+    for ($line in $lines)
+    {
+        string $label = `match "^[^\t]*" $line`;
+        string $value = (size($line) > size($label)) ? `substring $line (size($label) + 2) (size($line))` : "";
+        if ($label == "Warning" || $label == "Note" || $label == "Error")
+        {
+            //long text: own row, wrapped (core.fit_rows sets the height for the real width)
+            text -l ($label + ": " + $value) -al "left" -ww 1 -w 100 -h 16 -fn "smallBoldLabelFont";
+        }
+        else
+        {
+            //values wrap (up to 2 lines) and ask for little width, so a long one never widens the
+            //panel (a non-wrapping value made the Layout tab scroll sideways)
+            int $h = 16;       //one line; core.fit_rows makes it taller when the text needs it
+            //the main number (+ Padding): bold, MAX green (Qt rich text in the label)
+            if ($label == "+ Padding")
+            {
+                string $pct = `match "^[^ ]*" $value`;
+                string $rest = `substring $value (size($pct) + 1) (size($value))`;
+                $value = "<b><font color=\"" + MAXUVG_GreenHex() + "\">" + $pct + "</font></b>" + $rest;
+            }
+            string $help = MAXUVG_RowHelp($label);
+            rowLayout -nc 2 -adj 2 -cw 1 70 -h $h -rowAttach 1 "top" 0 -rowAttach 2 "top" 0 -ann $help;
+                text -l $label -al "left" -fn "boldLabelFont" -ann $help;
+                text -l $value -al "left" -ww 1 -w 60 -h $h -ann $help;
+            setParent ..;
+        }
+    }
+    //text longer than the real width goes on to the next line (Qt measures it; again on resize),
+    //and every text sits at the top so a name and its value share a line
+    MAXUVG_Python("fit_rows('" + $col + "')");
+}
+
+//What a row of Result / Selection Info means (tooltip of the row)
+global proc string MAXUVG_RowHelp(string $label)
+{
+    if ($label == "Shells") return "UV shells counted; pieces = blocks that move as one (a stack of overlapping shells, a group); stacks = shells lying on top of each other.";
+    if ($label == "Coverage") return "Part of the 0-1 tile under the shells (UV area only). A stack or an overlap counts once, parts out of the tile do not count.";
+    if ($label == "+ Padding") return "Part of the 0-1 tile in use when the padding is counted too: each shell grown by half the Shell padding, plus the Tile padding border. Packed as tight as possible = close to 100%; the rest is real free space.";
+    if ($label == "Gap") return "Space between neighbouring pieces in pixels of the Map size: the smallest one, and the usual one (nearest neighbour of each piece).";
+    if ($label == "Texel") return "Average texel density of these shells: pixels per cm (Maya's internal unit) and per m, for the Map size.";
+    if ($label == "Outside") return "Shells lying fully out of the 0-1 tile (UDIM copies, overlap copies...).";
+    if ($label == "Time") return "Seconds the layout / the measure took.";
+    if ($label == "Results") return "Layouts kept by the MAX packer: click a thumbnail to apply it.";
+    if ($label == "Result") return "The kept layout that is applied now.";
+    if ($label == "Tiers") return "Pieces per size class of MAX (size tiers).";
+    return "";
+}
+
+//The results the MAX packer kept (max_uvgroups_core.choices_info): a thumbnail per result, the
+//applied one lit; click = apply it (one undo step). They wrap to the panel width.
+global proc MAXUVG_ShowChoices()
+{
+    if (!`columnLayout -exists MAXUVG_ResultCL`) return;
+    string $info = MAXUVG_Python("choices_info()");
+    string $lines[];
+    tokenize $info "\n" $lines;
+    if (size($lines) < 2) return;          //one result only: nothing to choose
+    setParent MAXUVG_ResultCL;
+    flowLayout -wrap 1 -columnSpacing 4 -h 160 MAXUVG_ChoicesFL;
+    for ($line in $lines)
+    {
+        string $f[];
+        tokenize $line "\t" $f;
+        if (size($f) < 3) continue;
+        string $image = (size($f) >= 4) ? $f[2] : "";
+        int $current = (size($f) >= 4) ? (int)$f[3] : (int)$f[2];
+        string $label = "#" + $f[0] + "  " + $f[1] + "%";
+        string $cmd = "MAXUVG_ApplyChoice(" + $f[0] + ")";
+        string $ann = "Apply result #" + $f[0] + " (Ctrl+Z goes back). Colours = meshes.";
+        string $b;
+        if ($image != "" && `filetest -f $image`)
+            $b = `iconTextButton -style "iconAndTextVertical" -image $image -l $label -w 124 -h 136 -c $cmd -ann $ann`;
+        else
+            $b = `iconTextButton -style "textOnly" -l $label -w 124 -h 26 -c $cmd -ann $ann`;
+        if ($current) iconTextButton -e -ebg 1 -bgc 0.27 0.45 0.62 $b;
+    }
+    setParent ..;
+    //height: rows of 2 (2 fit at the narrowest panel) - the flow layout does not grow by itself
+    int $rows = (size($lines) + 1) / 2;
+    flowLayout -e -h (140 * $rows) MAXUVG_ChoicesFL;
+}
+
+global proc MAXUVG_ApplyChoice(int $number)
+{
+    global string $gMAXUVG_Result;
+    global string $gMAXUVG_ResultBase;
+    waitCursor -state on;
+    string $rows = MAXUVG_Python("apply_choice(" + $number + ")");
+    waitCursor -state off;
+    if ($rows == "" || `gmatch $rows "Error*"`)
+    {
+        MAXUVG_Status(($rows == "") ? "Failed, see Script Editor." : substitute("^Error\t", $rows, ""));
+        return;
+    }
+    //the Layout report in its order, with the picked result's own rows in place of the old values
+    //(Result #n first; Results dropped: the thumbnails show them)
+    string $new[];
+    tokenize $rows "\n" $new;
+    string $out = $new[0];
+    string $lines[];
+    tokenize $gMAXUVG_ResultBase "\n" $lines;
+    for ($line in $lines)
+    {
+        string $label = `match "^[^\t]*" $line`;
+        if ($label == "Results") continue;
+        string $put = $line;
+        for ($n in $new)
+            if (`match "^[^\t]*" $n` == $label) $put = $n;
+        $out += "\n" + $put;
+    }
+    $gMAXUVG_Result = $out;
+    MAXUVG_ShowResult();
+    MAXUVG_Refresh();
+    MAXUVG_SyncSelection(0);
+    MAXUVG_Status("Result #" + $number + " applied (Ctrl+Z goes back).");
+}
+
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_UVGroupsLib.mel loads the parts ($gMAXUVG_Loading = 1). The path is written
+//here, not through MAXUVG_Dir(): the library (and its helper) may not be loaded yet.
+global int $gMAXUVG_Loading;
+if (!$gMAXUVG_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_UVGroups/MAX_UVGroupsLib.mel\"");

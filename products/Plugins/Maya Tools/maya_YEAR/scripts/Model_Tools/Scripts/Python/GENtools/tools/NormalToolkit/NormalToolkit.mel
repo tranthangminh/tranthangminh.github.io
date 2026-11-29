@@ -1,0 +1,4106 @@
+/////////////////////////////////////////////////
+//   Normal Toolkit v1.4.0.0                   //
+//    • Created by: Étienne Nadeau             //
+//    • Email: etiennenadeau@outlook.com       //
+//    • Website: gentools.etiennenadeau.com    //
+/////////////////////////////////////////////////
+
+global string $GENtools_Root;
+global string $NT_ScriptDirPath;
+$NT_ScriptDirPath = $GENtools_Root+"\\tools\\NormalToolkit\\";
+
+// Create NormalToolkit Shelf Button
+global proc NT_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"roundSrf.png\" ";
+		$cmd += "-l \"Normal Toolkit\" ";
+		$cmd += "-ann \"Normal Toolkit\" ";
+		$cmd += "-c \"if (`exists NormalToolkitWin`) NormalToolkitWin();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc NT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("NormalToolkit", "GENtools.Mesh Tools.Normal Toolkit", "Normal Toolkit", "mel", "if (`exists NormalToolkitWin`) NormalToolkitWin();");
+		// Normals 
+		GENtools_CreateRunTimeCommand("ProcessNormals", "GENtools.Mesh Tools.Normal Toolkit", "Process Normals", "mel", "if (`exists VNTF_processNormals`) VNTF_processNormals(0);");
+		GENtools_CreateRunTimeCommand("ProcessNormalsOptions", "GENtools.Mesh Tools.Normal Toolkit", "Process Normals Options", "mel", "if (`exists NT_ProcessNormalsOptions`) NT_ProcessNormalsOptions();");
+		GENtools_CreateRunTimeCommand("ResetNormals", "GENtools.Mesh Tools.Normal Toolkit", "Reset Normals", "mel", "if (`exists VNTF_setVertexNormal`) VNTF_setVertexNormal(1,0);");
+		GENtools_CreateRunTimeCommand("gLockNormals", "GENtools.Mesh Tools.Normal Toolkit", "Lock Normals", "mel", "if (`exists VNTF_setVertexNormal`) VNTF_setVertexNormal(2,0);");
+		GENtools_CreateRunTimeCommand("DisplayNormals", "GENtools.Mesh Tools.Normal Toolkit", "Display Normals", "mel", "if (`exists VNTF_displayNormals`) VNTF_displayNormals(0);");
+		// Smart Bevel
+		GENtools_CreateRunTimeCommand("SmartBevel", "GENtools.Mesh Tools.Normal Toolkit", "Smart Bevel", "mel", "if (`exists NT_SmartBevel`) NT_SmartBevel();");
+		GENtools_CreateRunTimeCommand("SmartBevelSelect", "GENtools.Mesh Tools.Normal Toolkit", "Smart Bevel (Select Bevel Faces)", "mel", "if (`exists NT_SmartBevelSelect`) NT_SmartBevelSelect();");
+		GENtools_CreateRunTimeCommand("SmartBevelAdd", "GENtools.Mesh Tools.Normal Toolkit", "Smart Bevel (Add To Selection Set)", "mel", "if (`exists NT_SmartBevelAdd`) NT_SmartBevelAdd();");
+		GENtools_CreateRunTimeCommand("SmartBevelWeighted", "GENtools.Mesh Tools.Normal Toolkit", "Smart Bevel (Weighted Normals)", "mel", "if (`exists NT_SmartBevelWeighted`) NT_SmartBevelWeighted();");
+		GENtools_CreateRunTimeCommand("SmartBevelOptions", "GENtools.Mesh Tools.Normal Toolkit", "Smart Bevel Options", "mel", "if (`exists NT_SmartBevelOptions`) NT_SmartBevelOptions();");
+		GENtools_CreateRunTimeCommand("FixWeightedNormals", "GENtools.Mesh Tools.Normal Toolkit", "Fix Weighted Normals", "mel", "if (`exists NT_SmartTransferNormals`) NT_SmartTransferNormals();");
+		GENtools_CreateRunTimeCommand("TransferNormalsTool", "GENtools.Mesh Tools.Normal Toolkit", "Transfer Normals Tool", "mel", "if (`exists NT_TransferNormalsWin`) NT_TransferNormalsWin();");
+		GENtools_CreateRunTimeCommand("TriplanarSelection", "GENtools.Mesh Tools.Normal Toolkit", "Triplanar Selection", "mel", "if (`exists NT_QuickSelection`) NT_QuickSelection();");
+		GENtools_CreateRunTimeCommand("TriplanarSelectionOptions", "GENtools.Mesh Tools.Normal Toolkit", "Triplanar Selection Options", "mel", "if (`exists NT_QuickSelectionOptions`) NT_QuickSelectionOptions();");
+		GENtools_CreateRunTimeCommand("SelectBevelFaces", "GENtools.Mesh Tools.Normal Toolkit", "Select Bevel Faces", "mel", "if (`exists NT_SelectBevelFaces`) NT_SelectBevelFaces();");
+		// Selection Set
+		GENtools_CreateRunTimeCommand("ViewBevelSet", "GENtools.Mesh Tools.Normal Toolkit", "View Bevel Set", "mel", "if (`exists NT_ViewSelectionSet`) NT_ViewSelectionSet();");
+		GENtools_CreateRunTimeCommand("AddToBevelSet", "GENtools.Mesh Tools.Normal Toolkit", "Add To Bevel Set", "mel", "if (`exists NT_ModifySelectionSet`) NT_ModifySelectionSet(0);");
+		GENtools_CreateRunTimeCommand("RemoveFromBevelSet", "GENtools.Mesh Tools.Normal Toolkit", "Remove From Bevel Set", "mel", "if (`exists NT_ModifySelectionSet`) NT_ModifySelectionSet(1);");
+		GENtools_CreateRunTimeCommand("ClearBevelSet", "GENtools.Mesh Tools.Normal Toolkit", "Clear Bevel Set", "mel", "if (`exists NT_ModifySelectionSet`) NT_ModifySelectionSet(2);");
+		GENtools_CreateRunTimeCommand("ViewFilletSet", "GENtools.Mesh Tools.Normal Toolkit", "View Fillet Set", "mel", "if (`exists NT_ViewFilletSet`) NT_ViewFilletSet();");
+		GENtools_CreateRunTimeCommand("AddToFilletSet", "GENtools.Mesh Tools.Normal Toolkit", "Add To Fillet Set", "mel", "if (`exists NT_ModifyFilletSet`) NT_ModifyFilletSet(0);");
+		GENtools_CreateRunTimeCommand("RemoveFromFilletSet", "GENtools.Mesh Tools.Normal Toolkit", "Remove From Fillet Set", "mel", "if (`exists NT_ModifyFilletSet`) NT_ModifyFilletSet(1);");
+		GENtools_CreateRunTimeCommand("ClearFilletSet", "GENtools.Mesh Tools.Normal Toolkit", "Clear Fillet Set", "mel", "if (`exists NT_ModifyFilletSet`) NT_ModifyFilletSet(2);");
+		// Select Soft/Hard Edges
+		GENtools_CreateRunTimeCommand("ConvertToSoftEdges", "GENtools.Mesh Tools.Normal Toolkit", "Convert To Soft Edges", "mel", "if (`exists VNTF_convertToHardEdges`) VNTF_convertToHardEdges(2);");
+		GENtools_CreateRunTimeCommand("SelectAllSoftEdges", "GENtools.Mesh Tools.Normal Toolkit", "Select All Soft Edges", "mel", "if (`exists VNTF_convertToHardEdges`) VNTF_convertToHardEdges(4);");
+		GENtools_CreateRunTimeCommand("ConvertToHardEdges", "GENtools.Mesh Tools.Normal Toolkit", "Convert To Hard Edges", "mel", "if (`exists VNTF_convertToHardEdges`) VNTF_convertToHardEdges(1);");
+		GENtools_CreateRunTimeCommand("SelectAllHardEdges", "GENtools.Mesh Tools.Normal Toolkit", "Select All Hard Edges", "mel", "if (`exists VNTF_convertToHardEdges`) VNTF_convertToHardEdges(3);");
+		// Soften/Harden Edges
+		GENtools_CreateRunTimeCommand("SoftenEdgeOnly", "GENtools.Mesh Tools.Normal Toolkit", "Soften Edge Only", "mel", "if (`exists VNTF_setNormalAngle`) VNTF_setNormalAngle(6);");
+		GENtools_CreateRunTimeCommand("HardenEdgeOnly", "GENtools.Mesh Tools.Normal Toolkit", "Harden Edge Only", "mel", "if (`exists VNTF_setNormalAngle`) VNTF_setNormalAngle(5);");
+	}
+}
+NT_CreateRunTimeCommand();
+
+global proc string[] splitString(string $source, string $splitter){
+	int $sourcelen, $splitterlength, $i, $beg_mat[], $beg_index=0, $j, $k=0, $start=1;
+	string $out[];
+	$sourcelen = size($source);
+	$splitterlen = size($splitter);
+	if($splitterlen != 0){
+		for($i=1;$i<=$sourcelen-$splitterlen+1;++$i){
+			if(`substring $source $i ($i+$splitterlen-1)` == `substring $splitter 1 $splitterlen`){
+				$beg_mat[$beg_index++] = $i;
+				$i = $i + $splitterlen - 1;
+			}
+		}
+		$beg_mat[$beg_index++] = $sourcelen + 1;
+		for($i in $beg_mat){
+			$j = $i - 1;
+			if($start <= $j){
+				$out[$k++] = `substring $source $start $j`;
+			}
+			$start = $i + $splitterlen;	
+		}
+	}
+	return $out;
+}
+
+global proc string NT_checkSelectMode(){
+    int $checkSelectMode = `selectMode -q -co`;
+    int $checkHiliteMode = size(`ls -hl`);
+    if ($checkSelectMode == 0 && $checkHiliteMode >= 1){
+		if (`selectType -q -ocm -v` == 1){
+			SelectVertexMask;
+		}
+		else if (`selectType -q -ocm -eg` == 1){
+			SelectEdgeMask;
+		}
+		else if (`selectType -q -ocm -fc` == 1){
+			SelectFacetMask;
+		}
+		else if (`selectType -q -ocm -puv` == 1){
+			SelectUVMask;
+		}
+		else if (`selectType -q -ocm -msh` == 1){
+			SelectMeshUVShell;
+		}
+		else if (`selectType -q -ocm -pvf` == 1){
+			SelectVertexFaceMask;
+		}
+		else if (`selectType -q -ocm -meshComponents` == 1){
+			SelectMultiComponentMask;
+		}
+		else{
+			SelectToggleMode;
+		}
+        $checkSelectMode = 1;
+    }
+	string $checkSelectType;
+	int $checkSelSize = size(`ls -sl -fl`);
+	if ($checkSelSize > 0 || $checkHiliteMode >= 1){
+		if ($checkSelectMode == 1 || size(`filterExpand -sm 31 -sm 32 -sm 34 -sm 35 -sm 70`) > 0){
+			if (`selectType -q -v` == 1){
+				$checkSelectType = "v";
+			}
+			else if (`selectType -q -eg` == 1){
+				$checkSelectType = "eg";
+			}
+			else if (`selectType -q -fc` == 1){
+				$checkSelectType = "fc";
+			}
+			else if (`selectType -q -puv` == 1){
+				$checkSelectType = "puv";
+			}    
+			else if (`selectType -q -msh` == 1){
+				$checkSelectType = "msh";
+			}
+			else if (`selectType -q -pvf` == 1){
+				$checkSelectType = "pvf";
+			}
+			else if (`selectType -q -meshComponents` == 1){
+				$checkSelectType = "meshComponents";
+			}
+			else{
+				$checkSelectType = "unknown";
+			}
+		}
+		else{
+			$checkSelectType = "object";
+		}
+	}
+	else{
+		$checkSelectType = "none";
+	}
+	return $checkSelectType;
+}
+
+global proc VNTF_setNormalAngle(int $value){
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	if ($value == 0 || $value == 1){
+		string $currentSel[] = `ls -sl -l`;
+		string $selectType = NT_checkSelectMode();
+		if ($selectType == "none"){
+			warning -noContext ("No objects selected");
+			return;
+		}
+		else if ($selectType != "object"){
+			selectMode -co;
+			selectMode -o;
+		}
+		string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+		string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+		$objectSel = `ls -l -ni $objectSel`;
+		$objectSel = `listRelatives -p -fullPath $objectShapes`;
+		$objectSel = stringArrayRemoveDuplicates($objectSel);
+		if ($selectType == "object" || size($currentSel) <= 0){
+			select -r $objectSel;
+			SoftPolyEdgeElements $value;
+		}
+		else{
+			select -r $currentSel;
+			SoftPolyEdgeElements $value;
+		}
+		// Restore selection
+		select -r $objectSel;
+		if ($selectType != "object" && $selectType != "unknown"){
+			eval("selectMode -co; selectType -"+$selectType+" 1");
+		}
+		else{
+			selectMode -co;
+			selectMode -o;
+		}
+		select -r $currentSel;
+	}
+	else if ($value == 2){
+		string $currentSel[] = `ls -sl -l`;
+		string $selectType = NT_checkSelectMode();
+		if ($selectType == "none"){
+			warning -noContext ("No objects selected");
+			return;
+		}
+		else if ($selectType != "object"){
+			selectMode -co;
+			selectMode -o;
+		}
+		string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+		string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+		$objectSel = `ls -l -ni $objectSel`;
+		$objectSel = `listRelatives -p -fullPath $objectShapes`;
+		$objectSel = stringArrayRemoveDuplicates($objectSel);
+		float $sn_angle_v = `floatSliderGrp -q -v VNTF_setNormalAngle`;
+		for ($i=0; $i<size($objectSel); ++$i){
+			select -r $objectSel[$i];
+			if ($selectType != "object" && $selectType != "unknown"){
+				eval("selectMode -co; selectType -"+$selectType+" 1");
+			}
+			string $sel[] = `ls -sl`;
+			if (size($sel) > 0){
+				polySoftEdge -angle $sn_angle_v;
+			}
+			else if (size($currentSel) <= 0){
+				polySoftEdge -angle $sn_angle_v $objectSel[$i];
+			}
+		}
+		// Restore selection
+		select -r $objectSel;
+		if ($selectType != "object" && $selectType != "unknown"){
+			eval("selectMode -co; selectType -"+$selectType+" 1");
+		}
+		else{
+			selectMode -co;
+			selectMode -o;
+		}
+		select -r $currentSel;
+	}
+	else if ($value == 3 || $value == 4){
+		string $currentSel[] = `ls -sl -l -fl`;
+		string $selectType = NT_checkSelectMode();
+		if ($selectType == "none"){
+			warning -noContext ("No objects selected");
+			return;
+		}
+		else if ($selectType != "object"){
+			selectMode -co;
+			selectMode -o;
+		}
+		string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+		string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+		$objectSel = `ls -l -ni $objectSel`;
+		$objectSel = `listRelatives -p -fullPath $objectShapes`;
+		$objectSel = stringArrayRemoveDuplicates($objectSel);
+		for ($i=0; $i<size($objectSel); ++$i){
+			if ($selectType == "object" || size($currentSel) <= 0 || $value == 4){
+				if ($value == 4){
+					polyNormal -nm 2 -ch 1 $objectSel[$i];
+				}
+				else{
+					polyNormal -nm 0 -ch 1 $objectSel[$i];
+				}
+			}
+			else{
+				string $setSelection[];
+				for ($face=0; $face<size($currentSel); ++$face){
+					string $faceArray[1] = {$currentSel[$face]};
+					string $matchSet = `match ("^"+$objectSel[$i]+"\\..*\\[.*\\]") $currentSel[$face]`;
+					if ($currentSel[$face] == $matchSet){
+						appendStringArray($setSelection, $faceArray, 1);
+					}
+				}
+				if (size($setSelection) > 0){
+					polyNormal -nm 0 -ch 1 $setSelection;
+				}
+				clear $setSelection;
+			}
+		}
+		// Set Opposite to false
+		$objectShapes = stringArrayRemoveDuplicates($objectShapes);
+		for ($i=0; $i<size($objectShapes); ++$i){
+			setAttr ($objectShapes[$i]+".opposite") 0;
+		}
+		// Restore selection
+		select -r $objectSel;
+		if ($selectType != "object" && $selectType != "unknown"){
+			eval("selectMode -co; selectType -"+$selectType+" 1");
+		}
+		else{
+			selectMode -co;
+			selectMode -o;
+		}
+		select -r $currentSel;
+		clear $currentSel;
+		clear $objectShapes;
+		clear $objectSel;
+	}
+	else if ($value == 5 || $value == 6){
+		string $currentSel[] = `ls -sl`;
+		string $selectType = NT_checkSelectMode();
+		if ($selectType != "eg"){
+			ConvertSelectionToEdges;
+		}
+		//float $sn_angle_v = `floatSliderGrp -q -v VNTF_setNormalAngle`;
+		float $sn_angle_v = `optionVar -q "sn_angle_v"`;
+		if ($value == 5){
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -t 0x8000 -a 1 -ab $sn_angle_v 360;
+		}
+		else{
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -t 0x8000 -a 1 -ab 0 $sn_angle_v;
+		}
+		SoftPolyEdgeElements ($value - 5);
+		resetPolySelectConstraint;
+		select -r $currentSel;
+	}
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+}
+
+global proc VNTF_angleSelection(int $value){
+	float $sn_angle_v = `floatSliderGrp -q -v VNTF_setNormalAngle`;
+	int $constraintMode = 3;
+	if ($value == 1){
+		$constraintMode = 2;
+		select -add `polyListComponentConversion -te`;
+	}
+	SelectEdgeMask;
+	selectPref -ud 0;
+	resetPolySelectConstraint;
+	polySelectConstraint -m $constraintMode -type 0x8000 -a 1 -ab 0 $sn_angle_v;
+	resetPolySelectConstraint;
+}
+
+global proc VNTF_setDefaultNormalAngle(){
+	float $sn_defaultAngle_v = `floatSliderGrp -q -v VNTF_setNormalAngle`;
+	optionVar -fv "sn_defaultAngle_v" $sn_defaultAngle_v;
+}
+
+global proc VNTF_convertToHardEdges(int $value){
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	string $selectType = NT_checkSelectMode();
+	if ($selectType != "none"){
+		string $currentSel[] = `ls -sl -fl`;
+		if (size($currentSel) <= 0){
+			selectMode -co;
+			selectMode -o;
+		}
+		ConvertSelectionToEdges;
+		selectMode -co;
+		selectType -eg 1;
+		if ($value == 3 || $value == 4){
+			if ($selectType != "object"){
+				SelectAll;
+			}
+			$value = ($value - 2);
+		}
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -t 0x8000 -sm $value;
+		resetPolySelectConstraint;
+		if (size(`ls -sl`) <= 0){
+			// Restore selection
+			if ($selectType != "object" && $selectType != "unknown"){
+				eval("selectMode -co; selectType -"+$selectType+" 1");
+			}
+			else{
+				selectMode -co;
+				selectMode -o;
+			}
+			select -r $currentSel;
+			if ($value == 2 || $value == 4){
+				warning -noContext ("The selected object(s) has no soft edges");
+			}
+			else{
+				warning -noContext ("The selected object(s) has no hard edges");
+			}
+		}
+	}
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+}
+
+global proc VNTF_setDefaultNormalSize(){
+	float $sns_size_v = `floatSliderGrp -q -v VNTF_setNormalSize`;
+	polyOptions -np -sizeNormal $sns_size_v;
+}
+
+global proc VNTF_setNormalSize(){
+	int $sns_affectedObjects_s = `menuItem -q -rb sns_affectedObjects_s`;
+	if ($sns_affectedObjects_s == 1){
+		polyOptions -sizeNormal `floatSliderGrp -q -v VNTF_setNormalSize`;
+	}
+	else{
+		polyOptions -gl -sizeNormal `floatSliderGrp -q -v VNTF_setNormalSize`;
+		VNTF_setDefaultNormalSize();
+	}
+	float $sns_size_v = `floatSliderGrp -q -v VNTF_setNormalSize`;
+	optionVar -fv "sns_size_v" $sns_size_v;
+}
+
+global proc VNTF_setNormalSizeDrag(){
+	int $sns_realtime_v = `menuItem -q -cb sns_realtime_v`;
+	int $sns_affectedObjects_s = `menuItem -q -rb sns_affectedObjects_s`;
+	if ($sns_affectedObjects_s == 1 || $sns_realtime_v == 0){
+		polyOptions -sizeNormal `floatSliderGrp -q -v VNTF_setNormalSize`;
+	}
+	else{
+		polyOptions -gl -sizeNormal `floatSliderGrp -q -v VNTF_setNormalSize`;
+	}
+	float $sns_size_v = `floatSliderGrp -q -v VNTF_setNormalSize`;
+	optionVar -fv "sns_size_v" $sns_size_v;
+}
+
+global proc VNTF_resetNormalSize(){
+	float $defaultSize[1] = `polyOptions -q -np -sizeNormal`;
+	int $sns_affectedObjects_s = `menuItem -q -rb sns_affectedObjects_s`;
+	if ($sns_affectedObjects_s == 1){
+		polyOptions -sizeNormal $defaultSize[0];
+	}
+	else{
+		polyOptions -gl -sizeNormal $defaultSize[0];
+	}
+	if ($defaultSize[0] > 10){
+		floatSliderGrp -e -v $defaultSize[0] -max ($defaultSize[0]*2) -fmx 10000 VNTF_setNormalSize;
+	}
+	else{
+		floatSliderGrp -e -v $defaultSize[0] -max 20 -fmx 10000 VNTF_setNormalSize;
+	}
+	optionVar -fv "sns_size_v" $defaultSize[0];
+}
+
+global proc VNTF_getObjectNormalSize(){
+    string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+    string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+    $objectSel = `ls -l -ni $objectSel`;
+    $objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	float $VNTF_getObjectNormalSize[1] = `polyOptions -q -sizeNormal`;
+	if ($VNTF_getObjectNormalSize[0] && (size($objectSel) > 0)){
+		if ($VNTF_getObjectNormalSize[0] > 10){
+			floatSliderGrp -e -max ($VNTF_getObjectNormalSize[0]*2) -fmx 10000 VNTF_setNormalSize;
+		}
+		else{
+			floatSliderGrp -e -max 20 -fmx 10000 VNTF_setNormalSize;
+		}
+	}
+	if ($VNTF_getObjectNormalSize[0] && (size($objectSel) == 1)){
+		floatSliderGrp -e -v $VNTF_getObjectNormalSize[0] VNTF_setNormalSize;
+	}
+	clear $objectShapes;
+	clear $objectSel;
+}
+
+global proc VNTF_displayNormals(int $global){
+	string $dn_polyOptions;
+	int $dn_vertices_v = `optionVar -q "dn_vertices_v"`;
+	int $dn_faces_v = `optionVar -q "dn_faces_v"`;
+	if (($dn_vertices_v == 1) && ($dn_faces_v == 0)){
+		$dn_polyOptions = "-pt";
+	}
+	else if (($dn_vertices_v == 0) && ($dn_faces_v == 1)){
+		$dn_polyOptions = "-f";
+	}
+	else if (($dn_vertices_v == 1) && ($dn_faces_v == 1)){
+		$dn_polyOptions = "-pf";
+	}
+	/*
+	else{
+		menuItem -e -cb 1 dn_vertices_v;
+		optionVar -iv "dn_vertices_v" 1;
+		$dn_polyOptions = "-pt";
+	}
+	*/
+	// Print vertex normal count
+	if ($global == 1){
+		eval("polyOptions -gl "+$dn_polyOptions+" -dn 1");
+		// Print message
+		if (`optionVar -q "nt_inviewmessages"`){
+			inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Display Normals activated globally") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("Display Normals activated globally.\n");
+	}
+	else if ($global == 2){
+		eval("polyOptions -gl "+$dn_polyOptions+" -dn 0");
+		// Print message
+		if (`optionVar -q "nt_inviewmessages"`){
+			inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Display Normals deactivated globally") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("Display Normals activated globally.\n");
+	}
+	else if ($global == 3){
+		int $dn_newpolymesh_v = `menuItem -q -cb dn_newpolymesh_v`;
+		if ($dn_newpolymesh_v == 1){
+			eval("polyOptions -np "+$dn_polyOptions+" -dn 1");
+		}
+		else{
+			eval("polyOptions -np "+$dn_polyOptions+" -dn 0");
+		}
+	}
+	else{
+		int $getDisplayNormalState[] = eval("polyOptions -q -dn");
+		int $displayNormalState;
+		for($i=0; $i<(size($getDisplayNormalState)); ++$i){
+			if($getDisplayNormalState[$i] == 1){
+				$displayNormalState += 1;
+			}
+		}
+		//int $displayNormalStateOff = ((size($getDisplayNormalState)))-$displayNormalState;
+		if ($displayNormalState < (size($getDisplayNormalState))){
+			eval("polyOptions "+$dn_polyOptions+" -dn 1");
+		}
+		else{
+			eval("polyOptions "+$dn_polyOptions+" -dn 0");
+		}
+		// Print message
+		if (`optionVar -q "nt_inviewmessages"`){
+			inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Display Normals toggled") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("Display Normals toggled.\n");
+	}
+}
+
+global proc VNTF_resetAverageNormal(){
+	floatField -e -v 1 vertexNormalX;
+	floatField -e -v 0 vertexNormalY;
+	floatField -e -v 0 vertexNormalZ;
+	optionVar -fv "VNTF_settings_vnxV" 1;
+	optionVar -fv "VNTF_settings_vnyV" 0;
+	optionVar -fv "VNTF_settings_vnzV" 0;
+}
+
+global proc VNTF_setVertexNormal(int $VNTF_unlockNormals, int $VNTF_unlockAllNormals){
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	// Check vertex count
+	string $currentSel[] = `ls -sl`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		warning -noContext ("No components selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+    string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+    string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+    $objectSel = `ls -l -ni $objectSel`;
+    $objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	// Progress bar
+	global string $gMainProgressBar;
+	progressBar -e -bp -st "Operation in progress..." -max (5) $gMainProgressBar;
+	string $highVertexCountDialog;
+	if ($VNTF_unlockNormals == 0){
+		if ($selectType != "object"){
+			selectMode -co;
+			select -r $currentSel;
+		}
+		int $vertexCount;
+		if (size($currentSel) > 0){
+			if ($selectType == "object"){
+				string $verticesList[] = `polyListComponentConversion -tv $objectSel`;
+				int $vertices[1] = `polyEvaluate -v $verticesList`;
+				$vertexCount = $vertices[0];
+			}
+			else if ($selectType == "v"){
+				if (size(`filterExpand -sm 31`) > 0){
+					int $vertices[1] = `polyEvaluate -vc`;
+					$vertexCount = $vertices[0];
+				}
+			}
+			else if ($selectType == "eg"){
+				if (size(`filterExpand -sm 32`) > 0){
+					string $verticesList[] = `polyListComponentConversion -fe -tv`;
+					string $vertices[] = `ls -fl $verticesList`;
+					$vertexCount = size($vertices);
+				}
+			}
+			else if ($selectType == "fc"){
+				if (size(`filterExpand -sm 34`) > 0){
+					string $verticesList[] = `polyListComponentConversion -ff -tv`;
+					string $vertices[] = `ls -fl $verticesList`;
+					$vertexCount = size($vertices);
+				}
+			}
+			else if ($selectType == "puv"){
+				if (size(`filterExpand -sm 35`) > 0){
+					string $verticesList[] = `polyListComponentConversion -fuv -tv`;
+					string $vertices[] = `ls -fl $verticesList`;
+					$vertexCount = size($vertices);
+				}
+			}
+			else if ($selectType == "pvf"){
+				if (size(`filterExpand -sm 70`) > 0){
+					string $verticesList[] = `polyListComponentConversion -fvf -tv`;
+					string $vertices[] = `ls -fl $verticesList`;
+					$vertexCount = size($vertices);
+				}
+			}
+			else {
+				ConvertSelectionToVertices;
+				$vertexCount = size(`filterExpand -sm 31`);
+			}
+		}
+		else{
+			selectMode -co;
+			selectMode -o;
+			if (size(`ls -sl -o`) > 0){
+				int $vertices[1] = `polyEvaluate -v $objectSel`;
+				$vertexCount = $vertices[0];
+			}
+		}
+		if ($vertexCount <= 0){
+			selectMode -co;
+			selectMode -o;
+			if (size(`ls -sl -o`) > 0){
+				int $vertices[1] = `polyEvaluate -v`;
+				$vertexCount = $vertices[0];
+			}
+		}
+		if ($VNTF_unlockNormals == 0 && $vertexCount > 50000){
+			$highVertexCountDialog = eval("confirmDialog -title \"Are you sure?\" -message \""+$vertexCount+" vertices selected, are you sure you want to continue?\" -button \"Yes\" -button \"No\" -defaultButton \"Yes\" -cancelButton \"No\" -dismissString \"Closed by user\" -icon \"warning\"");
+		}
+	}
+	progressBar -e -s 1 $gMainProgressBar;
+	if ($highVertexCountDialog != "No"){
+		progressBar -e -s 1 $gMainProgressBar;
+		if ($selectType != "object" && $selectType != "unknown"){
+			eval("selectMode -co; selectType -"+$selectType+" 1");
+			select -r $currentSel;
+		}
+		string $verticesList[];
+		if ($selectType != "v" && $selectType != "pvf"){
+			if ($selectType == "meshComponents"){
+				ConvertSelectionToVertexPerimeter;
+				string $vertexPerimeterSel[] = `ls -sl -fl -l`;
+				select -r $currentSel;
+				ConvertSelectionToVertices;
+				select -add $vertexPerimeterSel;
+			}
+			else if ($selectType == "fc"){
+				string $selectedFaces[] = `filterExpand -sm 31`;
+				if (size($selectedFaces) <= 0){
+					$verticesList = `polyListComponentConversion -tv`;
+				}
+				else{
+					select -r $selectedFaces;
+					$verticesList = `polyListComponentConversion -ff -tvf`;
+					ConvertSelectionToEdges;
+					resetPolySelectConstraint;
+					polySelectConstraint -m 2 -t 0x8000 -sm 2;
+					resetPolySelectConstraint;
+					string $verticesList2[] = `polyListComponentConversion -fe -tvf`;
+					appendStringArray($verticesList, $verticesList2, size($verticesList2));
+					clear $verticesList2;
+				}
+			}
+			else if ($selectType != "object"){
+				ConvertSelectionToVertices;
+			}
+		}
+		progressBar -e -s 1 $gMainProgressBar;
+		string $vertexSel[];
+		if (size($verticesList) > 0){
+			$vertexSel = $verticesList;
+		}
+		else{
+			$vertexSel = `filterExpand -sm 31 -sm 70`;
+		}
+		clear $verticesList;
+		// Create a variable with object's soft edges
+		selectMode -co;
+		selectType -eg 1;
+		SelectAll;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -t 0x8000 -sm 2;
+		resetPolySelectConstraint;
+		string $softEdgeSel[] = `ls -sl -fl -l`;
+		selectMode -o;
+		if (size($vertexSel) <= 0 || $VNTF_unlockAllNormals == 1){
+			if ($VNTF_unlockNormals == 1){
+				polyNormalPerVertex -ufn 1 $objectSel;
+			}
+			else if ($VNTF_unlockNormals == 2){
+				polyNormalPerVertex -fn 1 $objectSel;
+				if (size($softEdgeSel) > 0){
+					for ($i=0; $i<size($objectSel); ++$i){
+						string $setSelection[];
+						for ($edge=0; $edge<size($softEdgeSel); ++$edge){
+							string $edgeArray[1] = {$softEdgeSel[$edge]};
+							string $matchSet = `match ("^"+$objectSel[$i]+"\\.e\\[.*\\]") $softEdgeSel[$edge]`;
+							if ($softEdgeSel[$edge] == $matchSet){
+								appendStringArray($setSelection, $edgeArray, 1);
+							}
+						}
+						if (size($setSelection) > 0){
+							polySoftEdge -a 180 -ch 1 $setSelection;
+						}
+						clear $setSelection;
+					}
+					//polySoftEdge -a 180 -ch 0 $softEdgeSel;
+				}
+			}
+			else{
+				polyNormalPerVertex -xyz `floatField -q -v vertexNormalX` `floatField -q -v vertexNormalY` `floatField -q -v vertexNormalZ` $objectSel;
+			}
+		}
+		else{
+			if ($VNTF_unlockNormals == 1){
+				polyNormalPerVertex -ufn 1 $vertexSel;
+				if (size($softEdgeSel) > 0){
+					for ($i=0; $i<size($objectSel); ++$i){
+						string $setSelection[];
+						for ($edge=0; $edge<size($softEdgeSel); ++$edge){
+							string $edgeArray[1] = {$softEdgeSel[$edge]};
+							string $matchSet = `match ("^"+$objectSel[$i]+"\\.e\\[.*\\]") $softEdgeSel[$edge]`;
+							if ($softEdgeSel[$edge] == $matchSet){
+								appendStringArray($setSelection, $edgeArray, 1);
+							}
+						}
+						if (size($setSelection) > 0){
+							polySoftEdge -a 180 -ch 1 $setSelection;
+						}
+						clear $setSelection;
+					}
+					//polySoftEdge -a 180 -ch 0 $softEdgeSel;
+				}
+			}
+			else if ($VNTF_unlockNormals == 2){
+				polyNormalPerVertex -fn 1 $vertexSel;
+				if (size($softEdgeSel) > 0){
+					for ($i=0; $i<size($objectSel); ++$i){
+						string $setSelection[];
+						for ($edge=0; $edge<size($softEdgeSel); ++$edge){
+							string $edgeArray[1] = {$softEdgeSel[$edge]};
+							string $matchSet = `match ("^"+$objectSel[$i]+"\\.e\\[.*\\]") $softEdgeSel[$edge]`;
+							if ($softEdgeSel[$edge] == $matchSet){
+								appendStringArray($setSelection, $edgeArray, 1);
+							}
+						}
+						if (size($setSelection) > 0){
+							polySoftEdge -a 180 -ch 1 $setSelection;
+						}
+						clear $setSelection;
+					}
+					//polySoftEdge -a 180 -ch 0 $softEdgeSel;
+				}
+			}
+			else{
+				polyNormalPerVertex -xyz `floatField -q -v vertexNormalX` `floatField -q -v vertexNormalY` `floatField -q -v vertexNormalZ` $vertexSel;
+			}
+		}
+		progressBar -e -s 1 $gMainProgressBar;
+	}
+	// Restore selection
+	select -r $objectSel;
+	if ($selectType != "object" && $selectType != "unknown"){
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+	}
+	select -r $currentSel;
+	progressBar -e -s 1 $gMainProgressBar;
+	progressBar -e -ep $gMainProgressBar;
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+}
+
+global proc VNTF_normalizeVertexNormal(){
+	float $vX = (`floatField -q -v vertexNormalX`);
+	float $vY = (`floatField -q -v vertexNormalY`);
+	float $vZ = (`floatField -q -v vertexNormalZ`);
+	vector $vXYZ = unit(<< $vX, $vY, $vZ >>);
+	floatField -e -v ($vXYZ.x) vertexNormalX;
+	floatField -e -v ($vXYZ.y) vertexNormalY;
+	floatField -e -v ($vXYZ.z) vertexNormalZ;
+	optionVar -fv "VNTF_settings_vnxV" ($vXYZ.x);
+	optionVar -fv "VNTF_settings_vnyV" ($vXYZ.y);
+	optionVar -fv "VNTF_settings_vnzV" ($vXYZ.z);
+}
+
+global proc vector get_averageNormal(string $vertexSel[]){
+	int $selSize = size($vertexSel);
+	vector $xyzVertex;
+	for ($i=0; $i<$selSize; ++$i){
+		float $vertexNormal[] = `polyNormalPerVertex -q -xyz $vertexSel[$i]`;
+		$xyzVertex += unit(<< $vertexNormal[0], $vertexNormal[1], $vertexNormal[2] >>);
+	}
+	return $xyzVertex;
+}
+
+global proc vector averageFaceNormal(string $faceSel[]){
+	int $selSize = size($faceSel);
+	vector $xyzVertex;
+	for ($i=0; $i<$selSize; ++$i){
+		string $faceNormal[1] = `polyInfo -fn`;
+		string $faceNormalArray[] = stringToStringArray($faceNormal[0], " ");
+		float $vertexNormal[] = { float($faceNormalArray[2]), float($faceNormalArray[3]), float($faceNormalArray[4]) };
+		$xyzVertex += unit(<< $vertexNormal[0], $vertexNormal[1], $vertexNormal[2] >>);
+	}
+	return $xyzVertex;
+}
+
+global proc NT_PasteMesh(){
+	string $userTmpDir = `internalVar -userTmpDir`;
+	string $clipBoardFiles;
+	string $filePath;
+	// Get the latest maya clipboard scene, whether ascii or binary
+	if (!`about -ltVersion`){
+		string $presentWorkingDir = `pwd`;
+		chdir($userTmpDir);
+		if (`about -linux` == 1){
+			$clipBoardFiles = `system("ls -t maya_sceneClipBoard.m*")`;
+		}
+		else if (`about -mac` == 1){
+			$clipBoardFiles = `system("ls -t maya_sceneClipBoard.m*")`;
+		}
+		else if (`about -windows` == 1){
+			$clipBoardFiles = `system("dir /b /o:-D maya_sceneClipBoard.m*")`;
+		}
+		string $mayaSceneBuffer[];
+		int $sceneCount = tokenize($clipBoardFiles, $mayaSceneBuffer);
+		if (`file -q -exists ($userTmpDir + $mayaSceneBuffer[0])` == 1){
+			$filePath = ($userTmpDir + $mayaSceneBuffer[0]);
+		}
+		chdir($presentWorkingDir);
+	}
+	else{
+		// Determine current scene file type
+		string $getFileType[] = `file -q -type`;
+		string $fileExt;
+		if (`about -ltVersion`){
+			$fileExt = ".mlt";
+		}
+		// Determine temp directory
+		string $tmpFile = "/maya_sceneClipBoard" + $fileExt;
+		$filePath = ($userTmpDir + $tmpFile);
+	}
+	// Import scene
+	string $newTransforms[] = `file -force 
+		-import 
+		-renameAll true 
+		-mergeNamespacesOnClash true 
+		-namespace ":" 
+		-returnNewNodes 
+		$filePath`;
+	select -replace `ls -dag -head 1 $newTransforms`;
+}
+
+global proc NT_CopyMesh(){
+    // Determine current Maya scenes file type
+    string $getFileType[] = `file -q -type`;
+    string $fileExt;
+    string $fileType;
+    if ( 0 != size($getFileType) && $getFileType[0] == "mayaAscii" ){
+        $fileExt = ".ma";
+        $fileType = "mayaAscii";
+    }
+    else {
+        $fileExt = ".mb";
+        $fileType = "mayaBinary";
+    }
+	if (`about -ltVersion`) {
+		$fileExt  = ".mlt";
+		$fileType = "mayaLT";
+	}
+	// determine temp directory
+	string $tmpFile = "/maya_sceneClipBoard" + $fileExt;
+	string $tmpdir = `getenv TMPDIR`;
+	string $filePath = ($tmpdir + $tmpFile);
+	// export selected nodes
+	file -force
+		-exportSelected
+		-constructionHistory true
+		-channels true
+		-expressions true
+		-constraints true
+		-shader true
+		-type $fileType
+		$filePath;
+}
+
+global proc NT_GetNumVertexNormalsV1(){
+	//float $startTime = `timerX`; 	// Start timer
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	string $currentSel[] = `ls -sl -fl`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		warning -noContext ("No objects selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+    string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+    string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+    $objectSel = `ls -l -ni $objectSel`;
+    $objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	int $numVNormalsTotal = 0;
+	selectMode -co;
+	selectType -eg 1;
+	// For each selected object
+	for ($i=0; $i<size($objectSel); ++$i){
+		string $duplicatedObject[1] = `duplicate -rc $objectSel[$i]`;
+		select -r $duplicatedObject[0];
+		string $faceList[1] = ls("",polyListComponentConversion("-tf"),$duplicatedObject[0]);
+		string $uvSetName[1] = `polyUVSet -cr $duplicatedObject[0]`;
+		polyUVSet -cuv -uvs $uvSetName[0] $duplicatedObject[0];
+		polyProjection -ch 1 -t Planar -ibd 1 -uvs $uvSetName[0] $faceList[0];
+		resetPolySelectConstraint;
+		polySelectConstraint -m 3 -t 0x8000 -sm 1;
+		resetPolySelectConstraint;
+		polyMapCut -ch 1;
+		int $numUV[1] = `polyEvaluate -uvs $uvSetName[0] -uv $duplicatedObject[0]`;
+		polyUVSet -d -uvs $uvSetName[0] $duplicatedObject[0];
+		$numVNormalsTotal += $numUV[0];
+		delete $duplicatedObject[0];
+	}
+	// Restore selection
+	select -r $objectSel;
+	if ($selectType != "object" && $selectType != "unknown"){
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+	}
+	select -r $currentSel;
+	clear $objectSel;
+	clear $currentSel;
+	// Print vertex normal count
+	if (`optionVar -q "nt_inviewmessages"`){
+		inViewMessage -amg ("<span style=\"font-weight:normal;\">Vertex normal count: </span><span style=\"font-weight:bold;\">"+$numVNormalsTotal+"</span>") -fade -pos midCenterTop -fontSize 9;
+	}
+	print ("Vertex normal count: "+$numVNormalsTotal+"\n");
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+	// Print script execution time
+	//float $totalTime = `timerX -startTime $startTime`;
+	//print ("Finished processing normals in "+$totalTime+" seconds.\n");
+}
+
+global proc NT_GetNumVertexNormalsV2(){
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	undoInfo -ock; 
+	string $currentSel[] = `ls -sl -fl`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		undoInfo -cck;
+		warning -noContext ("No objects selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+    string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+    string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+    $objectSel = `ls -l -ni $objectSel`;
+    $objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	if (size($objectSel) <= 0){
+		undoInfo -cck;
+		warning -noContext ("No objects selected");
+		return;
+	}	
+	string $objectHistory[1] = `listConnections -c 1 $currentSel`;
+	if (size($objectHistory) > 0){
+		$objectHistory = `listHistory -gl 1 -f 1 $objectHistory[0]`;
+		$objectHistory = stringArrayRemove($objectShapes, $objectHistory);
+		$currentSel = stringArrayRemove($objectHistory, $currentSel);
+	}
+	clear $objectShapes;
+	int $numVNormalsTotal = 0;
+	// Progress bar
+	global string $gMainProgressBar;
+	progressBar -e -bp -ii 1 -st "Calculating Vertex Normals..." -max (size($objectSel)+1) $gMainProgressBar;
+	// For each selected object
+	for ($i=0; $i<size($objectSel); ++$i){
+		select -r $objectSel[$i];
+		ConvertSelectionToEdges;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -t 0x8000 -sm 1;
+		resetPolySelectConstraint;
+		if (size(`ls -sl`) > 0){
+			DetachComponent;
+		}
+		int $numVertex[1] = `polyEvaluate -v $objectSel[$i]`;
+		$numVNormalsTotal += $numVertex[0];
+		// Progress bar
+		if(`progressBar -q -ic $gMainProgressBar`){
+			break;
+		}
+		progressBar -e -s 1 $gMainProgressBar;
+	}
+	undoInfo -cck;
+	undo;
+	progressBar -e -s 1 $gMainProgressBar;
+	progressBar -e -ep $gMainProgressBar;
+	// Print vertex normal count
+	if (`optionVar -q "nt_inviewmessages"`){
+		inViewMessage -amg ("<span style=\"font-weight:normal;\">Vertex normal count: </span><span style=\"font-weight:bold;\">"+$numVNormalsTotal+"</span>") -fade -pos midCenterTop -fontSize 9;
+	}
+	print ("Vertex normal count: "+$numVNormalsTotal+"\n");
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+}
+
+global proc NT_QuickSelection(){
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	string $currentSel[] = `ls -sl -fl`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		warning -noContext ("No objects selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+    string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+    string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+    $objectSel = `ls -l -ni $objectSel`;
+    $objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	string $triplanarSel[];
+	int $inViewMessageState = `optionVar -q inViewMessageEnable`;
+	optionVar -iv inViewMessageEnable 0;
+	// For each selected object
+	for ($i=0; $i<size($objectSel); ++$i){
+		select -r $objectSel[$i];
+		selectMode -co;
+		selectType -fc 1;
+		string $faceSel[1] = `ls -sl -fl`;
+		//float $objectRotation[] = `xform -q -ro $objectSel[$i]`;
+		// Duplicate current object and parent to world
+		string $duplicatedObject[1] = `duplicate -rc $objectSel[$i]`;
+		string $duplicatedObjectWorld[1] = $duplicatedObject;
+		string $objectParent[1] = `listRelatives -p -fullPath $duplicatedObjectWorld`;
+		if (size($objectParent) > 0){
+			$duplicatedObjectWorld = `parent -w $duplicatedObject[0]`;
+		}
+		// Create array with current object faces
+		string $objectFaces[] = ls("-fl",polyListComponentConversion("-tf",$duplicatedObjectWorld[0]));
+		// Query Custom Orientation setting
+		int $NTQS_CustomOrientation[] = {0};
+		if (`optionVar -ex "NTQS_CustomOrientation"` == 1){
+			$NTQS_CustomOrientation = `optionVar -q "NTQS_CustomOrientation"`;
+		}
+		string $duplicatedFaceSel = `substitute $objectSel[$i] $faceSel[0] $duplicatedObjectWorld[0]`; // rename $faceSel to match duplicated object's name
+		// Bake pivot to selected face
+		if ($selectType == "fc" && size($faceSel) > 0 && $NTQS_CustomOrientation[0] == 1){
+			int $manipMode = `manipMoveContext -q -m Move`;
+			manipMoveOrient 3;
+			manipMoveAlignHandleToComponent($duplicatedFaceSel, {$duplicatedObjectWorld[0]}, {""}, "none", 0);
+			vector $manipOrientation = `manipPivot -q -o`;
+			manipMoveContext -e -m $manipMode Move;
+			manipPivot -o ($manipOrientation.x) ($manipOrientation.y) ($manipOrientation.z);
+			setToolTo moveSuperContext;
+			global float $GENtools_Maya_Version;
+			if ($GENtools_Maya_Version > 2016){
+				catchQuiet(`eval("bakeCustomToolPivot 0 1")`);
+			}
+			else{
+				catchQuiet(`eval("bakeCustomToolPivot")`);
+			}
+			xform -ro 0 0 0 $duplicatedObjectWorld[0];
+		}
+		else{
+			xform -ro 0 0 0 $duplicatedObjectWorld[0];
+		}
+		// Select duplicated object
+		select -r $duplicatedObjectWorld;
+		selectMode -co;
+		selectType -fc 1;
+		// Remove right faces from array
+		float $sn_angle_v = `optionVar -q "sn_angle_v"`;
+		if (`optionVar -ex "NTQS_NTSmoothingAngle"` == 1 && `optionVar -ex "NTQS_AngleTolerence"` == 1){
+			int $NTQS_NTSmoothingAngle[1] = `optionVar -q "NTQS_NTSmoothingAngle"`;
+			if ($NTQS_NTSmoothingAngle[0] == 0){
+				$sn_angle_v = `optionVar -q "NTQS_AngleTolerence"`;
+			}
+		}
+		select -r $objectFaces;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 1 0 0 -ob 0 $sn_angle_v;
+		$objectFaces = stringArrayRemove(`ls -sl -fl`, $objectFaces);
+		// Remove left faces from array
+		select -r $objectFaces;
+		polySelectConstraint -m 2 -t 0x0008 -o 1 -oa -1 0 0 -ob 0 $sn_angle_v;
+		$objectFaces = stringArrayRemove(`ls -sl -fl`, $objectFaces);
+		// Remove top faces from array
+		select -r $objectFaces;
+		polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 1 0 -ob 0 $sn_angle_v;
+		$objectFaces = stringArrayRemove(`ls -sl -fl`, $objectFaces);
+		// Remove bottom faces from array
+		select -r $objectFaces;
+		polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 -1 0 -ob 0 $sn_angle_v;
+		$objectFaces = stringArrayRemove(`ls -sl -fl`, $objectFaces);
+		// Remove front faces from array
+		select -r $objectFaces;
+		polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 0 1 -ob 0 $sn_angle_v;
+		$objectFaces = stringArrayRemove(`ls -sl -fl`, $objectFaces);
+		// Remove back faces from array
+		select -r $objectFaces;
+		polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 0 -1 -ob 0 $sn_angle_v;
+		$objectFaces = stringArrayRemove(`ls -sl -fl`, $objectFaces);
+		// Reset constraint
+		resetPolySelectConstraint;
+		// Rename array content to match original object's name
+		for($face=0;$face<size($objectFaces);++$face){
+			$objectFaces[$face] = `substitute $duplicatedObjectWorld[0] $objectFaces[$face] $objectSel[$i]`;
+		}
+		// Add to global array
+		appendStringArray($triplanarSel, $objectFaces, size($objectFaces));
+		// Delete duplicated object
+		delete $duplicatedObjectWorld;
+		// Clear arrays
+		clear $objectFaces;
+		clear $faceSel;
+		clear $objectParent;
+		clear $duplicatedObject;
+	}
+	// Get selection
+	select -r $objectSel;
+	if (size($triplanarSel) > 0){
+		selectMode -co;
+		selectType -fc 1;
+		select -r $triplanarSel;
+		print "";
+	}
+	else{
+		// Restore selection
+		if ($selectType != "object" && $selectType != "unknown"){
+			eval("selectMode -co; selectType -"+$selectType+" 1");
+		}
+		else{
+			selectMode -co;
+			selectMode -o;
+		}
+		select -r $currentSel;
+		warning -noContext "Could not select any faces, try lowering the angle threshold.";
+	}
+	// Clear arrays
+	clear $objectSel;
+	clear $triplanarSel;
+	if ($inViewMessageState == 1){
+		optionVar -iv inViewMessageEnable 1;
+	}
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+	repeatLast -ac "NT_QuickSelection();" -acl "Triplanar Selection";
+}
+
+global proc NT_mergeOldSets(){
+	string $NT_objectSets_filter = `itemFilter -byType objectSet`;
+	string $NT_selSets_filter = `itemFilter -byName "*NTSelSet_*"`;
+	string $NT_selSets_filtered = `itemFilter -in $NT_objectSets_filter $NT_selSets_filter`;
+	string $NT_selSets[] = `lsThroughFilter -na $NT_selSets_filtered`;
+	delete $NT_objectSets_filter;
+	delete $NT_selSets_filter;
+	delete $NT_selSets_filtered;
+	if (size($NT_selSets) > 0){
+		string $NT_selSetsMembers[] = `sets -q $NT_selSets`;
+		for ($i=0; $i<size($NT_selSetsMembers); ++$i){
+			catchQuiet(`sets -e -forceElement NormalToolkit_SelectionSet $NT_selSetsMembers[$i]`);
+		}
+		clear $NT_selSetsMembers;
+		delete $NT_selSets;
+	}
+}
+
+global proc NT_ViewSelectionSet(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_ViewSelectionSet()");
+}
+
+global proc NT_ViewFilletSet(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_ViewSelectionSet(setName='NormalToolkit_FilletSet')");
+}
+
+global proc string[] NT_GetSelectionSet(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	string $viewSelectionSet[] = python("ntoolkit.NT_ViewSelectionSet(returnSelection=True)");
+	return $viewSelectionSet;
+}
+
+global proc NT_ModifySelectionSet(int $selOperation){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	// Add to SelectionSet
+	if ($selOperation == 0){
+		python("ntoolkit.NT_ModifiySelectionSet(add=True)");
+	}
+	// Remove from SelectionSet
+	else if ($selOperation == 1){
+		python("ntoolkit.NT_ModifiySelectionSet(remove=True)");
+	}
+	// Empty SelectionSet
+	else if ($selOperation == 2){
+		python("ntoolkit.NT_ModifiySelectionSet(clear=True)");
+	}
+}
+
+global proc NT_ModifyFilletSet(int $selOperation){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	// Add to SelectionSet
+	if ($selOperation == 0){
+		python("ntoolkit.NT_ModifiySelectionSet(add=True, setName='NormalToolkit_FilletSet')");
+	}
+	// Remove from SelectionSet
+	else if ($selOperation == 1){
+		python("ntoolkit.NT_ModifiySelectionSet(remove=True, setName='NormalToolkit_FilletSet')");
+	}
+	// Empty SelectionSet
+	else if ($selOperation == 2){
+		python("ntoolkit.NT_ModifiySelectionSet(clear=True, setName='NormalToolkit_FilletSet')");
+	}
+}
+
+global proc NT_ProcessNormals(){
+	NT_Startup();
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_ProcessNormals()");
+}
+
+global proc NT_ProcessNormalsOptions(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_ProcessNormalsWin()");
+}
+
+// Startup
+global proc NT_Startup(){
+	python("import GENtools.tools.NormalToolkit.startup as nt_startup");
+	python("nt_startup.LoadScript().createScriptLoader().loadScript()");
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.loadPlugin()");
+}
+
+// Process Normals from Faces (slow)
+global proc VNTF_processNormalsV1(int $VNTF_processSelection){
+	// Turn off Undo to avoid memory leaks
+	if ((`optionVar -q "pn_undoOff_v"`) == 1){
+		undoInfo -swf 0;
+	}
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	// Start timer
+	float $startTime = `timerX`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		warning -noContext ("No objects selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+
+	string $originalSel[] = `ls -sl`;
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("instanceDict = ntoolkit.NT_InstanceDictionary(select=True)");
+	string $currentSel[] = `ls -sl`;
+
+	string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+	//string $objectShapes[] = `listRelatives -f -s -ni`;
+	string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+	$objectSel = `ls -l -ni $objectSel`;
+	$objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	string $objectHistory[1] = `listConnections -c 1 $currentSel`;
+	if (size($objectHistory) > 0){
+		$objectHistory = `listHistory -gl 1 -f 1 $objectHistory[0]`;
+		$objectHistory = stringArrayRemove($objectShapes, $objectHistory);
+		$currentSel = stringArrayRemove($objectHistory, $currentSel);
+	}
+	clear $objectShapes;
+	// Turn off In-view Messages
+	int $inViewMessageState = `optionVar -q inViewMessageEnable`;
+	optionVar -iv inViewMessageEnable 0;
+	select -cl;
+
+	// If NormalToolkit_SelectionSet does not exists, create it
+	python("ntoolkit.NT_CreateSelectionSet(setName='NormalToolkit_SelectionSet')");
+
+    string $NT_selSet[] = `sets -q NormalToolkit_SelectionSet`;
+	$NT_selSet = `ls -long $NT_selSet`;
+	string $processedFaces[];
+	int $processFinished;
+	// For each selected object
+	for ($i=0; $i<size($objectSel); ++$i){
+		// Get matching faces from selection set
+		string $setSelection[];
+		for ($face=0; $face<size($NT_selSet); ++$face){
+			string $faceArray[1] = {$NT_selSet[$face]};
+			string $matchSet = `match ("^"+$objectSel[$i]+"\\.f\\[.*\\]") $NT_selSet[$face]`;
+			if ($NT_selSet[$face] == $matchSet){
+				appendStringArray($setSelection, $faceArray, 1);
+			}
+		}
+		if (size($setSelection) >= 1){
+			appendStringArray($processedFaces, $setSelection, size($setSelection));
+			// Set vertex normals to maya default
+			select -r $objectSel[$i];
+			string $objectParent[1] = `listRelatives -p -fullPath`;
+			polyNormalPerVertex -ufn 1 $objectSel[$i];
+			// Delete history
+			if ((`optionVar -q "pn_deleteHistory_v"`) == 1){
+				delete -ch $objectSel[$i];
+			}
+			// Check display colors state
+			string $objShape[] = `listRelatives -fullPath -shapes -noIntermediate $objectSel[$i]`;
+			int $displayColors = 1;
+			if (size($objShape) > 0){
+				$displayColors = `getAttr ($objShape[0]+".displayColors")`;
+			}
+			// Create a variable with object's soft edges
+			selectMode -co;
+			selectType -eg 1;
+			SelectAll;
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -t 0x8000 -sm 2;
+			string $softEdgeSel[] = `ls -sl -fl`;
+			string $softEdgeSelSet = `sets -em`;
+			sets -e -add $softEdgeSelSet;
+			resetPolySelectConstraint;
+			// Get SelectionSet and setup for processing
+			select -r $setSelection;
+			ConvertSelectionToEdges;
+			polySelectConstraint -m 2 -t 0x8000 -sm 2;
+			string $edgeSel[] = `ls -sl -fl`;
+			resetPolySelectConstraint;
+			// If no soft edges detected, soften edges based on SetNormalAngle value from UI
+			if (size($edgeSel) <= 0){
+				select -r $setSelection;
+				ConvertSelectionToEdges;
+				polySelectConstraint -m 2 -t 0x8000 -a 1 -ab 0 `optionVar -q "sn_angle_v"`;
+				resetPolySelectConstraint;
+				$edgeSel = `ls -sl -fl`;
+				if (size($edgeSel) <= 0){
+					select -r $setSelection;
+					ConvertSelectionToEdges;
+					$edgeSel = `ls -sl -fl`;
+				}
+				polySoftEdge -a 180 -ch 0;
+			}
+			int $pn_faces_type = `optionVar -q "pn_faces_type"`;
+			if ($pn_faces_type == 1){
+				select -r $setSelection;
+			}
+			else{
+				ConvertSelectionToFaces;
+				select -d $setSelection;
+			}
+			// Set Vertex Normals on selected faces
+			string $processFaces[] = `filterExpand -sm 34`;
+			string $processFacesWorld[] = `ls -sl -fl`;
+			string $processFacesSet = `sets -fc 1`;
+			if (size($processFacesWorld) > 0){
+				// If object has a parent, unparent it while processing vertex normals
+				string $currentObject[1] = {$objectSel[$i]};
+				if (size($objectParent) > 0){
+					$currentObject = `parent -w $objectSel[$i]`;
+					select -r $processFacesSet;
+					$processFacesWorld = `ls -sl -fl`;
+				}
+				if ((`optionVar -q "pn_optimized_v"`) == 1){
+					global string $gMainProgressBar;
+					progressBar -e -bp -st "Processing Right Faces..." -max 6 $gMainProgressBar;
+					float $objectRotation[] = `xform -q -ro $currentObject[0]`;
+					if ((`optionVar -q "pn_resetRotations_v"`) == 1){
+						xform -ro 0 0 0 $currentObject[0];
+					}
+					// Process Right, Left, Top, Bottom, Front and Back faces.
+					select -r $processFacesWorld;
+					polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 1 0 0;
+					string $processRight[] = `ls -sl -fl`;
+					if (size(`ls -sl -fl`) > 0){
+						int $xValue = 1;
+						int $yValue = 0;
+						int $zValue = 0;
+						if ((`optionVar -q "pn_resetRotations_v"`) == 0){
+							vector $xyzVertex = averageFaceNormal($processRight);
+							$xValue = (python("round ("+$xyzVertex.x+", 0)"));
+							$yValue = (python("round ("+$xyzVertex.y+", 0)"));
+							$zValue = (python("round ("+$xyzVertex.z+", 0)"));
+						}
+						string $verticesList[] = `polyListComponentConversion -ff -tv`;
+						ConvertSelectionToEdges;
+						polySelectConstraint -m 2 -t 0x8000 -sm 2;
+						resetPolySelectConstraint;
+						string $verticesList2[] = `polyListComponentConversion -fe -tv`;
+						appendStringArray($verticesList, $verticesList2, size($verticesList2));
+						polyNormalPerVertex -xyz $xValue $yValue $zValue $verticesList;
+						clear $verticesList;
+						clear $verticesList2;
+					}
+					progressBar -e -s 1 -st "Processing Left Faces..." $gMainProgressBar;
+					select -r $processFacesWorld;
+					polySelectConstraint -m 2 -t 0x0008 -o 1 -oa -1 0 0;
+					string $processLeft[] = `ls -sl -fl`;
+					if (size(`ls -sl -fl`) > 0){
+						int $xValue = -1;
+						int $yValue = 0;
+						int $zValue = 0;
+						if ((`optionVar -q "pn_resetRotations_v"`) == 0){
+							vector $xyzVertex = averageFaceNormal($processLeft);
+							$xValue = (python("round ("+$xyzVertex.x+", 0)"));
+							$yValue = (python("round ("+$xyzVertex.y+", 0)"));
+							$zValue = (python("round ("+$xyzVertex.z+", 0)"));
+						}
+						string $verticesList[] = `polyListComponentConversion -ff -tv`;
+						ConvertSelectionToEdges;
+						polySelectConstraint -m 2 -t 0x8000 -sm 2;
+						resetPolySelectConstraint;
+						string $verticesList2[] = `polyListComponentConversion -fe -tv`;
+						appendStringArray($verticesList, $verticesList2, size($verticesList2));
+						polyNormalPerVertex -xyz $xValue $yValue $zValue $verticesList;
+						clear $verticesList;
+						clear $verticesList2;
+					}
+					progressBar -e -s 1 -st "Processing Top Faces..." $gMainProgressBar;
+					select -r $processFacesWorld;
+					polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 1 0;
+					string $processTop[] = `ls -sl -fl`;
+					if (size(`ls -sl -fl`) > 0){
+						int $xValue = 0;
+						int $yValue = 1;
+						int $zValue = 0;
+						if ((`optionVar -q "pn_resetRotations_v"`) == 0){
+							vector $xyzVertex = averageFaceNormal($processTop);
+							$xValue = (python("round ("+$xyzVertex.x+", 0)"));
+							$yValue = (python("round ("+$xyzVertex.y+", 0)"));
+							$zValue = (python("round ("+$xyzVertex.z+", 0)"));
+						}
+						string $verticesList[] = `polyListComponentConversion -ff -tv`;
+						ConvertSelectionToEdges;
+						polySelectConstraint -m 2 -t 0x8000 -sm 2;
+						resetPolySelectConstraint;
+						string $verticesList2[] = `polyListComponentConversion -fe -tv`;
+						appendStringArray($verticesList, $verticesList2, size($verticesList2));
+						polyNormalPerVertex -xyz $xValue $yValue $zValue $verticesList;
+						clear $verticesList;
+						clear $verticesList2;
+					}
+					progressBar -e -s 1 -st "Processing Bottom Faces..." $gMainProgressBar;
+					select -r $processFacesWorld;
+					polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 -1 0;
+					string $processBottom[] = `ls -sl -fl`;
+					if (size(`ls -sl -fl`) > 0){
+						int $xValue = 0;
+						int $yValue = -1;
+						int $zValue = 0;
+						if ((`optionVar -q "pn_resetRotations_v"`) == 0){
+							vector $xyzVertex = averageFaceNormal($processBottom);
+							$xValue = (python("round ("+$xyzVertex.x+", 0)"));
+							$yValue = (python("round ("+$xyzVertex.y+", 0)"));
+							$zValue = (python("round ("+$xyzVertex.z+", 0)"));
+						}
+						string $verticesList[] = `polyListComponentConversion -ff -tv`;
+						ConvertSelectionToEdges;
+						polySelectConstraint -m 2 -t 0x8000 -sm 2;
+						resetPolySelectConstraint;
+						string $verticesList2[] = `polyListComponentConversion -fe -tv`;
+						appendStringArray($verticesList, $verticesList2, size($verticesList2));
+						polyNormalPerVertex -xyz $xValue $yValue $zValue $verticesList;
+						clear $verticesList;
+						clear $verticesList2;
+					}
+					progressBar -e -s 1 -st "Processing Front Faces..." $gMainProgressBar;
+					select -r $processFacesWorld;
+					polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 0 1;
+					string $processFront[] = `ls -sl -fl`;
+					if (size(`ls -sl -fl`) > 0){
+						int $xValue = 0;
+						int $yValue = 0;
+						int $zValue = 1;
+						if ((`optionVar -q "pn_resetRotations_v"`) == 0){
+							vector $xyzVertex = averageFaceNormal($processFront);
+							$xValue = (python("round ("+$xyzVertex.x+", 0)"));
+							$yValue = (python("round ("+$xyzVertex.y+", 0)"));
+							$zValue = (python("round ("+$xyzVertex.z+", 0)"));
+						}
+						string $verticesList[] = `polyListComponentConversion -ff -tv`;
+						ConvertSelectionToEdges;
+						polySelectConstraint -m 2 -t 0x8000 -sm 2;
+						resetPolySelectConstraint;
+						string $verticesList2[] = `polyListComponentConversion -fe -tv`;
+						appendStringArray($verticesList, $verticesList2, size($verticesList2));
+						polyNormalPerVertex -xyz $xValue $yValue $zValue $verticesList;
+						clear $verticesList;
+						clear $verticesList2;
+					}
+					progressBar -e -s 1 -st "Processing Back Faces..." $gMainProgressBar;
+					select -r $processFacesWorld;
+					polySelectConstraint -m 2 -t 0x0008 -o 1 -oa 0 0 -1;
+					string $processBack[] = `ls -sl -fl`;
+					if (size(`ls -sl -fl`) > 0){
+						int $xValue = 0;
+						int $yValue = 0;
+						int $zValue = -1;
+						if ((`optionVar -q "pn_resetRotations_v"`) == 0){
+							vector $xyzVertex = averageFaceNormal($processBack);
+							$xValue = (python("round ("+$xyzVertex.x+", 0)"));
+							$yValue = (python("round ("+$xyzVertex.y+", 0)"));
+							$zValue = (python("round ("+$xyzVertex.z+", 0)"));
+						}
+						string $verticesList[] = `polyListComponentConversion -ff -tv`;
+						ConvertSelectionToEdges;
+						polySelectConstraint -m 2 -t 0x8000 -sm 2;
+						resetPolySelectConstraint;
+						string $verticesList2[] = `polyListComponentConversion -fe -tv`;
+						appendStringArray($verticesList, $verticesList2, size($verticesList2));
+						polyNormalPerVertex -xyz $xValue $yValue $zValue $verticesList;
+						clear $verticesList;
+						clear $verticesList2;
+					}
+					resetPolySelectConstraint;
+					/*if (size($softEdgeSelSet) > 0){
+						polySoftEdge -a 180 -ch 0 $softEdgeSelSet;
+					}*/
+					// Deselect processed faces
+					select -r $processFacesWorld;
+					select -d $processRight; clear $processRight;
+					select -d $processLeft; clear $processLeft;
+					select -d $processTop; clear $processTop;
+					select -d $processBottom; clear $processBottom;
+					select -d $processFront; clear $processFront;
+					select -d $processBack; clear $processBack;
+					if ((`optionVar -q "pn_resetRotations_v"`) == 1){
+						xform -ro $objectRotation[0] $objectRotation[1] $objectRotation[2] $currentObject[0];
+						clear $objectRotation;
+					}
+					progressBar -e -ep $gMainProgressBar;
+				}
+				// Process faces from any other angle
+				string $processPersp[] = `ls -sl -fl`;
+				if (size($processPersp) > 0){
+					global string $gMainProgressBar;
+					progressBar -e -bp -ii 1 -st "Processing Normals..." -max (size($processPersp)) $gMainProgressBar;
+					for ($processFace in $processPersp){
+						string $faceNormal[1] = `polyInfo -fn $processFace`;
+						string $faceNormalArray[] = stringToStringArray($faceNormal[0], " ");
+						float $xyz[] = { float($faceNormalArray[2]), float($faceNormalArray[3]), float($faceNormalArray[4]) };
+						string $verticesList[] = `polyListComponentConversion -ff -tv $processFace`;
+						//string $vertices[] = `ls -fl $verticesList`;
+						string $vertices[] = `filterExpand -sm 31 $verticesList`;
+						// For each vertex from the face
+						for ($vertex=0; $vertex<size($vertices); ++$vertex){				
+							int $locked[1] = `polyNormalPerVertex -q -fn $vertices[$vertex]`;
+							// If a vertex already has a custom normal, average with the face normal
+							if ($locked[0] == 1){
+								float $vertexNormal[] = `polyNormalPerVertex -q -xyz $vertices[$vertex]`;
+								vector $xyzVertex = << $vertexNormal[0], $vertexNormal[1], $vertexNormal[2] >>;
+								$xyzVertex += unit(<< $xyz[0], $xyz[1], $xyz[2] >>);
+								$xyzVertex = unit(($xyzVertex/2));
+								polyNormalPerVertex -xyz ($xyzVertex.x) ($xyzVertex.y) ($xyzVertex.z) $vertices[$vertex];
+								clear $vertexNormal;
+							}
+							// Otherwise, assign the same vertex normal as the face
+							else{
+								polyNormalPerVertex -xyz $xyz[0] $xyz[1] $xyz[2] $vertices[$vertex];
+							}
+							clear $locked;
+						}
+						clear $faceNormal;
+						clear $faceNormalArray;
+						clear $vertices;
+						if(`progressBar -q -ic $gMainProgressBar`){
+							break;
+						}
+						progressBar -e -s 1 $gMainProgressBar;
+					}
+					progressBar -e -ep $gMainProgressBar;
+				}
+				clear $processPersp;
+				// Reparent object
+				if (size($objectParent) > 0){
+					$currentObject = `parent $currentObject[0] $objectParent[0]`;
+					string $objectName[];
+					tokenize $objectSel[$i] "|" $objectName;
+					rename $currentObject[0] $objectName[(size($objectName)-1)];
+				}
+				clear $currentObject;
+				// Fix for viewport display
+				/*string $duplicatedObject[1] = `duplicate -rc $objectSel[$i]`;
+				transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $duplicatedObject[0] $objectSel[$i];
+				delete $duplicatedObject[0];*/
+				transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $objectSel[$i] $objectSel[$i];
+				$objShape = `listRelatives -fullPath -shapes -noIntermediate $objectSel[$i]`;
+				if ($displayColors == 0){
+					setAttr ($objShape[0]+".displayColors") 0;
+				}
+				// Remove Vertex Normals on contained vertices
+				string $vertexPerimeterList[] = `polyListComponentConversion -ff -tv -bo $setSelection`;
+				select -r $vertexPerimeterList;
+				invertSelection;
+				if (size(`ls -sl`) > 0){
+					polyNormalPerVertex -ufn 1;
+				}
+				clear $vertexPerimeterList;
+				// Remove Vertex Normals on hard edge faces
+				select -r $objectSel[$i];
+				selectMode -co;
+				selectType -eg 1;
+				SelectAll;
+				polySelectConstraint -m 2 -t 0x8000 -sm 1;
+				resetPolySelectConstraint;
+				string $vertexFaceList[] = `polyListComponentConversion -fe -tvf`;
+				$vertexFaceList = `filterExpand -sm 70 $vertexFaceList`;
+				string $vertexFaceRemoveList[] = `polyListComponentConversion -fe -tvf $softEdgeSel`;
+				$vertexFaceRemoveList = `filterExpand -sm 70 $vertexFaceRemoveList`;
+				string $unlockVertexList[] = stringArrayRemove($vertexFaceRemoveList, $vertexFaceList);
+				if (size($unlockVertexList) > 0){
+					polyNormalPerVertex -ufn 1 $unlockVertexList;
+				}
+				// Delete history
+				if ((`optionVar -q "pn_deleteHistory_v"`) == 1){
+					delete -ch $objectSel[$i];
+				}
+				clear $vertexFaceRemoveList;
+				clear $vertexFaceList;
+				clear $unlockVertexList;
+				clear $softEdgeSel;
+				clear $edgeSel;
+				clear $processFaces;
+				clear $processFacesWorld;
+				clear $setSelection;
+			}
+			clear $objectParent;
+			delete $softEdgeSelSet;
+			delete $processFacesSet;
+			// Display In-View message
+			if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+				optionVar -iv inViewMessageEnable 1;
+				inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Finished processing normals") -fade -pos midCenterTop -fontSize 9;
+				optionVar -iv inViewMessageEnable 0;
+			}
+			$processFinished = 1;
+		}
+		else{
+			if ($processFinished <= 0){
+				if ($inViewMessageState == 1){
+					optionVar -iv inViewMessageEnable 1;
+					inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No Selection Set for object: "+$objectSel[$i]) -fade -pos midCenterTop -fontSize 9;
+					optionVar -iv inViewMessageEnable 0;
+				}
+			}
+			print ("// Warning: No Selection Set for object: "+$objectSel[$i]+" //\n");
+		}
+	}
+	// Restore selection
+	select -r $objectSel;
+	if ($selectType != "object" && $selectType != "unknown"){
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+	}
+	if (size($originalSel) > 0){
+		$processedFaces = stringArrayRemove($originalSel, $processedFaces);
+		if (size($processedFaces) == 0){
+			$originalSel = NT_GetSelectionSet();
+			select -add $originalSel;
+		}
+		else{
+			string $currentSelValid[];
+			for ($obj in $originalSel){
+				if (`objExists $obj`){
+					$currentSelValid[size($currentSelValid)] = $obj;
+				}
+			}
+			select -add $currentSelValid;
+			clear $currentSelValid;
+		}
+	}
+	clear $currentSel;
+	clear $originalSel;
+
+	python("ntoolkit.NT_PropagateInstances(instanceDict, select=True)");
+
+	// Turn on In-view messages
+	if ($inViewMessageState == 1){
+		optionVar -iv inViewMessageEnable 1;
+	}
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+	// Turn on Undo
+	if ((`optionVar -q "pn_undoOff_v"`) == 1){
+		undoInfo -swf 1;
+	}
+	// Print script execution time
+	float $totalTime = `timerX -startTime $startTime`;
+	print ("Finished processing normals in "+$totalTime+" seconds.\n");
+}
+
+// Process Normals from Hard Edges & Vertex Faces (very slow)
+global proc VNTF_processNormalsV2(){
+	undoInfo -swf 0; // Turn off Undo to avoid memory leaks
+	float $startTime = `timerX`; // start timer
+	string $currentSel[] = `ls -sl -fl`;
+	polySoftEdge -a 0 -ch 0; // harden
+	select -r $currentSel;
+	ConvertSelectionToVertexFaces;
+	invertSelection;
+	polyNormalPerVertex -fn 1;
+	invertSelection;
+	selectType -v 1;
+	ConvertSelectionToVertices;
+	string $vertices[] = `ls -sl -fl`;
+	global string $gMainProgressBar;
+	progressBar -e -bp -ii 1 -st "Processing Normals..." -max (size($vertices)) $gMainProgressBar;
+	progressBar -e -s 1 $gMainProgressBar;
+	progressBar -e -s -1 $gMainProgressBar;
+	for ($vertex=0; $vertex<size($vertices); ++$vertex){
+		select -r $vertices[$vertex];
+		float $xyz[] = `polyNormalPerVertex -q -xyz`;
+		int $locked[] = `polyNormalPerVertex -q -fn`;
+		int $index = intArrayFind(1, 0, $locked);
+		float $X = $xyz[(3*$index)];
+		float $Y = $xyz[((3*$index)+1)];
+		float $Z = $xyz[((3*$index)+2)];
+		polyNormalPerVertex -xyz $X $Y $Z;
+		if(`progressBar -q -ic $gMainProgressBar`){
+			break;
+		}
+		progressBar -e -s 1 $gMainProgressBar;
+	}
+	selectMode -o;
+	polySoftEdge -a 180 -ch 0; // soften
+	progressBar -e -ep $gMainProgressBar;
+	undoInfo -swf 1; // Turn on Undo
+	// Print script execution time
+	float $totalTime = `timerX -startTime $startTime`;
+	print ("Finished processing normals in "+$totalTime+" seconds.\n");
+}
+
+// Process Normals from Extracted & Separated Faces (faster)
+global proc VNTF_processNormalsV3(int $VNTF_processSelection){
+	// Turn off Undo to avoid memory leaks
+	if ((`optionVar -q "pn_undoOff_v"`) == 1 || (`optionVar -q "pn_fixMem_v"`) == 1){
+		undoInfo -swf 0;
+	}
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	// Start timer
+	float $startTime = `timerX`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		warning -noContext ("No objects selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+
+	string $originalSel[] = `ls -sl`;
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("instanceDict = ntoolkit.NT_InstanceDictionary(select=True)");
+	string $currentSel[] = `ls -sl`;
+
+	string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+	//string $objectShapes[] = `listRelatives -f -s -ni`;
+	string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+	$objectSel = `ls -l -ni $objectSel`;
+	$objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	string $objectHistory[1] = `listConnections -c 1 $currentSel`;
+	if (size($objectHistory) > 0){
+		$objectHistory = `listHistory -gl 1 -f 1 $objectHistory[0]`;
+		$objectHistory = stringArrayRemove($objectShapes, $objectHistory);
+		$currentSel = stringArrayRemove($objectHistory, $currentSel);
+	}
+	clear $objectShapes;
+	// Turn off In-view Messages
+	int $inViewMessageState = `optionVar -q inViewMessageEnable`;
+	optionVar -iv inViewMessageEnable 0;
+	int $shellNum[1] = `polyEvaluate -s $objectSel`;
+	select -cl;
+
+	// If NormalToolkit_SelectionSet does not exists, create it
+	python("ntoolkit.NT_CreateSelectionSet(setName='NormalToolkit_SelectionSet')");
+
+    string $NT_selSet[] = `sets -q NormalToolkit_SelectionSet`;
+	$NT_selSet = `ls -long $NT_selSet`;
+	string $processedFaces[];
+	int $processFinished;
+	// Progress bar
+	global string $gMainProgressBar;
+	progressBar -e -bp -st "Processing Normals..." -max ((size($objectSel)*20)+($shellNum[0]*1)) $gMainProgressBar;
+	progressBar -e -s 1 $gMainProgressBar;
+	progressBar -e -s -1 $gMainProgressBar;
+	int $emptySelectionSet;
+	int $outlinerPosition;
+	python("import GENtools.core.general.panels as gpanels");
+
+	// Get weighted hard edges intersections
+	int $weightedHardEdgeIntersections[] = {0, 0, 0, 0};
+	if (`optionVar -exists "NTPN_WeightedHardEdgeIntersections"`){
+		$weightedHardEdgeIntersections = `optionVar -query "NTPN_WeightedHardEdgeIntersections"`;
+	}
+
+	// For each selected object
+	for ($i=0; $i<size($objectSel); ++$i){
+		// Get current outliner position
+		$outlinerPosition = python("gpanels.getOutlinerPosition('"+$objectSel[$i]+"')");
+		// Get matching faces from selection set
+		string $setSelection[];
+		for ($face=0; $face<size($NT_selSet); ++$face){
+			string $faceArray[1] = {$NT_selSet[$face]};
+			string $matchSet = `match ("^"+$objectSel[$i]+"\\.f\\[.*\\]") $NT_selSet[$face]`;
+			if ($NT_selSet[$face] == $matchSet){
+				appendStringArray($setSelection, $faceArray, 1);
+			}
+		}
+		// If not bevels set, check fillets set
+		$emptySelectionSet = 0;
+		if (size($setSelection) == 0){
+			$setSelection = python("ntoolkit.NT_ViewSelectionSet('"+$objectSel[$i]+"', returnSelection=True, setName='NormalToolkit_FilletSet')");
+			$emptySelectionSet = 1;
+		}
+		// Set vertex normal method
+		int $overrideVertexNormalMethod[] = {0, 0, 0, 0};
+		int $vertexNormalMethod = `getAttr ($objectSel[$i]+".vertexNormalMethod")`;
+		if (`optionVar -exists "NTPN_OverrideVertexNormalMethod"`){
+			$overrideVertexNormalMethod = `optionVar -query "NTPN_OverrideVertexNormalMethod"`;
+		}
+		if ($overrideVertexNormalMethod[0] == 1){
+			setAttr ($objectSel[$i]+".vertexNormalMethod") 0;
+		}
+		progressBar -e -s 1 $gMainProgressBar;
+		int $objectFaceCount[1] = `polyEvaluate -f $objectSel[$i]`;
+		int $errorSelectionSet = 0;
+		int $errorFilletSet = 0;
+		if ((size($setSelection) >= 1) && (size($setSelection) < $objectFaceCount[0])){
+			if (!$emptySelectionSet){
+				// Remove bevels from fillets set
+				if (`objExists "NormalToolkit_FilletSet"` && `objectType "NormalToolkit_FilletSet"` == "objectSet"){
+					sets -edit -noWarnings -remove "NormalToolkit_FilletSet" $setSelection;
+				}
+			}
+			appendStringArray($processedFaces, $setSelection, size($setSelection));
+			string $objectParent[1] = `listRelatives -p -fullPath $objectSel[$i]`;
+			// Fix memory bugs
+			if ((`optionVar -q "pn_fixMem_v"`) == 1){
+				progressBar -e -st "Flushing memory..." -s 1 $gMainProgressBar;
+				progressBar -e -s -1 $gMainProgressBar;
+				// Duplicate current object and delete old one
+				string $duplicatedObject[1] = `duplicate -rc $objectSel[$i]`;
+				delete $objectSel[$i];
+				if (size($objectParent) > 0){
+					$duplicatedObject = `parent -w $duplicatedObject[0]`;
+				}
+				// Empty Selection Set for duplicated object
+				string $faceArray[] = `polyListComponentConversion -tf $duplicatedObject[0]`;
+				sets -e -rm NormalToolkit_SelectionSet $faceArray;
+				clear $faceArray;
+				// Create Selection Set array for duplicated object
+				string $duplicatedSetSel[];
+				for ($face=0; $face<size($setSelection); ++$face){
+					string $faceArray[] = {`substitute $objectSel[$i] $setSelection[$face] $duplicatedObject[0]`};
+					appendStringArray($duplicatedSetSel, $faceArray, 1);
+				}
+				select -r $duplicatedObject[0];
+				NT_CopyMesh;
+				delete $duplicatedObject[0];
+				NT_PasteMesh;
+				// Add array to Selection Set
+				sets -e -forceElement NormalToolkit_SelectionSet $duplicatedSetSel;
+				if (size($objectParent) > 0){
+					$duplicatedObject = `parent $duplicatedObject[0] $objectParent[0]`;
+				}
+				string $objectName[];
+				tokenize $objectSel[$i] "|" $objectName;
+				rename $duplicatedObject[0] $objectName[(size($objectName)-1)];
+			}
+			// Save object transforms in empty group
+			string $objectTransforms;
+			if (size($objectParent) > 0){
+				$objectTransforms = `group -em -p $objectParent[0]`;
+			}
+			else {
+				$objectTransforms = `group -em -w`;
+			}
+			copyAttr -v -ic -ksc -oc $objectSel[$i] $objectTransforms;
+			int $objectDN[1] = `polyOptions -q -dn $objectSel[$i]`;
+			int $objectPT[1] = `polyOptions -q -pt $objectSel[$i]`;
+			int $objectF[1] = `polyOptions -q -f $objectSel[$i]`;
+			int $objectPF[1] = `polyOptions -q -pf $objectSel[$i]`;
+			float $objectSN[1] = `polyOptions -q -sn $objectSel[$i]`;
+			int $objectDB[1] = `polyOptions -q -db $objectSel[$i]`;
+			int $objectDC[1] = `polyOptions -q -dc $objectSel[$i]`;
+			int $objectDMB[1] = `polyOptions -q -dmb $objectSel[$i]`;
+			float $objectSB[1] = `polyOptions -q -sb $objectSel[$i]`;
+			int $objectAE[1] = `polyOptions -q -ae $objectSel[$i]`;
+			int $objectSE[1] = `polyOptions -q -se $objectSel[$i]`;
+			int $objectHE[1] = `polyOptions -q -he $objectSel[$i]`;
+			progressBar -e -st "Processing Normals..." -s 1 $gMainProgressBar;
+			// Set vertex normals to maya default
+			select -r $objectSel[$i];
+			//polyNormalPerVertex -ufn 1 $objectSel[$i];
+			// Delete history
+			if ((`optionVar -q "pn_deleteHistory_v"`) == 1){
+				delete -ch $objectSel[$i];
+			}
+			// Check display colors state
+			string $objShape[] = `listRelatives -fullPath -shapes -noIntermediate $objectSel[$i]`;
+			int $displayColors = 1;
+			if (size($objShape) > 0){
+				$displayColors = `getAttr ($objShape[0]+".displayColors")`;
+			}
+			// Add edge selection in memory
+			selectMode -co;
+			selectType -eg 1;
+			select -r $setSelection;
+			ConvertSelectionToEdges;
+			SelectAll;
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -t 0x8000 -sm 2;
+			resetPolySelectConstraint;
+			if (size(`ls -sl`) > 0){
+				polySoftEdge -a 180 -ch 0;
+			}
+			progressBar -e -st "Separating shells..." -s 1 $gMainProgressBar;
+			// Get SelectionSet and setup for processing
+			string $softEdgeSelSet = `sets -em`;
+			selectType -pf 1;
+			select -r $setSelection;
+			string $separateObjects[];
+			string $separateObjectsParent[1];
+			if (catchQuiet(`polySeparate -ch 0 $objectSel[$i]`)){
+				$separateObjects = {$objectSel[$i]};
+			}
+			else{
+				$separateObjects = `ls -sl -o -fl`;
+				$separateObjectsParent = `listRelatives -p -fullPath $separateObjects[0]`;
+			}
+			string $extractedObjects[];
+			string $extractedObjectsParent[];
+			string $extractedFillets[];
+			string $extractedFilletsParent[];
+			string $filletSelectionSet = `sets -em -fc 1`;
+			for ($obj=0; $obj<size($separateObjects); ++$obj){
+				select -r $separateObjects[$obj];
+				SelectFacetMask;
+				if (size(`ls -sl`) > 0){
+					int $separateObjectsFaceComponent[1] = `polyEvaluate -faceComponent $separateObjects[$obj]`;
+					int $separateObjectsFace[1] = `polyEvaluate -face $separateObjects[$obj]`;
+					if ($separateObjectsFaceComponent[0] < $separateObjectsFace[0]){
+						polyChipOff -ch 0 -kft 1 -dup 0 -off 0;
+						if (catchQuiet(`polySeparate -ch 0 -rs 1 $separateObjects[$obj]`)){
+							$errorSelectionSet = 1;
+						}
+						// fix polySeparate not always selecting objects
+						string $extractedShapes[] = `ls -long -dagObjects -noIntermediate -type "mesh" $separateObjects[$obj]`;
+						string $extractedSel[] = `listRelatives -fullPath -parent -noIntermediate -type "transform" $extractedShapes`;
+						select -r $extractedSel;
+						// append extractedObjects array
+						string $extractedObj[1] = `ls -sl -fl`;
+						string $extractedObjParent[1] = `listRelatives -p -fullPath $extractedObj[0]`;
+						appendStringArray($extractedObjects, `ls -sl -fl`, size(`ls -sl -fl`));
+						appendStringArray($extractedObjectsParent, $extractedObjParent, 1);
+					}
+					else if (size($separateObjects) <= 1){
+						$errorSelectionSet = 1;
+					}
+				}
+
+				// Get fillet selection
+				// Create sets and return sets name
+				string $filletSets[] = python("ntoolkit.NT_ViewSelectionSet('"+$separateObjects[$obj]+"', returnAsSets=True, setName='NormalToolkit_FilletSet')");
+				string $filletFaces[];
+				string $filletObject[];
+				string $separatedFillets[];
+				for ($set=0; $set<size($filletSets); ++$set){
+					// Get fillet faces from set and delete
+					$filletFaces = `sets -query $filletSets[$set]`;
+					delete $filletSets[$set];
+					// Get fillet object name
+					$filletObject = `ls -objectsOnly $filletFaces`;
+					// Extract fillets
+					if (size($filletFaces) > 0){
+						sets -e -forceElement $filletSelectionSet $filletFaces;
+						polyChipOff -ch 0 -kft 1 -dup 0 -off 0 $filletFaces;
+						if (catchQuiet($separatedFillets = `polySeparate -ch 0 -rs 1 $filletObject`)){
+							$errorFilletSet = 1;
+						}
+						if (size($separatedFillets) > 0){
+							appendStringArray($extractedFillets, $separatedFillets, size($separatedFillets));
+							appendStringArray($extractedFilletsParent, `listRelatives -p -fullPath $separatedFillets[0]`, 1);
+						}
+					}
+				}
+				clear $filletSets;
+				clear $filletFaces;
+				clear $filletObject;
+				clear $separatedFillets;
+			}
+
+			progressBar -e -st "Processing Normals..." -s 1 $gMainProgressBar;
+			if ($errorSelectionSet <= 0){
+				// Set vertex normal method
+				string $extractedShapes[] = `ls -l -dag -ni -o -typ "mesh" $extractedObjects $extractedFillets`;
+				for ($obj=0; $obj<size($extractedShapes); ++$obj){
+					if ($overrideVertexNormalMethod[0] == 1){
+						setAttr ($extractedShapes[$obj]+".vertexNormalMethod") 0;
+					}
+					else{
+						setAttr ($extractedShapes[$obj]+".vertexNormalMethod") $vertexNormalMethod;
+					}
+				}
+				clear $extractedShapes;
+
+				// Unlock bevels & fillets - maybe should unlock all instead?
+				polyNormalPerVertex -ufn 1 $extractedObjects $extractedFillets;
+				// Select all faces except bevels & fillets
+				select -r $extractedObjects $extractedFillets;
+				SelectFacetMask;
+				string $objectSet[] = `ls -sl -o -fl`;
+				$objectSet = `listRelatives -p -ap -fullPath $objectSet`;
+				string $objSetSelection[] = `ls -sl -fl`;
+				SelectAll;
+				progressBar -e -s 1 $gMainProgressBar;
+				select -d $objSetSelection;
+				clear $objSetSelection;
+				// Store vertices list to lock normals
+				string $verticesList[] = `polyListComponentConversion -ff -tv`;
+				string $filletsVertices[] = `polyListComponentConversion -ff -tv $extractedFillets`;
+				appendStringArray($verticesList, $filletsVertices, size($filletsVertices));
+				progressBar -e -s 1 $gMainProgressBar;
+				// Create a variable with object's soft edges
+				selectType -eg 1;
+				string $edgeSel[] = `ls -sl -fl`;
+				// Add both extracted bevels & fillets and separated objects
+				selectMode -o;
+				select -r $separateObjects;
+				select -add $extractedObjects $extractedFillets;
+				selectMode -co;
+				SelectAll;
+				progressBar -e -s 1 $gMainProgressBar;
+				// Selection constraint to find soft edges
+				polySelectConstraint -m 2 -t 0x8000 -sm 2;
+				resetPolySelectConstraint;
+				select -add $edgeSel;
+				sets -e -add $softEdgeSelSet;
+				// Lock main faces and fillets faces
+				polyNormalPerVertex -fn 1 $verticesList;
+				selectMode -o;
+				progressBar -e -s 1 $gMainProgressBar;
+
+				// Re-combine objects
+				for ($obj=0; $obj<size($extractedObjectsParent); ++$obj){
+					string $childrenObjects[] = `listRelatives -c -fullPath $extractedObjectsParent[$obj]`;
+
+					string $currentObjects[] = stringArrayRemove($objectSet, $childrenObjects);
+					string $currentObjectSet[] = stringArrayRemove($currentObjects, $childrenObjects);
+					string $currentFilletSet[] = stringArrayRemove($currentObjectSet, $childrenObjects);
+
+					string $fCurrentObjectSet[];
+					for ($cfs=0; $cfs<size($currentFilletSet); ++$cfs){
+						if (stringArrayContains($currentFilletSet[$cfs], $extractedFilletsParent)){
+							string $fChildrenObjects[] = `listRelatives -c -fullPath $currentFilletSet[$cfs]`;
+							string $fCurrentObj[] = stringArrayRemove($objectSet, $fChildrenObjects);
+							string $fCurrentObjSet[] = stringArrayRemove($fCurrentObj, $fChildrenObjects);
+							appendStringArray($fCurrentObjectSet, $fCurrentObjSet, size($fCurrentObjSet));
+							clear $fChildrenObjects;
+							clear $fCurrentObj;
+							clear $fCurrentObjSet;
+						}
+					}
+
+					string $combinedObjects[1];
+					// Combine extracted fillets & bevels
+					if (size($fCurrentObjectSet) > 0){
+						string $fCombinedObjects[1] = `polyUnite -ch 0 -mergeUVSets 1 $fCurrentObjectSet $currentObjectSet`;
+						// Check if objects still exists before combining
+						for ($co=0; $co<size($currentObjects); ++$co){
+							if (!`objExists $currentObjects[0]`){
+								stringArrayRemoveAtIndex($co, $currentObjects);
+							}
+						}
+						if (size($currentObjects) > 0){
+							$combinedObjects = `polyUnite -ch 0 -mergeUVSets 1 $currentObjects $fCombinedObjects`;
+						}
+						else{
+							$combinedObjects = $fCombinedObjects;
+						}
+						clear $fCurrentObjectSet;
+					}
+					// Combine extracted bevels
+					else{
+						$combinedObjects = `polyUnite -ch 0 -mergeUVSets 1 $currentObjects $currentObjectSet`;
+					}
+
+					// If object has a parent, re-parent it
+					if (size($separateObjectsParent) > 0){
+						$combinedObjects = `parent $combinedObjects[0] $separateObjectsParent[0]`;
+					}
+					clear $childrenObjects;
+					clear $currentObjects;
+					clear $currentObjectSet;
+					clear $combinedObjects;
+
+					// Progress bar
+					int $divideNum = (floor((size($extractedObjectsParent))/(size($separateObjects))));
+					if ($divideNum <= 0){
+						$divideNum = 1;
+					}
+					int $currentNum = (($obj+1)/$divideNum);
+					for ($num=0; $num<size($separateObjects); ++$num){
+						if ($currentNum == $num){
+							progressBar -e -s 1 $gMainProgressBar;
+						}
+					}
+				}
+
+				clear $extractedObjects;
+				clear $extractedObjectsParent;
+				progressBar -e -s 1 $gMainProgressBar;
+				if (size($separateObjectsParent) > 0){
+					$separateObjects = `listRelatives -c -fullPath $separateObjectsParent`;
+				}
+				else{
+					$separateObjects = `ls -sl -o -fl`;
+				}
+				select -r $separateObjects;
+				SelectFacetMask;
+				if (size(`ls -sl`) > 0){
+					invertSelection; // bug?
+				}
+				$setSelection = `ls -sl -fl`;
+				for ($obj=0; $obj<size($separateObjects); ++$obj){
+					polyMergeVertex -d 0.001 -am 1 -ch 0 $separateObjects[$obj];
+				}
+				progressBar -e -st "Re-combining shells..." -s 1 $gMainProgressBar;
+				string $faceSelectionSet = `sets $setSelection`;
+				string $combinedObjects[1] = {$separateObjects[0]};
+				if (size($separateObjectsParent) > 0){
+					//$combinedObjects = `polyUnite -ch 0 -mergeUVSets 1 -centerPivot $separateObjectsParent`;
+					$combinedObjects = `polyUnite -ch 0 -mergeUVSets 1 $separateObjectsParent`;
+				}
+				// If object has a parent, re-parent it
+				if (size($objectParent) > 0){
+					parent $combinedObjects[0] $objectParent[0];
+				}
+				//delete -ch;
+				if(`objExists $objectSel[$i]`){
+					delete $objectSel[$i];
+				}
+				string $objectName[];
+				tokenize $objectSel[$i] "|" $objectName;
+				rename $combinedObjects[0] $objectName[(size($objectName)-1)];
+				// Empty Selection Set and add new selection
+				string $faceArray[] = `polyListComponentConversion -tf $objectSel[$i]`;
+				sets -e -rm NormalToolkit_SelectionSet $faceArray;
+				sets -e -rm NormalToolkit_FilletSet $faceArray;
+				clear $faceArray;
+				select -r $faceSelectionSet;
+				// deselect fillet selection
+				string $filletSelection[] = `sets -q $filletSelectionSet`;
+				select -deselect $filletSelection;
+				// add current selection to selection set
+				$setSelection = `ls -sl -fl`;
+				delete $faceSelectionSet;
+				if (size($setSelection) > 0){
+					sets -e -forceElement NormalToolkit_SelectionSet $setSelection;
+				}
+				if (size($filletSelection) > 0){
+					sets -e -forceElement NormalToolkit_FilletSet $filletSelection;
+				}
+				progressBar -e -st "Processing Normals..." -s 1 $gMainProgressBar;
+				string $vertexBorder[] = `polyListComponentConversion -ff -tv -bo $setSelection`;
+				$vertexBorder = `polyListComponentConversion -fv -tuv $vertexBorder`;
+				progressBar -e -s 1 $gMainProgressBar;
+				if (size($vertexBorder) > 0){
+					polyMergeUV -d 0.0001 -ch 0 $vertexBorder;
+				}
+				clear $vertexBorder;
+				clear $verticesList;
+				clear $objectSet;
+				progressBar -e -s 1 $gMainProgressBar;
+				select -r $objectSel[$i];
+				selectMode -o;
+				// Restore object transforms
+				$combinedObjects = `parent $objectSel[$i] $objectTransforms`;
+				makeIdentity -a 1 -t 1 -r 1 -s 1 -n 0 -pn 1;
+				if (size($objectParent) > 0){
+					parent $combinedObjects[0] $objectParent[0];
+				}
+				else {
+					parent -w $combinedObjects[0];
+				}
+				copyAttr -v -ic -ksc -oc $objectTransforms $objectSel[$i];
+				matchTransform -piv $objectSel[$i] $objectTransforms;
+				delete $objectTransforms;
+				progressBar -e -s 1 $gMainProgressBar;
+				if ($objectPT[0] == 1){
+					polyOptions -pt -dn $objectDN[0] $objectSel[$i];
+				}
+				else if ($objectF[0] == 1){
+					polyOptions -f -dn $objectDN[0] $objectSel[$i];
+				}
+				else if ($objectPF[0] == 1){
+					polyOptions -pf -dn $objectDN[0] $objectSel[$i];
+				}
+				polyOptions -sn $objectSN[0] $objectSel[$i];
+				polyOptions -db $objectDB[0] $objectSel[$i];
+				polyOptions -dc $objectDC[0] $objectSel[$i];
+				polyOptions -dmb $objectDMB[0] $objectSel[$i];
+				polyOptions -sb $objectSB[0] $objectSel[$i];
+				if ($objectAE[0] == 1){
+					polyOptions -ae $objectSel[$i];
+				}
+				else if ($objectSE[0] == 1){
+					polyOptions -se $objectSel[$i];
+				}
+				else if ($objectHE[0] == 1){
+					polyOptions -he $objectSel[$i];
+				}
+				clear $combinedObjects;
+				clear $objectParent;
+				clear $objectDN; clear $objectPT; clear $objectF; clear $objectPF; clear $objectSN; clear $objectDB; clear $objectDC; clear $objectDMB; clear $objectSB; clear $objectAE; clear $objectSE; clear $objectHE;
+				progressBar -e -s 1 $gMainProgressBar;
+				// Add object to ViewSelectedSet
+				if (`objExists modelPanel4ViewSelectedSet`){
+					sets -e -fe modelPanel4ViewSelectedSet $objectSel[$i];
+				}
+				// If no soft edges detected, soften edges based on SetNormalAngle value from UI
+				select -r $softEdgeSelSet;
+				string $softEdgeSel[] = `ls -sl -fl`;
+				if (size($softEdgeSel) <= 0){
+					select -r $setSelection;
+					ConvertSelectionToEdges;
+					polySelectConstraint -m 2 -t 0x8000 -a 1 -ab 0 `optionVar -q "sn_angle_v"`;
+					resetPolySelectConstraint;
+					$softEdgeSel = `ls -sl -fl`;
+					if (size($softEdgeSel) <= 0){
+						select -r $setSelection;
+						ConvertSelectionToEdges;
+						$softEdgeSel = `ls -sl -fl`;
+						sets -e -add $softEdgeSelSet;
+					}
+				}
+				string $softEdgeNode[] = `polySoftEdge -a 180 -ch 0 $softEdgeSel`;
+
+				// Weighted Hard Edges
+				string $weightedHardEdges[];
+				if ($weightedHardEdgeIntersections[0] == 1){
+					string $weightedFacesSet = `sets $setSelection $filletSelection`;
+					$weightedHardEdges = python("ntoolkit.NT_ProcessWeightedHardEdge('"+$objectSel[$i]+"', '"+$weightedFacesSet+"', '"+$softEdgeSelSet+"')");
+					delete $weightedFacesSet;
+				}
+
+				delete $softEdgeSelSet;
+				progressBar -e -s 1 $gMainProgressBar;
+				select -r $setSelection;
+				ConvertSelectionToEdges;
+				polySelectConstraint -m 2 -t 0x8000 -sm 2;
+				resetPolySelectConstraint;
+				$edgeSel = `ls -sl -fl`;
+				ConvertSelectionToFaces;
+				string $currentFaceSel[] = `filterExpand -sm 34`;
+				polySoftEdge -a 180 -ch 0 $softEdgeSel;
+				progressBar -e -s 1 $gMainProgressBar;
+				// Fix for viewport display 
+				/*string $duplicatedObject[1] = `duplicate -rc $objectSel[$i]`;
+				transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $duplicatedObject[0] $objectSel[$i];
+				delete $duplicatedObject[0];*/
+				transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $objectSel[$i] $objectSel[$i];
+				$objShape = `listRelatives -fullPath -shapes -noIntermediate $objectSel[$i]`;
+				if ($displayColors == 0){
+					setAttr ($objShape[0]+".displayColors") 0;
+				}
+				progressBar -e -s 1 $gMainProgressBar;
+				// Remove Vertex Normals on contained vertices
+				string $vertexPerimeterList[] = `polyListComponentConversion -ff -tv -bo $setSelection`;
+				$filletSelection = `sets -q $filletSelectionSet`;
+				delete $filletSelectionSet;
+				$filletSelection = `polyListComponentConversion -ff -tv -bo $filletSelection`;
+				select -r $vertexPerimeterList $filletSelection;
+				if (size($weightedHardEdges) > 0){
+					select -add `polyListComponentConversion -fe -tv $weightedHardEdges`;
+				}
+				if (size(`ls -sl`) > 0){
+					invertSelection; // bug?
+					if (size(`ls -sl`) > 0){
+						polyNormalPerVertex -ufn 1;
+					}
+				}
+				clear $vertexPerimeterList;
+				// Remove Vertex Normals on hard edge faces
+				select -r $objectSel[$i];
+				selectMode -co;
+				selectType -eg 1;
+				SelectAll;
+				polySelectConstraint -m 2 -t 0x8000 -sm 1;
+				resetPolySelectConstraint;
+				progressBar -e -s 1 $gMainProgressBar;
+				if (size($weightedHardEdges) > 0){
+					select -d $weightedHardEdges;
+				}
+				string $vertexFaceList[] = `polyListComponentConversion -fe -tvf`;
+				$vertexFaceList = `filterExpand -sm 70 $vertexFaceList`;
+				string $vertexFaceRemoveList[] = `polyListComponentConversion -fe -tvf $softEdgeSel`;
+				$vertexFaceRemoveList = `filterExpand -sm 70 $vertexFaceRemoveList`;
+				string $unlockVertexList[] = stringArrayRemove($vertexFaceRemoveList, $vertexFaceList);
+				if (size($unlockVertexList) > 0){
+					polyNormalPerVertex -ufn 1 $unlockVertexList;
+				}
+				clear $vertexFaceRemoveList;
+				clear $vertexFaceList;
+				clear $unlockVertexList;
+				// Delete history
+				if ((`optionVar -q "pn_deleteHistory_v"`) == 1){
+					delete -ch $objectSel[$i];
+				}
+				clear $edgeSel;
+				clear $softEdgeSel;
+				clear $currentFaceSel;
+				clear $setSelection;
+
+				// Reorder outliner position
+				int $reorderPosition = $outlinerPosition - python("gpanels.getOutlinerPosition('"+$objectSel[$i]+"')");
+				reorder -relative $reorderPosition $objectSel[$i];
+
+				// Restore vertex normal method
+				setAttr ($objectSel[$i]+".vertexNormalMethod") $vertexNormalMethod;
+				clear $overrideVertexNormalMethod;
+				
+				progressBar -e -s 1 $gMainProgressBar;
+				// Display In-View message
+				if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+					optionVar -iv inViewMessageEnable 1;
+					inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Finished processing normals") -fade -pos midCenterTop -fontSize 9;
+					optionVar -iv inViewMessageEnable 0;
+				}
+				$processFinished = 1;
+			}
+			else{
+				delete $softEdgeSelSet;
+				delete $objectTransforms;
+				clear $extractedObjects;
+				clear $extractedObjectsParent;
+				clear $setSelection;
+			}
+		}
+		else if (size($setSelection) >= $objectFaceCount[0] || $errorSelectionSet > 0){
+			if ($processFinished <= 0){
+				if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+					optionVar -iv inViewMessageEnable 1;
+					inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> Problem with Selection Set for object: "+$objectSel[$i]) -fade -pos midCenterTop -fontSize 9;
+					optionVar -iv inViewMessageEnable 0;
+				}
+			}
+			print ("// Warning: Problem with Selection Set for object: "+$objectSel[$i]+" //\n");
+		}
+		else{
+			if ($processFinished <= 0){
+				if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+					optionVar -iv inViewMessageEnable 1;
+					inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No Selection Set for object: "+$objectSel[$i]) -fade -pos midCenterTop -fontSize 9;
+					optionVar -iv inViewMessageEnable 0;
+				}
+			}
+			print ("// Warning: No Selection Set for object: "+$objectSel[$i]+" //\n");
+		}
+	}
+
+	// Restore selection
+	select -r $objectSel;
+	if ($selectType != "object" && $selectType != "unknown"){
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+	}
+	if (size($originalSel) > 0){
+		$processedFaces = stringArrayRemove($originalSel, $processedFaces);
+		if (size($processedFaces) == 0){
+			$originalSel = NT_GetSelectionSet();
+			select -add $originalSel;
+		}
+		else{
+			string $currentSelValid[];
+			for ($obj in $originalSel){
+				if (`objExists $obj`){
+					$currentSelValid[size($currentSelValid)] = $obj;
+				}
+			}
+			select -add $currentSelValid;
+			clear $currentSelValid;
+		}
+	}
+	clear $currentSel;
+	clear $originalSel;
+
+	python("ntoolkit.NT_PropagateInstances(instanceDict, select=True)");
+
+	progressBar -e -ep $gMainProgressBar;
+	// Turn on In-view messages
+	if ($inViewMessageState == 1){
+		optionVar -iv inViewMessageEnable 1;
+	}
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+	// Turn on Undo
+	if ((`optionVar -q "pn_undoOff_v"`) == 1 || (`optionVar -q "pn_fixMem_v"`) == 1){
+		undoInfo -swf 1;
+	}
+	// Print script execution time
+	float $totalTime = `timerX -startTime $startTime`;
+	print ("Finished processing normals in "+$totalTime+" seconds.\n");
+}
+
+// Process Normals from Extracted Faces (fastest)
+global proc VNTF_processNormalsV4(int $VNTF_processSelection){
+	// Turn off Undo to avoid memory leaks
+	if ((`optionVar -q "pn_undoOff_v"`) == 1){
+		undoInfo -swf 0;
+	}
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	// Start timer
+	float $startTime = `timerX`;
+	string $selectType = NT_checkSelectMode();
+	if ($selectType == "none"){
+		warning -noContext ("No objects selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+	}
+
+	string $originalSel[] = `ls -sl`;
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("instanceDict = ntoolkit.NT_InstanceDictionary(select=True)");
+	string $currentSel[] = `ls -sl`;
+
+	string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+	//string $objectShapes[] = `listRelatives -f -s -ni`;
+	string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+	$objectSel = `ls -l -ni $objectSel`;
+	$objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	string $objectHistory[1] = `listConnections -c 1 $currentSel`;
+	if (size($objectHistory) > 0){
+		$objectHistory = `listHistory -gl 1 -f 1 $objectHistory[0]`;
+		$objectHistory = stringArrayRemove($objectShapes, $objectHistory);
+		$currentSel = stringArrayRemove($objectHistory, $currentSel);
+	}
+	clear $objectShapes;
+	// Turn off In-view Messages
+	int $inViewMessageState = `optionVar -q inViewMessageEnable`;
+	optionVar -iv inViewMessageEnable 0;
+	select -cl;
+
+	// If NormalToolkit_SelectionSet does not exists, create it
+	python("ntoolkit.NT_CreateSelectionSet(setName='NormalToolkit_SelectionSet')");
+
+    string $NT_selSet[] = `sets -q NormalToolkit_SelectionSet`;
+	$NT_selSet = `ls -long $NT_selSet`;
+	string $processedFaces[];
+	int $processFinished;
+	// Progress bar
+	global string $gMainProgressBar;
+	progressBar -e -bp -st "Processing Normals..." -max ((size($objectSel)*6)) $gMainProgressBar;
+	progressBar -e -s 1 $gMainProgressBar;
+	progressBar -e -s -1 $gMainProgressBar;
+	// For each selected object
+	for ($i=0; $i<size($objectSel); ++$i){
+		// Get matching faces from selection set
+		string $setSelection[];
+		for ($face=0; $face<size($NT_selSet); ++$face){
+			string $faceArray[1] = {$NT_selSet[$face]};
+			string $matchSet = `match ("^"+$objectSel[$i]+"\\.f\\[.*\\]") $NT_selSet[$face]`;
+			if ($NT_selSet[$face] == $matchSet){
+				appendStringArray($setSelection, $faceArray, 1);
+			}
+		}
+		progressBar -e -s 1 $gMainProgressBar;
+		int $objectFaceCount[1] = `polyEvaluate -f $objectSel[$i]`;
+		int $errorSelectionSet = 0;
+		if ((size($setSelection) >= 1) && (size($setSelection) < $objectFaceCount[0])){
+			appendStringArray($processedFaces, $setSelection, size($setSelection));
+			// Set vertex normals to maya default
+			select -r $objectSel[$i];
+			polyNormalPerVertex -ufn 1 $objectSel[$i];
+			// Delete history
+			if ((`optionVar -q "pn_deleteHistory_v"`) == 1){
+				delete -ch $objectSel[$i];
+			}
+			// Check display colors state
+			string $objShape[] = `listRelatives -fullPath -shapes -noIntermediate $objectSel[$i]`;
+			int $displayColors = 1;
+			if (size($objShape) > 0){
+				$displayColors = `getAttr ($objShape[0]+".displayColors")`;
+			}
+			// Create a variable with object's soft edges
+			selectMode -co;
+			selectType -eg 1;
+			SelectAll;
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -t 0x8000 -sm 2;
+			resetPolySelectConstraint;
+			string $softEdgeSel[] = `ls -sl -fl`;
+			// Get SelectionSet and setup for processing
+			select -r $setSelection;
+			ConvertSelectionToEdges;
+			polySelectConstraint -m 2 -t 0x8000 -sm 2;
+			resetPolySelectConstraint;
+			string $edgeSel[] = `ls -sl -fl`;
+			progressBar -e -s 1 $gMainProgressBar;
+			// If no soft edges detected, soften edges based on SetNormalAngle value from UI
+			if (size($edgeSel) <= 0){
+				select -r $setSelection;
+				ConvertSelectionToEdges;
+				polySelectConstraint -m 2 -t 0x8000 -a 1 -ab 0 `optionVar -q "sn_angle_v"`;
+				resetPolySelectConstraint;
+				$edgeSel = `ls -sl -fl`;
+				if (size($edgeSel) <= 0){
+					select -r $setSelection;
+					ConvertSelectionToEdges;
+					$edgeSel = `ls -sl -fl`;
+				}
+				polySoftEdge -a 180 -ch 0;
+			}
+			// Extract selection set faces
+			select -r $setSelection;
+			string $extractFacesOp[1] = `polyChipOff -ch 1 -kft 1 -dup 0 -off 0`;
+			// Invert selection and lock normals
+			invertSelection;
+			string $verticesList[] = `polyListComponentConversion -ff -tv`;
+			polyNormalPerVertex -fn 1 $verticesList;
+			clear $verticesList;
+			delete $extractFacesOp[0];
+			progressBar -e -s 1 $gMainProgressBar;
+			// Fix for viewport display
+			if (size($softEdgeSel) > 0){
+				polySoftEdge -a 180 $softEdgeSel;
+			}
+			/*string $duplicatedObject[1] = `duplicate -rc $objectSel[$i]`;
+			transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $duplicatedObject[0] $objectSel[$i];
+			delete $duplicatedObject[0];*/
+			transferAttributes -transferPositions 0 -transferNormals 1 -transferUVs 0 -transferColors 0 -sampleSpace 4 -searchMethod 3 $objectSel[$i] $objectSel[$i];
+			$objShape = `listRelatives -fullPath -shapes -noIntermediate $objectSel[$i]`;
+			if ($displayColors == 0){
+				setAttr ($objShape[0]+".displayColors") 0;
+			}
+			progressBar -e -s 1 $gMainProgressBar;
+			// Remove Vertex Normals on contained vertices
+			string $vertexPerimeterList[] = `polyListComponentConversion -ff -tv -bo $setSelection`;
+			select -r $vertexPerimeterList;
+			invertSelection;
+			if (size(`ls -sl`) > 0){
+				polyNormalPerVertex -ufn 1;
+			}
+			clear $vertexPerimeterList;
+			// Remove Vertex Normals on hard edge faces
+			select -r $objectSel[$i];
+			selectMode -co;
+			selectType -eg 1;
+			SelectAll;
+			polySelectConstraint -m 2 -t 0x8000 -sm 1;
+			resetPolySelectConstraint;
+			progressBar -e -s 1 $gMainProgressBar;
+			string $vertexFaceList[] = `polyListComponentConversion -fe -tvf`;
+			$vertexFaceList = `filterExpand -sm 70 $vertexFaceList`;
+			string $vertexFaceRemoveList[] = `polyListComponentConversion -fe -tvf $softEdgeSel`;
+			$vertexFaceRemoveList = `filterExpand -sm 70 $vertexFaceRemoveList`;
+			string $unlockVertexList[] = stringArrayRemove($vertexFaceRemoveList, $vertexFaceList);
+			if (size($unlockVertexList) > 0){
+				polyNormalPerVertex -ufn 1 $unlockVertexList;
+			}
+			clear $vertexFaceRemoveList;
+			clear $vertexFaceList;
+			clear $unlockVertexList;
+			// Delete history
+			if ((`optionVar -q "pn_deleteHistory_v"`) == 1){
+				delete -ch $objectSel[$i];
+			}
+			clear $edgeSel;
+			clear $softEdgeSel;
+			clear $setSelection;
+			progressBar -e -s 1 $gMainProgressBar;
+			// Display In-View message
+			if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+				optionVar -iv inViewMessageEnable 1;
+				inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Finished processing normals") -fade -pos midCenterTop -fontSize 9;
+				optionVar -iv inViewMessageEnable 0;
+			}
+			$processFinished = 1;
+		}
+		else if (size($setSelection) >= $objectFaceCount[0] || $errorSelectionSet > 0){
+			if ($processFinished <= 0){
+				if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+					optionVar -iv inViewMessageEnable 1;
+					inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> Problem with Selection Set for object: "+$objectSel[$i]) -fade -pos midCenterTop -fontSize 9;
+					optionVar -iv inViewMessageEnable 0;
+				}
+			}
+			print ("// Warning: Problem with Selection Set for object: "+$objectSel[$i]+" //\n");
+		}
+		else{
+			if ($processFinished <= 0){
+				if ($inViewMessageState == 1 && `optionVar -q "nt_inviewmessages"`){
+					optionVar -iv inViewMessageEnable 1;
+					inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No Selection Set for object: "+$objectSel[$i]) -fade -pos midCenterTop -fontSize 9;
+					optionVar -iv inViewMessageEnable 0;
+				}
+			}
+			print ("// Warning: No Selection Set for object: "+$objectSel[$i]+" //\n");
+		}
+	}
+	// Restore selection
+	select -r $objectSel;
+	if ($selectType != "object" && $selectType != "unknown"){
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+	}
+	if (size($originalSel) > 0){
+		$processedFaces = stringArrayRemove($originalSel, $processedFaces);
+		if (size($processedFaces) == 0){
+			$originalSel = NT_GetSelectionSet();
+			select -add $originalSel;
+		}
+		else{
+			string $currentSelValid[];
+			for ($obj in $originalSel){
+				if (`objExists $obj`){
+					$currentSelValid[size($currentSelValid)] = $obj;
+				}
+			}
+			select -add $currentSelValid;
+			clear $currentSelValid;
+		}
+	}
+	clear $currentSel;
+	clear $originalSel;
+
+	python("ntoolkit.NT_PropagateInstances(instanceDict, select=True)");
+
+	progressBar -e -ep $gMainProgressBar;
+	// Turn on In-view messages
+	if ($inViewMessageState == 1){
+		optionVar -iv inViewMessageEnable 1;
+	}
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+	// Turn on Undo
+	if ((`optionVar -q "pn_undoOff_v"`) == 1){
+		undoInfo -swf 1;
+	}
+	// Print script execution time
+	float $totalTime = `timerX -startTime $startTime`;
+	print ("Finished processing normals in "+$totalTime+" seconds.\n");
+}
+
+global proc VNTF_processNormals(int $VNTF_processSelection){
+	if ((`optionVar -q "pn_process_type"`) == 2){
+		string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+		//string $objectShapes[] = `listRelatives -f -s -ni`;
+		string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+		$objectSel = `ls -l -ni $objectSel`;
+		$objectSel = `listRelatives -p -fullPath $objectShapes`;
+		$objectSel = stringArrayRemoveDuplicates($objectSel);
+		int $vertexCount;
+		for ($i=0; $i<size($objectSel); ++$i){
+			int $vertices[1] = `polyEvaluate -v $objectSel[$i]`;
+			if ($vertices[0] > 5000){
+				$vertexCount = $vertices[0];
+				break;
+			}
+		}
+		string $highVertexCountDialog;
+		if ($vertexCount > 5000){
+			$highVertexCountDialog = eval("confirmDialog -title \"Confirm\" -message \"Selected objects have a high vertex count ("+$vertexCount+") which may results in a long process time, use recommended option instead?\" -button \"Use recommanded option\" -button \"Use normal from face (slow)\" -button \"Cancel\" -defaultButton \"Use recommanded option\" -cancelButton \"Cancel\" -dismissString \"Closed by user\" -icon \"warning\"");
+			if ($highVertexCountDialog == "Use recommanded option"){
+				if (`optionVar -q "pn_reorderFaces_v"` == 1){
+					int $useImprovedProcess[] = `optionVar -q "NTPN_UseImprovedProcess"`;
+					if ($useImprovedProcess[0] == 1){
+						NT_ProcessNormals();
+					}
+					else{
+						undoInfo -openChunk;
+						catch(`VNTF_processNormalsV3($VNTF_processSelection)`);
+						undoInfo -closeChunk;
+					}
+				}
+				else{
+					VNTF_processNormalsV4($VNTF_processSelection);
+				}
+			}
+			else if ($highVertexCountDialog == "Use normal from face (slow)"){
+				VNTF_processNormalsV1($VNTF_processSelection);
+			}
+		}
+		else{
+			VNTF_processNormalsV1($VNTF_processSelection);
+		}
+	}
+	else{
+		if (`optionVar -q "pn_reorderFaces_v"` == 1){
+			int $useImprovedProcess[] = `optionVar -q "NTPN_UseImprovedProcess"`;
+			if ($useImprovedProcess[0] == 1){
+				NT_ProcessNormals();
+			}
+			else{
+				undoInfo -openChunk;
+				catch(`VNTF_processNormalsV3($VNTF_processSelection)`);
+				undoInfo -closeChunk;
+			}
+		}
+		else{
+			VNTF_processNormalsV4($VNTF_processSelection);
+		}
+	}
+}
+
+global proc set_normalAngle_rpt(int $value){
+	optionVar -iv "set_normalAngle_rpt" $value;
+}
+
+global proc lmb_setNormalAngle(){
+	if (!`optionVar -ex "set_normalAngle_rpt"`){ optionVar -iv "set_normalAngle_rpt" 0; }
+	int $set_normalAngle_rpt = `optionVar -q "set_normalAngle_rpt"`;
+	if ($set_normalAngle_rpt == 0){
+		// Set normal angle
+		VNTF_setNormalAngle(2);
+	}
+	else if ($set_normalAngle_rpt == 1){
+		// Soften edge only
+		VNTF_setNormalAngle(6);
+	}
+	else{
+		// Harden edge only
+		VNTF_setNormalAngle(5);
+	}
+}
+
+global proc softenEdge_click(int $value){
+	optionVar -iv "softenEdge_click" $value;
+}
+
+global proc lmb_softenEdge(){
+	if (!`optionVar -ex "softenEdge_click"`){ optionVar -iv "softenEdge_click" 0; }
+	int $softenEdge_click = `optionVar -q "softenEdge_click"`;
+	if ($softenEdge_click == 0){
+		// Soften Edge
+		VNTF_setNormalAngle(1);
+	}
+	else{
+		// Convert To Soft Edges
+		VNTF_convertToHardEdges(2);
+	}
+}
+
+global proc hardenEdge_click(int $value){
+	optionVar -iv "hardenEdge_click" $value;
+}
+
+global proc lmb_hardenEdge(){
+	if (!`optionVar -ex "hardenEdge_click"`){ optionVar -iv "hardenEdge_click" 0; }
+	int $hardenEdge_click = `optionVar -q "hardenEdge_click"`;
+	if ($hardenEdge_click == 0){
+		// Harden Edge
+		VNTF_setNormalAngle(0);
+	}
+	else{
+		// Convert To Hard Edges
+		VNTF_convertToHardEdges(1);
+	}
+}
+
+global proc viewSelectionSet_click(int $value){
+	optionVar -iv "viewSelectionSet_click" $value;
+}
+
+global proc lmb_viewSelectionSet(){
+	if (!`optionVar -ex "viewSelectionSet_click"`){ optionVar -iv "viewSelectionSet_click" 0; }
+	int $viewSelectionSet_click = `optionVar -q "viewSelectionSet_click"`;
+	// View Selection Set
+	if ($viewSelectionSet_click == 0){
+		int $nt_activeSelectionSet = `optionVar -q "nt_activeSelectionSet"`;
+		if ($nt_activeSelectionSet == 1){
+			// Fillet Set
+			NT_ViewFilletSet();
+		}
+		else{
+			// Bevel Set
+			NT_ViewSelectionSet();
+		}
+	}
+	else if ($viewSelectionSet_click == 1){
+		// Select Similar
+		NT_SelectSimilar();
+	}
+	else{
+		// Triplanar Selection
+		NT_SelectBevelFaces();
+	}
+}
+
+global proc mmb_displayNormals(){
+	int $displayNormalState[] = `polyOptions -q -gl -dn`;
+	int $activateNormal = 0;
+	for ($i=0; $i<size($displayNormalState); ++$i){
+		if ($displayNormalState[$i] == 0){
+			$activateNormal = 1;
+			break;
+		}
+	}
+	if ($activateNormal == 1){
+		VNTF_displayNormals(1);
+	}
+	else{
+		VNTF_displayNormals(2);
+	}
+}
+
+global proc displayNormals_click(int $value){
+	optionVar -iv "displayNormals_click" $value;
+}
+
+global proc lmb_displayNormals(){
+	if (!`optionVar -ex "displayNormals_click"`){ optionVar -iv "displayNormals_click" 0; }
+	int $displayNormals_click = `optionVar -q "displayNormals_click"`;
+	if ($displayNormals_click == 0){
+		// Display Normals
+		VNTF_displayNormals(0);
+	}
+	else if ($displayNormals_click == 1){
+		// Activate Globally
+		VNTF_displayNormals(1);
+	}
+	else{
+		// Deactive Globally
+		VNTF_displayNormals(2);
+	}
+}
+
+global proc NT_saveDisplayNormals(){
+	string $dn_polyOptions;
+	if (((`menuItem -q -cb dn_vertices_v`) == 1) && ((`menuItem -q -cb dn_faces_v`) == 0)){
+		$dn_polyOptions = "-pt";
+	}
+	else if (((`menuItem -q -cb dn_vertices_v`) == 0) && ((`menuItem -q -cb dn_faces_v`) == 1)){
+		$dn_polyOptions = "-f";
+	}
+	else if (((`menuItem -q -cb dn_vertices_v`) == 1) && ((`menuItem -q -cb dn_faces_v`) == 1)){
+		$dn_polyOptions = "-pf";
+	}	
+    string $objectShapes[] = `ls -l -dag -ni -o -typ "mesh"`;
+    string $objectSel[] = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+    $objectSel = `ls -l -ni $objectSel`;
+    $objectSel = `listRelatives -p -fullPath $objectShapes`;
+	$objectSel = stringArrayRemoveDuplicates($objectSel);
+	if (size($objectSel) > 0){
+		// Progress bar
+		global string $gMainProgressBar;
+		progressBar -e -bp -ii 1 -st "Refreshing display normals..." -max (size($objectSel)) $gMainProgressBar;
+		for ($i=0; $i<size($objectSel); ++$i){
+			int $getDisplayNormalState[1] = `polyOptions -q -dn $objectSel[$i]`;
+			eval("polyOptions "+$dn_polyOptions+" -dn "+$getDisplayNormalState[0]+" "+$objectSel[$i]);
+			if(`progressBar -q -ic $gMainProgressBar`){
+				break;
+			}
+			progressBar -e -s 1 $gMainProgressBar;
+		}
+		progressBar -e -ep $gMainProgressBar;
+	}
+}
+
+global proc set_normalAngle(){
+	float $sn_defaultAngle_v = `optionVar -q "sn_defaultAngle_v"`;
+	floatSliderGrp -e -v $sn_defaultAngle_v VNTF_setNormalAngle;
+	optionVar -fv "sn_angle_v" $sn_defaultAngle_v;
+}
+
+global proc set_vertexNormal(int $value){
+	float $vertexNormal_v;
+	string $vertexNormal_ff;
+	if ($value == 0){
+		$vertexNormal_v = `floatField -q -v vertexNormalX`;
+		$vertexNormal_ff = "vertexNormalX";
+		floatField -e -v 0 vertexNormalY;
+		floatField -e -v 0 vertexNormalZ;
+	}
+	else if ($value == 1){
+		$vertexNormal_v = `floatField -q -v vertexNormalY`;
+		$vertexNormal_ff = "vertexNormalY";
+		floatField -e -v 0 vertexNormalX;
+		floatField -e -v 0 vertexNormalZ;
+	}
+	else{
+		$vertexNormal_v = `floatField -q -v vertexNormalZ`;
+		$vertexNormal_ff = "vertexNormalZ";
+		floatField -e -v 0 vertexNormalX;
+		floatField -e -v 0 vertexNormalY;
+	}
+	if ($vertexNormal_v >= 0 && $vertexNormal_v != 1){
+		floatField -e -v 1 $vertexNormal_ff;
+	}
+	else if ($vertexNormal_v < 0 && $vertexNormal_v != -1){
+		floatField -e -v -1 $vertexNormal_ff;
+	}
+	else if ($vertexNormal_v == 1){
+		floatField -e -v -1 $vertexNormal_ff;
+	}
+	else if ($vertexNormal_v == -1){
+		floatField -e -v 1 $vertexNormal_ff;
+	}
+	float $vertexNormalX_v = `floatField -q -v vertexNormalX`;
+	float $vertexNormalY_v = `floatField -q -v vertexNormalY`;
+	float $vertexNormalZ_v = `floatField -q -v vertexNormalZ`;
+	optionVar -fv "VNTF_settings_vnxV" $vertexNormalX_v;
+	optionVar -fv "VNTF_settings_vnyV" $vertexNormalY_v;
+	optionVar -fv "VNTF_settings_vnzV" $vertexNormalZ_v;
+}
+
+global proc VNTF_saveProcessSettings(){
+	int $pn_process_type = `radioButtonGrp -q -sl pn_process_type`;
+	optionVar -iv "pn_process_type" $pn_process_type;
+	int $pn_faces_type = `radioButtonGrp -q -sl pn_faces_type`;
+	optionVar -iv "pn_faces_type" $pn_faces_type;
+	int $pn_optimized_v = `checkBoxGrp -q -v1 pn_optimized_v`;
+	optionVar -iv "pn_optimized_v" $pn_optimized_v;
+	int $pn_resetRotations_v = `checkBoxGrp -q -v1 pn_resetRotations_v`;
+	optionVar -iv "pn_resetRotations_v" $pn_resetRotations_v;
+	int $pn_deleteHistory_v = `checkBoxGrp -q -v1 pn_deleteHistory_v`;
+	optionVar -iv "pn_deleteHistory_v" $pn_deleteHistory_v;
+	int $pn_undoOff_v = `checkBoxGrp -q -v1 pn_undoOff_v`;
+	optionVar -iv "pn_undoOff_v" $pn_undoOff_v;
+	int $pn_reorderFaces_v = `checkBoxGrp -q -v1 pn_reorderFaces_v`;
+	optionVar -iv "pn_reorderFaces_v" $pn_reorderFaces_v;
+	int $pn_fixMem_v = `checkBoxGrp -q -v1 pn_fixMem_v`;
+	optionVar -iv "pn_fixMem_v" $pn_fixMem_v;
+}
+
+global proc VNTF_editProcessSettings(){
+	window -e -w 450 -h 207 -rtf 1 -s 0 ProcessNormalsOptionsWin;
+	int $pn_process_type = `radioButtonGrp -q -sl pn_process_type`;
+	int $pn_faces_type = `radioButtonGrp -q -sl pn_faces_type`;
+	int $pn_optimized_v = `checkBoxGrp -q -v1 pn_optimized_v`;
+	int $pn_resetRotations_v = `checkBoxGrp -q -v1 pn_resetRotations_v`;
+	int $pn_deleteHistory_v = `checkBoxGrp -q -v1 pn_deleteHistory_v`;
+	int $pn_undoOff_v = `checkBoxGrp -q -v1 pn_undoOff_v`;
+	int $pn_reorderFaces_v = `checkBoxGrp -q -v1 pn_reorderFaces_v`;
+	int $pn_fixMem_v = `checkBoxGrp -q -v1 pn_fixMem_v`;
+	if ($pn_process_type == 1){
+		radioButtonGrp -e -vis 1 pn_faces_type_awn;
+		checkBoxGrp -e -vis 1 pn_reorderFaces_v;
+		checkBoxGrp -e -vis 1 pn_fixMem_v;
+		radioButtonGrp -e -vis 0 pn_faces_type;
+		checkBoxGrp -e -vis 0 pn_optimized_v;
+		checkBoxGrp -e -vis 0 pn_resetRotations_v;
+		//window -e -w 450 -h 169 -rtf 1 -s 0 ProcessNormalsOptionsWin;
+	}
+	else{
+		radioButtonGrp -e -vis 0 pn_faces_type_awn;
+		checkBoxGrp -e -vis 0 pn_reorderFaces_v;
+		checkBoxGrp -e -vis 0 pn_fixMem_v;
+		radioButtonGrp -e -vis 1 pn_faces_type;
+		checkBoxGrp -e -vis 1 pn_optimized_v;
+		checkBoxGrp -e -vis 1 pn_resetRotations_v;
+		//window -e -w 450 -h 207 -rtf 1 -s 0 ProcessNormalsOptionsWin;
+	}
+	if ($pn_optimized_v == 1){
+		checkBoxGrp -e -en 1 pn_resetRotations_v;
+	}
+	else{
+		checkBoxGrp -e -en 0 pn_resetRotations_v;
+	}
+	if ($pn_reorderFaces_v == 1){
+		checkBoxGrp -e -en 1 pn_fixMem_v;
+	}
+	else{
+		checkBoxGrp -e -en 0 pn_fixMem_v;
+	}
+	if ($pn_process_type == 1 && $pn_fixMem_v == 1 && $pn_reorderFaces_v == 1){
+		checkBoxGrp -e -en 0 pn_deleteHistory_v;
+		checkBoxGrp -e -en 0 pn_undoOff_v;
+	}
+	else{
+		checkBoxGrp -e -en 1 pn_deleteHistory_v;
+		checkBoxGrp -e -en 1 pn_undoOff_v;
+	}
+	VNTF_saveProcessSettings();
+}
+
+global proc VNTF_resetProcessSettings(){
+	optionVar -iv "pn_process_type" 1;
+	radioButtonGrp -e -sl 1 pn_process_type;
+	optionVar -iv "pn_faces_type" 2;
+	radioButtonGrp -e -sl 2 pn_faces_type;
+	optionVar -iv "pn_optimized_v" 1;
+	checkBoxGrp -e -v1 1 pn_optimized_v;
+	optionVar -iv "pn_resetRotations_v" 1;
+	checkBoxGrp -e -v1 1 pn_resetRotations_v;
+	optionVar -iv "pn_deleteHistory_v" 1;
+	checkBoxGrp -e -v1 1 pn_deleteHistory_v;
+	optionVar -iv "pn_undoOff_v" 0;
+	checkBoxGrp -e -v1 0 pn_undoOff_v;
+	optionVar -iv "pn_reorderFaces_v" 1;
+	checkBoxGrp -e -v1 1 pn_reorderFaces_v;	
+	optionVar -iv "pn_fixMem_v" 0;
+	checkBoxGrp -e -v1 0 pn_fixMem_v;	
+	VNTF_saveProcessSettings();
+	VNTF_editProcessSettings();
+}
+
+global proc VNTF_processSettings(){
+	int $pn_process_type = `optionVar -q "pn_process_type"`;
+	int $pn_faces_type = `optionVar -q "pn_faces_type"`;
+	int $pn_optimized_v = `optionVar -q "pn_optimized_v"`;
+	int $pn_resetRotations_v = `optionVar -q "pn_resetRotations_v"`;
+	int $pn_deleteHistory_v = `optionVar -q "pn_deleteHistory_v"`;
+	int $pn_undoOff_v = `optionVar -q "pn_undoOff_v"`;
+	int $pn_reorderFaces_v = `optionVar -q "pn_reorderFaces_v"`;
+	int $pn_fixMem_v = `optionVar -q "pn_fixMem_v"`;
+	
+	global string $GENtools_Domain;
+	string $helpUrl = $GENtools_Domain+"/docs/normaltoolkit-process-normals/";
+
+	// Create window
+	if (`window -exists ProcessNormalsOptionsWin`){ deleteUI ProcessNormalsOptionsWin; }
+	window -t "Process Normals Options" -mb 1 -s 0 -mxb 0 ProcessNormalsOptionsWin;
+
+	// Menu bar
+	menu -l "Edit";
+		menuItem -l "Save Settings" -i "saveGeneric.png" -c "VNTF_saveProcessSettings";
+		menuItem -l "Reset Settings" -i "QR_refresh.png" -c "VNTF_resetProcessSettings";
+	setParent ..;
+	menu -l "Help";
+		menuItem -l "Help on Process Normals Options" -i "help.png" -c ("GT_OpenURL(\""+$helpUrl+"\");");
+	setParent ..;
+	columnLayout -adj 1;
+		// Settings
+		frameLayout -l "Settings" -collapsable 0;
+		setParent ..;
+		columnLayout -adj 1;
+			radioButtonGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfRadioButtons 2
+				-cw3 110 160 160
+				-l "Process Method:   "
+				-labelArray2 "Area-weighted normals" "Face-weighted normals"
+				-sl $pn_process_type
+				pn_process_type
+			;
+		setParent ..;
+		separator;
+		columnLayout -adj 1 pn_awn_column;
+			radioButtonGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfRadioButtons 2
+				-cw3 110 160 160
+				-l "Selection Set Type:   "
+				-labelArray2 "Planar faces" "Bevel faces"
+				-sl $pn_faces_type
+				pn_faces_type
+			;
+			radioButtonGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfRadioButtons 2
+				-cw3 110 160 160
+				-l "Selection Set Type:   "
+				-labelArray2 "Planar faces" "Bevel faces"
+				-sl 2
+				-en1 0
+				pn_faces_type_awn
+			;
+			separator;
+			checkBoxGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfCheckBoxes 1
+				-cw2 110 160
+				-l "Performances:   "
+				-l1 "Use triplanar projection"
+				-v1 $pn_optimized_v
+				pn_optimized_v
+			;
+			checkBoxGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfCheckBoxes 1
+				-cw2 130 160
+				-l ""
+				-l1 "Reset rotations"
+				-v1 $pn_resetRotations_v
+				pn_resetRotations_v
+			;
+			checkBoxGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfCheckBoxes 1
+				-cw2 110 160
+				-l "Performances:   "
+				-l1 "Reorder faces"
+				-v1 $pn_reorderFaces_v
+				pn_reorderFaces_v
+			;
+			checkBoxGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfCheckBoxes 1
+				-cw2 130 160
+				-l ""
+				-l1 "Flush memory"
+				-v1 $pn_fixMem_v
+				pn_fixMem_v
+			;
+			checkBoxGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfCheckBoxes 1
+				-cw2 110 160
+				-l ""
+				-l1 "Delete object history"
+				-v1 $pn_deleteHistory_v
+				pn_deleteHistory_v
+			;
+			checkBoxGrp
+				-cc "VNTF_editProcessSettings"
+				-numberOfCheckBoxes 1
+				-cw2 110 160
+				-l ""
+				-l1 "Turn off undo"
+				-v1 $pn_undoOff_v
+				pn_undoOff_v
+			;
+		setParent ..;
+		separator;
+		columnLayout -adj 1;
+			rowLayout -h 31 -nc 3 -cw3 146 146 146;
+				iconTextButton
+					-l "Process Normals"
+					-w 145 -h 26
+					-c "VNTF_saveProcessSettings(); if (`window -exists ProcessNormalsOptionsWin`){ deleteUI ProcessNormalsOptionsWin; } VNTF_processNormals(1);"
+					-fla 0
+					-st "textOnly"
+					-bgc 0.35 0.35 0.35
+					-rpt 0
+				;
+				iconTextButton
+					-l "Apply"
+					-w 145 -h 26
+					-c "VNTF_saveProcessSettings(); VNTF_processNormals(1);"
+					-fla 0
+					-st "textOnly"
+					-bgc 0.35 0.35 0.35
+					-rpt 0
+				;
+				iconTextButton
+					-l "Close"
+					-w 145 -h 26
+					-c "VNTF_saveProcessSettings(); if (`window -exists ProcessNormalsOptionsWin`){ deleteUI ProcessNormalsOptionsWin; }"
+					-fla 0
+					-st "textOnly"
+					-bgc 0.35 0.35 0.35
+					-rpt 0
+				;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	VNTF_editProcessSettings();
+	showWindow ProcessNormalsOptionsWin;
+	setFocus ProcessNormalsOptionsWin;
+}
+
+global proc VNTF_saveSettings(){
+	float $vertexNormalX_v = `floatField -q -v vertexNormalX`;
+	float $vertexNormalY_v = `floatField -q -v vertexNormalY`;
+	float $vertexNormalZ_v = `floatField -q -v vertexNormalZ`;
+	optionVar -fv "VNTF_settings_vnxV" $vertexNormalX_v;
+	optionVar -fv "VNTF_settings_vnyV" $vertexNormalY_v;
+	optionVar -fv "VNTF_settings_vnzV" $vertexNormalZ_v;
+
+	int $sns_affectedObjects_s = `menuItem -q -rb sns_affectedObjects_s`;
+	int $sns_affectedObjects_g = `menuItem -q -rb sns_affectedObjects_g`;
+	optionVar -iv "sns_affectedObjects_s" $sns_affectedObjects_s;
+	optionVar -iv "sns_affectedObjects_g" $sns_affectedObjects_g;
+	
+	int $sns_realtime_v = `menuItem -q -cb sns_realtime_v`;
+	optionVar -iv "sns_realtime_v" $sns_realtime_v;
+	if ($sns_affectedObjects_g == 0){
+		menuItem -e -en 0 sns_realtime_v;
+	}
+	else{
+		menuItem -e -en 1 sns_realtime_v;
+	}
+	
+	float $sns_size_v = `floatSliderGrp -q -v VNTF_setNormalSize`;
+	optionVar -fv "sns_size_v" $sns_size_v;
+	
+	int $dn_vertices_v = `menuItem -q -cb dn_vertices_v`;
+	int $dn_faces_v = `menuItem -q -cb dn_faces_v`;
+	optionVar -iv "dn_vertices_v" $dn_vertices_v;
+	optionVar -iv "dn_faces_v" $dn_faces_v;
+	if ($dn_vertices_v == 0){
+		menuItem -e -en 0 dn_faces_v;
+	}
+	else{
+		menuItem -e -en 1 dn_faces_v;
+	}
+	if ($dn_faces_v == 0){
+		menuItem -e -en 0 dn_vertices_v;
+	}
+	else{
+		menuItem -e -en 1 dn_vertices_v;
+	}
+	
+	int $dn_newpolymesh_v = `menuItem -q -cb dn_newpolymesh_v`;
+	optionVar -iv "dn_newpolymesh_v" $dn_newpolymesh_v;
+	VNTF_displayNormals(3);
+	
+	float $sn_angle_v = `floatSliderGrp -q -v VNTF_setNormalAngle`;
+	optionVar -fv "sn_angle_v" $sn_angle_v;
+	
+	int $nt_inviewmessages = `menuItem -q -cb nt_inviewmessages`;
+	optionVar -iv "nt_inviewmessages" $nt_inviewmessages;
+
+	int $nt_extendselectionsets = `menuItem -q -cb nt_extendselectionsets`;
+	optionVar -iv "nt_extendselectionsets" $nt_extendselectionsets;
+}
+
+global proc VNTF_resetSettings(){
+	//int $nt_extendselectionsets = `optionVar -q "nt_extendselectionsets"`;
+	NT_Options_Default(1);
+	
+	/*if ($nt_extendselectionsets){
+		menuItem -e -cb 0 nt_extendselectionsets;
+		evalDeferred("NormalToolkitWin();");
+		evalDeferred("VNTF_resetSettings();");
+		return;
+	}*/
+
+	floatField -e -v 1 vertexNormalX;
+	floatField -e -v 0 vertexNormalY;
+	floatField -e -v 0 vertexNormalZ;
+	menuItem -e -rb 1 sns_affectedObjects_s;
+	menuItem -e -rb 0 sns_affectedObjects_g;
+	menuItem -e -cb 0 sns_realtime_v;
+	//float $sns_defaultSize_v[1] = `polyOptions -q -np -sizeNormal`;
+	//floatSliderGrp -e -v $sns_defaultSize_v[0] VNTF_setNormalSize;
+	menuItem -e -cb 1 dn_vertices_v;
+	menuItem -e -cb 0 dn_faces_v;
+	menuItem -e -cb 0 dn_newpolymesh_v;
+
+	//menuItem -e -cb 1 nt_inviewmessages;
+
+	VNTF_displayNormals(3);
+	float $sn_defaultAngle_v = `optionVar -q "sn_defaultAngle_v"`;
+	floatSliderGrp -e -v $sn_defaultAngle_v VNTF_setNormalAngle;
+	NT_SwitchSet(1);
+	VNTF_saveSettings();
+	NT_saveDisplayNormals();
+	VNTF_resetNormalSize();
+}
+
+global proc VNTF_getAverageNormal(){
+	// Turn on Preserve Component Selections
+	int $preserveComponentSelections = `selectPref -q -selectTypeChangeAffectsActive`;
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 1;
+	}
+	string $currentSel[] = `ls -sl`;
+	string $objectSel[];
+	string $selectType = NT_checkSelectMode();
+	int $vertexCount = 0;
+	if ($selectType == "none"){
+		warning -noContext ("No components selected");
+		return;
+	}
+	else if ($selectType != "object"){
+		selectMode -co;
+		selectMode -o;
+		string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+		$objectSel = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+		$objectSel = `ls -l -ni $objectSel`;
+		$objectSel = `listRelatives -p -fullPath $objectShapes`;
+		$objectSel = stringArrayRemoveDuplicates($objectSel);
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+		select -r $currentSel;
+	}
+	else{
+		string $objectShapes[] = `ls -sl -l -dag -ni -o -typ "mesh"`;
+		$objectSel = `listRelatives -f -p -ni -typ "transform" $objectShapes`;
+		$objectSel = `ls -l -ni $objectSel`;
+		$objectSel = `listRelatives -p -fullPath $objectShapes`;
+		$objectSel = stringArrayRemoveDuplicates($objectSel);
+	}
+	if (size($currentSel) > 0){
+		if ($selectType == "object"){
+			string $verticesList[] = `polyListComponentConversion -tv $objectSel`;
+			int $vertices[1] = `polyEvaluate -v $verticesList`;
+			$vertexCount = $vertices[0];
+		}
+
+		else if ($selectType == "v"){
+			if (size(`filterExpand -sm 31`) > 0){
+				int $vertices[1] = `polyEvaluate -vc`;
+				$vertexCount = $vertices[0];
+			}
+		}
+		else if ($selectType == "eg"){
+			if (size(`filterExpand -sm 32`) > 0){
+				string $verticesList[] = `polyListComponentConversion -fe -tv`;
+				string $vertices[] = `ls -fl $verticesList`;
+				$vertexCount = size($vertices);
+			}
+		}
+		else if ($selectType == "fc"){
+			if (size(`filterExpand -sm 34`) > 0){
+				string $verticesList[] = `polyListComponentConversion -ff -tv`;
+				string $vertices[] = `ls -fl $verticesList`;
+				$vertexCount = size($vertices);
+			}
+		}
+		else if ($selectType == "puv"){
+			if (size(`filterExpand -sm 35`) > 0){
+				string $verticesList[] = `polyListComponentConversion -fuv -tv`;
+				string $vertices[] = `ls -fl $verticesList`;
+				$vertexCount = size($vertices);
+			}
+		}
+		else if ($selectType == "pvf"){
+			if (size(`filterExpand -sm 70`) > 0){
+				string $verticesList[] = `polyListComponentConversion -fvf -tv`;
+				string $vertices[] = `ls -fl $verticesList`;
+				$vertexCount = size($vertices);
+			}
+		}
+		else {
+			ConvertSelectionToVertices;
+			$vertexCount = size(`filterExpand -sm 31`);
+		}
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+		ConvertSelectionToVertices;
+		if (size(`filterExpand -sm 31`) > 0){
+			int $vertices[1] = `polyEvaluate -vc`;
+			$vertexCount = $vertices[0];
+		}
+	}
+	if ($vertexCount <= 0){
+		selectMode -co;
+		selectMode -o;
+		ConvertSelectionToVertices;
+		if (size(`filterExpand -sm 31`) > 0){
+			int $vertices[1] = `polyEvaluate -vc`;
+			$vertexCount = $vertices[0];
+		}
+	}
+	string $highVertexCountDialog;
+	if ($vertexCount > 5000){
+		$highVertexCountDialog = eval("confirmDialog -title \"Are you sure?\" -message \""+$vertexCount+" vertices selected, are you sure you want to continue?\" -button \"Yes\" -button \"No\" -defaultButton \"Yes\" -cancelButton \"No\" -dismissString \"Closed by user\" -icon \"warning\"");
+	}
+	if ($highVertexCountDialog != "No"){
+		if ($selectType != "v" && $selectType != "pvf" && $selectType != "fc"){
+			if ($selectType == "meshComponents"){
+				ConvertSelectionToVertexPerimeter;
+				string $vertexPerimeterSel[] = `ls -sl -fl`;
+				select -r $currentSel;
+				ConvertSelectionToVertices;
+				select -add $vertexPerimeterSel;
+			}
+			else{
+				ConvertSelectionToVertices;
+			}
+		}
+		string $vertexSel[];
+		if ($selectType == "fc"){
+			$vertexSel = `filterExpand -sm 34`;
+		}
+		else{
+			$vertexSel = `filterExpand -sm 31 -sm 70`;
+		}
+		int $selSize = size($vertexSel);
+		if ($selSize > 0){
+			vector $xyzVertex;
+			int $vertexSize;
+			global string $gMainProgressBar;
+			progressBar -e -bp -ii 1 -st "Calculating average..." -max $selSize $gMainProgressBar;
+			if ($selectType == "fc"){
+				for ($i=0; $i<$selSize; ++$i){
+					select -r $vertexSel[$i];
+					string $faceNormal[1] = `polyInfo -fn`;
+					string $faceNormalArray[] = stringToStringArray($faceNormal[0], " ");
+					float $vertexNormal[] = { float($faceNormalArray[2]), float($faceNormalArray[3]), float($faceNormalArray[4]) };
+					$xyzVertex += unit(<< $vertexNormal[0], $vertexNormal[1], $vertexNormal[2] >>);
+					if(`progressBar -q -ic $gMainProgressBar`){
+						break;
+					}
+					progressBar -e -s 1 $gMainProgressBar;
+				}
+				progressBar -e -ep $gMainProgressBar;
+				$xyzVertex = unit(($xyzVertex/$selSize));
+			}
+			else{
+				for ($i=0; $i<$selSize; ++$i){
+					select -r $vertexSel[$i];
+					float $vertexNormal[] = `polyNormalPerVertex -q -xyz`;
+					int $vtxSize = (size($vertexNormal)/3);
+					$vertexSize += $vtxSize;
+					for ($vtx=0; $vtx<$vtxSize; ++$vtx){
+						$xyzVertex += unit(<< $vertexNormal[0+(3*$vtx)], $vertexNormal[1+(3*$vtx)], $vertexNormal[2+(3*$vtx)] >>);
+					}
+					//$xyzVertex = unit(($xyzVertex/$vtxSize));
+					if(`progressBar -q -ic $gMainProgressBar`){
+						break;
+					}
+					progressBar -e -s 1 $gMainProgressBar;
+				}
+				progressBar -e -ep $gMainProgressBar;
+				$xyzVertex = unit(($xyzVertex/$vertexSize));
+			}
+			floatField -e -v ($xyzVertex.x) vertexNormalX;
+			floatField -e -v ($xyzVertex.y) vertexNormalY;
+			floatField -e -v ($xyzVertex.z) vertexNormalZ;
+		}
+	}
+	// Restore selection
+	select -r $objectSel;
+	if ($selectType != "object" && $selectType != "unknown"){
+		eval("selectMode -co; selectType -"+$selectType+" 1");
+	}
+	else{
+		selectMode -co;
+		selectMode -o;
+	}
+	select -r $currentSel;
+	VNTF_saveSettings();
+	// Turn off Preserve Component Selections
+	if ($preserveComponentSelections == 0){
+		selectPref -selectTypeChangeAffectsActive 0;
+	}
+}
+
+global proc NT_SmartBevel(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SmartBevel()[0]");
+	repeatLast -ac "NT_SmartBevel();" -acl "Smart Bevel";
+}
+
+global proc NT_SmartBevelSelect(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SmartBevel(weightedNormals=False, selectBevelFaces=True, addToSelectionSet=False)[0]");
+	repeatLast -ac "NT_SmartBevelSelect();" -acl "Smart Bevel";
+}
+
+global proc NT_SmartBevelAdd(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SmartBevel(weightedNormals=False, selectBevelFaces=False, addToSelectionSet=True)[0]");
+	repeatLast -ac "NT_SmartBevelAdd();" -acl "Smart Bevel";
+}
+
+global proc NT_SmartBevelWeighted(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SmartBevel(weightedNormals=True, selectBevelFaces=False, addToSelectionSet=True)[0]");
+	repeatLast -ac "NT_SmartBevelWeighted();" -acl "Smart Bevel";
+}
+
+global proc NT_SmartBevelOptions(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SmartBevelWin()");
+}
+
+global proc NT_SmartTransferNormals(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SmartTransferNormals()");
+	repeatLast -ac "NT_SmartTransferNormals();" -acl "Fix Weighted Normals";
+}
+
+global proc NT_TransferNormalsWin(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_TransferNormalsWin()");
+}
+
+global proc NT_SelectBevelFaces(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_SelectBevelFaces()[0]");
+	repeatLast -ac "NT_SelectBevelFaces();" -acl "Select Bevel Faces";
+}
+
+global proc NT_SelectSimilar(){
+	if (`exists EN_SelectSimilar`){
+		EN_SelectSimilar();
+	}
+	else{
+		// do nothing
+	}
+}
+
+global proc NT_SelectSimilarOptions(){
+	if (`exists EN_SelectSimilarOptions`){
+		EN_SelectSimilarOptions();
+	}
+	else{
+		// do nothing
+	}
+}
+
+global proc NT_QuickSelectionOptions(){
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_QuickSelectionWin()");
+}
+
+global proc reset_setNormalAngle(){
+	float $sn_defaultAngle_v = `optionVar -q "sn_defaultAngle_v"`;
+	floatSliderGrp -e -v $sn_defaultAngle_v VNTF_setNormalAngle;
+	VNTF_saveSettings;
+}
+
+global proc reset_vertexNormal(string $axis){
+	string $fieldName = ("vertexNormal"+$axis);
+	floatField -e -v 0 $fieldName;
+	VNTF_saveSettings;
+}
+
+global proc kill_getObjectNormalSize(){
+	global int $getObjectNormalSize;
+	if ($getObjectNormalSize != 0 && `scriptJob -exists $getObjectNormalSize`){
+		scriptJob -kill $getObjectNormalSize -force;
+	}
+}
+
+global proc NT_resizeWindow(){
+	if (`window -q -ex NormalToolkitWin`){	
+		// Get window sizeHint
+		python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+		int $windowSize[] = python("ntoolkit.NT_GetWindowSizeHint('NormalToolkitWin')");
+		int $windowHeight = $windowSize[1];
+		int $nt_extendselectionsets = `optionVar -q "nt_extendselectionsets"`;
+		
+		// Calculate window height
+		if (`frameLayout -q -cl NT_FrameLayout_Normals` && `optionVar -q "nt_framelayout_normals_state"` == 0){
+			$windowHeight -= 102;
+		}
+		if (`frameLayout -q -cl NT_FrameLayout_SelectionSet` && `optionVar -q "nt_framelayout_selectionset_state"` == 0){
+			if ($nt_extendselectionsets){
+				$windowHeight -= 140;
+			}
+			else{
+				$windowHeight -= 71;
+			}
+		}
+		if (`frameLayout -q -cl NT_FrameLayout_NormalsAdjustments` && `optionVar -q "nt_framelayout_normalsadjustments_state"` == 0){
+			$windowHeight -= 98;
+		}
+		if (`frameLayout -q -cl NT_FrameLayout_EditNormals` && `optionVar -q "nt_framelayout_editnormals_state"` == 0){
+			$windowHeight -= 89;
+		}
+		
+		// Set optionVar values
+		if (`frameLayout -q -cl NT_FrameLayout_Normals`){
+			optionVar -iv "nt_framelayout_normals_state" 1;
+		}
+		else{
+			optionVar -iv "nt_framelayout_normals_state" 0;
+		}
+		if (`frameLayout -q -cl NT_FrameLayout_SelectionSet`){
+			optionVar -iv "nt_framelayout_selectionset_state" 1;
+		}
+		else{
+			optionVar -iv "nt_framelayout_selectionset_state" 0;
+		}
+		if (`frameLayout -q -cl NT_FrameLayout_NormalsAdjustments`){
+			optionVar -iv "nt_framelayout_normalsadjustments_state" 1;
+		}
+		else{
+			optionVar -iv "nt_framelayout_normalsadjustments_state" 0;
+		}
+		if (`frameLayout -q -cl NT_FrameLayout_EditNormals`){
+			optionVar -iv "nt_framelayout_editnormals_state" 1;
+		}
+		else{
+			optionVar -iv "nt_framelayout_editnormals_state" 0;
+		}
+		
+		// Modify window height
+		window -e -h $windowHeight NormalToolkitWin;
+	}
+}
+
+global proc NT_Options_Default(int $forceFactorySettings){
+	float $sns_defaultSize_v[1] = `polyOptions -q -np -sizeNormal`;
+	int $dn_defaultNewpolymesh_v[1] = `polyOptions -q -np -dn`;	
+	if ($forceFactorySettings || !`optionVar -ex "VNTF_advancedOptions"`){ optionVar -iv "VNTF_advancedOptions" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "VNTF_settings_vnxV"`){ optionVar -fv "VNTF_settings_vnxV" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "VNTF_settings_vnyV"`){ optionVar -fv "VNTF_settings_vnyV" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "VNTF_settings_vnzV"`){ optionVar -fv "VNTF_settings_vnzV" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "sns_affectedObjects_s"`){ optionVar -iv "sns_affectedObjects_s" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "sns_affectedObjects_g"`){ optionVar -iv "sns_affectedObjects_g" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "sns_realtime_v"`){ optionVar -iv "sns_realtime_v" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "sns_size_v"`){ optionVar -fv "sns_size_v" $sns_defaultSize_v[0]; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_process_type"`){ optionVar -iv "pn_process_type" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_faces_type"`){ optionVar -iv "pn_faces_type" 2; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_optimized_v"`){ optionVar -iv "pn_optimized_v" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_resetRotations_v"`){ optionVar -iv "pn_resetRotations_v" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_deleteHistory_v"`){ optionVar -iv "pn_deleteHistory_v" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_undoOff_v"`){ optionVar -iv "pn_undoOff_v" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_reorderFaces_v"`){ optionVar -iv "pn_reorderFaces_v" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "pn_fixMem_v"`){ optionVar -iv "pn_fixMem_v" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "dn_vertices_v"`){ optionVar -iv "dn_vertices_v" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "dn_faces_v"`){ optionVar -iv "dn_faces_v" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "dn_newpolymesh_v"`){ optionVar -iv "dn_newpolymesh_v" $dn_defaultNewpolymesh_v[0]; }
+	if ($forceFactorySettings || !`optionVar -ex "sn_defaultAngle_v"`){ optionVar -fv "sn_defaultAngle_v" 30; }
+	if ($forceFactorySettings || !`optionVar -ex "sn_angle_v"`){ optionVar -fv "sn_angle_v" 30; }
+	if ($forceFactorySettings || !`optionVar -ex "nt_framelayout_normals_state"`){ optionVar -iv "nt_framelayout_normals_state" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "nt_framelayout_selectionset_state"`){ optionVar -iv "nt_framelayout_selectionset_state" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "nt_framelayout_normalsadjustments_state"`){ optionVar -iv "nt_framelayout_normalsadjustments_state" 0; }
+	if ($forceFactorySettings || !`optionVar -ex "nt_framelayout_editnormals_state"`){ optionVar -iv "nt_framelayout_editnormals_state" 1; }
+	if ($forceFactorySettings || !`optionVar -ex "nt_activeSelectionSet"`){ optionVar -iv "nt_activeSelectionSet" 0; }
+	if (!`optionVar -ex "nt_inviewmessages"`){ optionVar -iv "nt_inviewmessages" 1; }
+	if (!`optionVar -ex "nt_extendselectionsets"`){ optionVar -iv "nt_extendselectionsets" 0; }
+	python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	python("ntoolkit.NT_init()");
+}
+
+global proc NT_SwitchSet(int $resetDefault){
+	int $nt_activeSelectionSet = `optionVar -q "nt_activeSelectionSet"`;
+	int $nt_extendselectionsets = `optionVar -q "nt_extendselectionsets"`;
+
+	global string $NT_ScriptDirPath;
+
+	if ($resetDefault || $nt_activeSelectionSet == 1){
+		if (!$nt_extendselectionsets){
+			iconTextButton -e -i ($NT_ScriptDirPath+"icons/NormalT_viewBevelSet.png") viewSelectionSet;
+			iconTextButton -e -c "NT_ModifySelectionSet(0);" NT_AddSetButton;
+			iconTextButton -e -c "NT_ModifySelectionSet(1);" NT_RemoveSetButton;
+			iconTextButton -e -c "NT_ModifySelectionSet(2);" NT_ClearSetButton;
+			menuItem -e -l "Switch To Fillet Set" NT_SwitchSelectionSetItem;
+		}
+		optionVar -iv "nt_activeSelectionSet" 0;
+	}
+	else if ($nt_activeSelectionSet == 0){
+		if (!$nt_extendselectionsets){
+			iconTextButton -e -i ($NT_ScriptDirPath+"icons/NormalT_viewFilletSet.png") viewSelectionSet;
+			iconTextButton -e -c "NT_ModifyFilletSet(0);" NT_AddSetButton;
+			iconTextButton -e -c "NT_ModifyFilletSet(1);" NT_RemoveSetButton;
+			iconTextButton -e -c "NT_ModifyFilletSet(2);" NT_ClearSetButton;
+			menuItem -e -l "Switch To Bevel Set" NT_SwitchSelectionSetItem;
+		}
+		optionVar -iv "nt_activeSelectionSet" 1;
+	}
+	else{
+		iconTextButton -e -i ($NT_ScriptDirPath+"icons/NormalT_viewSelectionSet.png") viewSelectionSet;
+	}
+}
+
+global proc NT_ExtendSelectionSets(){
+	VNTF_saveSettings();
+	if (`window -exists NormalToolkitWin`){
+		evalDeferred("NormalToolkitWin();");
+	}
+}
+
+// Create default optionsVar
+NT_Options_Default(0);
+
+global proc NormalToolkitWin(){	
+	int $advanced_options = `optionVar -q "VNTF_advancedOptions"`;
+	
+	// Settings configuration
+	float $vertexNormalX_v = `optionVar -q "VNTF_settings_vnxV"`;
+	float $vertexNormalY_v = `optionVar -q "VNTF_settings_vnyV"`;
+	float $vertexNormalZ_v = `optionVar -q "VNTF_settings_vnzV"`;
+	
+	int $sns_affectedObjects_s = `optionVar -q "sns_affectedObjects_s"`;
+	int $sns_affectedObjects_g = `optionVar -q "sns_affectedObjects_g"`;
+	
+	int $sns_realtime_v = `optionVar -q "sns_realtime_v"`;
+	float $sns_defaultSize_v[1] = `polyOptions -q -np -sizeNormal`;
+
+	float $sns_size_v = `optionVar -q "sns_size_v"`;
+	
+	int $pn_process_type = `optionVar -q "pn_process_type"`;
+	int $pn_faces_type = `optionVar -q "pn_faces_type"`;
+	int $pn_optimized_v = `optionVar -q "pn_optimized_v"`;
+	int $pn_resetRotations_v = `optionVar -q "pn_resetRotations_v"`;
+	int $pn_deleteHistory_v = `optionVar -q "pn_deleteHistory_v"`;
+	int $pn_undoOff_v = `optionVar -q "pn_undoOff_v"`;
+	int $pn_reorderFaces_v = `optionVar -q "pn_reorderFaces_v"`;
+	int $pn_fixMem_v = `optionVar -q "pn_fixMem_v"`;
+	
+	int $dn_vertices_v = `optionVar -q "dn_vertices_v"`;
+	int $dn_faces_v = `optionVar -q "dn_faces_v"`;
+	
+	int $dn_newpolymesh_v = `optionVar -q "dn_newpolymesh_v"`;
+	
+	float $sn_angle_v = `optionVar -q "sn_angle_v"`;
+	
+	int $nt_framelayout_normals_state = `optionVar -q "nt_framelayout_normals_state"`;
+	int $nt_framelayout_selectionset_state = `optionVar -q "nt_framelayout_selectionset_state"`;
+	int $nt_framelayout_normalsadjustments_state = `optionVar -q "nt_framelayout_normalsadjustments_state"`;
+	int $nt_framelayout_editnormals_state = `optionVar -q "nt_framelayout_editnormals_state"`;
+	
+	int $nt_inviewmessages = `optionVar -q "nt_inviewmessages"`;
+	int $nt_extendselectionsets = `optionVar -q "nt_extendselectionsets"`;
+	
+	// On window open, Check normal size of current selection
+	float $VNTF_setNormalSize_default;
+	float $VNTF_getNormalSize_default[1] = `polyOptions -q -sizeNormal`;
+	if (!$VNTF_getNormalSize_default[0]){
+		$VNTF_setNormalSize_default = $sns_size_v;
+	}
+	else{
+		$VNTF_setNormalSize_default = $VNTF_getNormalSize_default[0];
+	}
+	float $VNTF_maxNormalSize_default = 20;
+	if ($VNTF_setNormalSize_default > 10){
+		$VNTF_maxNormalSize_default = ($VNTF_setNormalSize_default*2);
+	}
+
+	int $nt_activeSelectionSet = `optionVar -q "nt_activeSelectionSet"`;
+	
+	global string $NT_ScriptDirPath;
+	global string $GENtools_Domain;
+	string $helpUrl = $GENtools_Domain+"/docs/normaltoolkit-overview/";
+	string $selectSimilarBuyUrl = $GENtools_Domain+"/store/select-similar/";
+	
+	// Import python script(s)
+	//python("import GENtools.tools.NormalToolkit.NormalToolkit as ntoolkit");
+	//optionVar -iv "NT_init" 1;
+	//python("ntoolkit.NT_init()");
+	//optionVar -rm "NT_init";
+	
+	// Create window
+	if (`window -exists NormalToolkitWin`){ deleteUI NormalToolkitWin; }
+	window -t "Normal Toolkit" -mb 1 -s 0 -mxb 0 NormalToolkitWin;
+
+	// Menu bar
+	menu -l "Edit";
+		menuItem -l "Save Settings" -c "VNTF_saveSettings();" -ecr 0;
+		menuItem -l "Reset Settings" -c "VNTF_resetSettings();" -ecr 0;
+		menuItem -d 1;
+		if ($advanced_options == 1){
+			menuItem -l "Process Normals Options" -i "QR_settings.png" -c "VNTF_processSettings();" -ecr 0;
+		}
+		menuItem -l "In-View Messages" -c "setFocus NormalToolkitWin; VNTF_saveSettings();" -cb $nt_inviewmessages -ecr false nt_inviewmessages;
+		menuItem -l "Extend Selection Sets" -c "NT_ExtendSelectionSets();" -cb $nt_extendselectionsets -ecr false nt_extendselectionsets;
+	setParent ..;
+	menu -l "Help";
+		menuItem -l "Help on Normal Toolkit" -i "help.png" -c ("GT_OpenURL(\""+$helpUrl+"\");") -ecr 0;
+	setParent ..;
+	columnLayout -adj 1;
+		// Normals
+		frameLayout -l "Normals" -collapsable 1 -collapse $nt_framelayout_normals_state -collapseCommand "NT_resizeWindow();" -expandCommand "NT_resizeWindow();" NT_FrameLayout_Normals;
+			columnLayout -adj 1;
+				rowLayout -h 39 -nc 1 -cw1 242 -ct1 "left" -co1 -1;
+					iconTextButton -l "Process Normals" -i ($NT_ScriptDirPath+"icons/NormalT_processNormals.png") -st "iconOnly" -rpt 1 -c "VNTF_processNormals(0);" VNTF_processNormals;
+				setParent ..;
+				rowLayout -h 27 -nc 2 -cw2 119 119 -ct2 "left" "right" -co2 -1 -1;
+					iconTextButton -l "Reset Normals" -i ($NT_ScriptDirPath+"icons/NormalT_resetNormals.png") -st "iconOnly" -rpt 1 -c "VNTF_setVertexNormal(1,0);" VNTF_resetNormals;
+					iconTextButton -l "Display Normals" -i ($NT_ScriptDirPath+"icons/NormalT_displayNormals.png") -st "iconOnly" -rpt 1 -c "lmb_displayNormals();" VNTF_displayNormals;
+				setParent ..;
+				rowLayout -h 30 -nc 2 -cw 1 211 VNTF_setNormalSizeButton;
+					floatSliderGrp -l "Normals size: " -cc "setFocus NormalToolkitWin; VNTF_setNormalSize();" -dc "VNTF_setNormalSizeDrag();" -f 1 -pre 2 -v $VNTF_setNormalSize_default -min 0.02 -max $VNTF_maxNormalSize_default -fmx 10000 -cw3 72 40 90 VNTF_setNormalSize;
+					//iconTextButton -l "Set Normals Size" -bgc 0.35 0.35 0.35 -image1 "hotkeySetSettings.png" -st "iconOnly" -rpt 1 -ann "Set Normals Size" -c "VNTF_setNormalSize();";
+					iconTextButton -i ($NT_ScriptDirPath+"icons/NormalT_setNormalSize.png") -st "iconOnly" -rpt 1 -c "VNTF_setNormalSize();" -annotation "Set Normals Size";
+				setParent ..;
+				rowLayout -adj 1 -h 4;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+		// Selection Set
+		frameLayout -l "Selection Sets" -collapsable 1 -collapse $nt_framelayout_selectionset_state -collapseCommand "NT_resizeWindow();" -expandCommand "NT_resizeWindow();" NT_FrameLayout_SelectionSet;
+			columnLayout -adj 1;
+				if (!$nt_extendselectionsets){
+					rowLayout -h 37 -nc 1 -cw1 242 -ct1 "left" -co1 -1;
+						iconTextButton -l "View Selection Set" -i ($NT_ScriptDirPath+"icons/NormalT_viewSelectionSet.png") -st "iconOnly" -rpt 1 -c "lmb_viewSelectionSet();" viewSelectionSet;
+						if ($nt_activeSelectionSet == 0){
+							iconTextButton -e -l "View Bevel Set" -i ($NT_ScriptDirPath+"icons/NormalT_viewBevelSet.png") viewSelectionSet;
+						}
+						else if ($nt_activeSelectionSet == 1){
+							iconTextButton -e -l "View Fillet Set" -i ($NT_ScriptDirPath+"icons/NormalT_viewFilletSet.png") viewSelectionSet;
+						}
+					setParent ..;
+					rowLayout -h 28 -nc 3 -cw3 79 79 78 -ct3 "left" "both" "right";
+						iconTextButton -l "Add" -w 77 -c "NT_ModifySelectionSet(0);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 1 NT_AddSetButton;
+						iconTextButton -l "Remove" -w 77 -c "NT_ModifySelectionSet(1);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 1 NT_RemoveSetButton;
+						iconTextButton -l "Clear" -w 76 -c "NT_ModifySelectionSet(2);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 0 NT_ClearSetButton;
+						if ($nt_activeSelectionSet == 1){
+							iconTextButton -e -c "NT_ModifyFilletSet(0);" NT_AddSetButton;
+							iconTextButton -e -c "NT_ModifyFilletSet(1);" NT_RemoveSetButton;
+							iconTextButton -e -c "NT_ModifyFilletSet(2);" NT_ClearSetButton;
+						}
+					setParent ..;
+					rowLayout -adj 1 -h 4;
+					setParent ..;
+				}
+				else{
+					rowLayout -h 37 -nc 1 -cw1 242 -ct1 "left" -co1 -1;
+						iconTextButton -l "View Bevel Set" -i ($NT_ScriptDirPath+"icons/NormalT_viewBevelSet.png") -st "iconOnly" -rpt 1 -c "NT_ViewSelectionSet();" viewSelectionSet;
+					setParent ..;
+					rowLayout -h 28 -nc 3 -cw3 79 79 78 -ct3 "left" "both" "right";
+						iconTextButton -l "Add" -w 77 -c "NT_ModifySelectionSet(0);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 1 NT_AddSetButton;
+						iconTextButton -l "Remove" -w 77 -c "NT_ModifySelectionSet(1);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 1 NT_RemoveSetButton;
+						iconTextButton -l "Clear" -w 76 -c "NT_ModifySelectionSet(2);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 0 NT_ClearSetButton;
+					setParent ..;
+					rowLayout -adj 1 -h 4;
+					setParent ..;
+
+					rowLayout -h 37 -nc 1 -cw1 242 -ct1 "left" -co1 -1;
+						iconTextButton -l "View Fillet Set" -i ($NT_ScriptDirPath+"icons/NormalT_viewFilletSet2.png") -st "iconOnly" -rpt 1 -c "NT_ViewFilletSet();" viewSelectionSet2;;
+					setParent ..;
+					rowLayout -h 28 -nc 3 -cw3 79 79 78 -ct3 "left" "both" "right";
+						iconTextButton -l "Add" -w 77 -c "NT_ModifyFilletSet(0);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 1 NT_AddSetButton2;
+						iconTextButton -l "Remove" -w 77 -c "NT_ModifyFilletSet(1);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 1 NT_RemoveSetButton2;
+						iconTextButton -l "Clear" -w 76 -c "NT_ModifyFilletSet(2);" -fla 0 -st "textOnly" -bgc 0.35 0.35 0.35 -rpt 0 NT_ClearSetButton2;
+					setParent ..;
+					rowLayout -adj 1 -h 4;
+					setParent ..;
+				}
+			setParent ..;
+		setParent ..;
+		// Normals Adjustments
+		frameLayout -l "Normals Adjustments" -collapsable 1 -collapse $nt_framelayout_normalsadjustments_state -collapseCommand "NT_resizeWindow();" -expandCommand "NT_resizeWindow();" NT_FrameLayout_NormalsAdjustments;
+			columnLayout -adj 1;
+				rowLayout -h 30 -nc 2 -cw 1 211 VNTF_setNormalAngleRow;
+					floatSliderGrp -l "Angle: " -f 1 -pre 4 -v $sn_angle_v -max 180 -cw3 38 60 105 -cc "setFocus NormalToolkitWin; VNTF_saveSettings();" VNTF_setNormalAngle;
+					iconTextButton -i ($NT_ScriptDirPath+"icons/NormalT_polyNormalSetAngle.png") -st "iconOnly" -rpt 1 -c "lmb_setNormalAngle();" -annotation "Set Normal Angle" VNTF_setNormalAngleButton;
+				setParent ..;
+				rowLayout -h 31 -nc 2 -cw2 119 119 -ct2 "left" "right" -co2 -1 -1;
+					iconTextButton -l "Soften Edge" -i ($NT_ScriptDirPath+"icons/NormalT_softenEdge.png") -st "iconOnly" -rpt 1 -c "lmb_softenEdge();" softenEdge;
+					iconTextButton -l "Harden Edge" -i ($NT_ScriptDirPath+"icons/NormalT_hardenEdge.png") -st "iconOnly" -rpt 1 -c "lmb_hardenEdge();" hardenEdge;
+				setParent ..;
+				rowLayout -h 31 -nc 2 -cw2 119 119 -ct2 "left" "right" -co2 -1 -1;
+					iconTextButton -l "Conform" -i ($NT_ScriptDirPath+"icons/NormalT_conformNormals.png") -st "iconOnly" -rpt 1 -c "VNTF_setNormalAngle(4);" conformNormals;
+					iconTextButton -l "Reverse" -i ($NT_ScriptDirPath+"icons/NormalT_reverseNormals.png") -st "iconOnly" -rpt 1 -c "VNTF_setNormalAngle(3);" reverseNormals;
+				setParent ..;
+				rowLayout -adj 1 -h 4;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+		// Edit Normals
+		frameLayout -l "Edit Normals" -collapsable 1 -collapse $nt_framelayout_editnormals_state -collapseCommand "NT_resizeWindow();" -expandCommand "NT_resizeWindow();" NT_FrameLayout_EditNormals;
+			columnLayout -adj 1;
+				rowLayout -h 28 -nc 3 -cw3 79 79 78 -ct3 "both" "both" "both";
+					floatField -minValue -1 -maxValue 1 -step 0.1 -value $vertexNormalX_v -cc "VNTF_saveSettings();" vertexNormalX;
+					floatField -minValue -1 -maxValue 1 -step 0.1 -value $vertexNormalY_v -cc "VNTF_saveSettings();" vertexNormalY;
+					floatField -minValue -1 -maxValue 1 -step 0.1 -value $vertexNormalZ_v -cc "VNTF_saveSettings();" vertexNormalZ;
+				setParent ..;
+				rowLayout -h 27 -nc 2 -cw2 119 119 -ct2 "left" "right";
+					iconTextButton -l "Get Average Normal" -w 118 -c "VNTF_getAverageNormal();" -fla 0 -st "textOnly" -rpt 1;
+					iconTextButton -l "Normalize" -w 118 -c "VNTF_normalizeVertexNormal();" -fla 0 -st "textOnly" -rpt 0;
+				setParent ..;
+				rowLayout -h 27 -nc 2 -cw2 119 119 -ct2 "left" "right";
+					iconTextButton -l "Set Vertex Normal" -w 118 -c "VNTF_setVertexNormal(0,0);" -fla 0 -st "textOnly" -rpt 1;
+					iconTextButton -l "Reset" -w 118 -c "VNTF_resetAverageNormal();" -fla 0 -st "textOnly" -rpt 0;
+				setParent ..;
+				rowLayout -adj 1 -h 4;
+				setParent ..;
+			setParent ..;
+		setParent ..;
+	setParent ..;
+	
+	// Process Normals PopupMenu
+	popupMenu -p VNTF_processNormals;
+		if ($advanced_options == 1){
+			menuItem -l "Edit Settings" -i "advancedSettings.png" -c "VNTF_processSettings();";
+			menuItem -d 1;
+		}
+		//menuItem -l "Process Selected Faces" -i "polyConvertToFacePath.png" -c "VNTF_processNormals(1);" -ecr 1 -en 0;
+		//menuItem -l "Use Improved Process" -cb $nt_useImprovedProcess -c "setFocus NormalToolkitWin; VNTF_saveSettings();" NT_UseImprovedProcess;
+		menuItem -l "Process Normals Options" -i "QR_settings.png" -c "NT_ProcessNormalsOptions();";
+		menuItem -divider true;
+		menuItem -l "Smart Bevel" -i "polyBevel.png" -c "NT_SmartBevel();" -ecr 1;
+		menuItem -l "Smart Bevel Options" -c "NT_SmartBevelOptions();" -ecr 0 -ob 1;
+		menuItem -l "Fix Weighted Normals" -i "polySetVertexNormal.png" -c "NT_SmartTransferNormals();" -ecr 1;
+		menuItem -l "Transfer Normals Tool" -i "polyTransferAttributes.png" -c "NT_TransferNormalsWin();" -ecr 0;
+	setParent ..;
+	// Reset Normals PopupMenu
+	popupMenu -p VNTF_resetNormals;
+		menuItem -l "Reset Object(s)" -i "polyNormalUnlock.png" -c "VNTF_setVertexNormal(1,1);" -ecr 1;
+		menuItem -l "Lock Normals" -i "polyNormalLock.png" -c "VNTF_setVertexNormal(2,0);" -ecr 1;
+		menuItem -l "Lock Object(s)" -i "polyNormalLock.png" -c "VNTF_setVertexNormal(2,1);" -ecr 1;
+	setParent ..;
+	// Reset Normals popupMenu (Middle Click)
+	popupMenu -p VNTF_resetNormals -b 2 -pmc "VNTF_setVertexNormal(1,1);";
+	setParent ..;
+	// Display Normals popupMenu
+	popupMenu -p VNTF_displayNormals;
+		menuItem -l "Print Vertex Normal Count" -i "info.png" -c "NT_GetNumVertexNormalsV2();" -ecr 1;
+		menuItem -d 1;
+		menuItem -l "Activate Globally" -c "VNTF_displayNormals(1);" -ecr 0;
+		menuItem -l "Deactivate Globally" -c "VNTF_displayNormals(2);" -ecr 0;
+		menuItem -d 1 -dl "Display settings";
+		menuItem -l "Activate on new polymesh" -cb $dn_newpolymesh_v -c "setFocus NormalToolkitWin; VNTF_saveSettings();" dn_newpolymesh_v;
+		menuItem -d 1;
+		menuItem -l "Vertices" -cb $dn_vertices_v -c "setFocus NormalToolkitWin; VNTF_saveSettings(); NT_saveDisplayNormals();" dn_vertices_v;
+		menuItem -l "Faces" -cb $dn_faces_v -c "setFocus NormalToolkitWin; VNTF_saveSettings(); NT_saveDisplayNormals();" dn_faces_v;
+	setParent ..;
+	// Display Normals popupMenu (Middle Click)
+	popupMenu -p VNTF_displayNormals -b 2 -pmc "mmb_displayNormals();";
+	setParent ..;
+	// Display Normals popupMenu (Left Click)
+	popupMenu -p VNTF_displayNormals -b 1 -pmc "displayNormals_click(0);";
+	setParent ..;
+	// Display Normals popupMenu (Shift + Left Click)
+	popupMenu -p VNTF_displayNormals -b 1 -sh 1 -pmc "displayNormals_click(1);";
+	setParent ..;
+	// Display Normals popupMenu (Ctrl + Left Click)
+	popupMenu -p VNTF_displayNormals -b 1 -ctl 1 -pmc "displayNormals_click(2);";
+	setParent ..;
+	// Set Normal Size popupMenu
+	popupMenu -p VNTF_setNormalSizeButton;
+		menuItem -l "Reset" -c "setFocus NormalToolkitWin; VNTF_resetNormalSize();" -ecr 0;
+		menuItem -l "Set as default value" -c "setFocus NormalToolkitWin; VNTF_setDefaultNormalSize();" -ecr 0;
+		//menuItem -d 1 -dl "Settings";
+		//menuItem -l "Round numbers" -cb 1;
+		menuItem -d 1 -dl "Objects affected";
+		radioMenuItemCollection;
+		menuItem -l "Selection" -rb $sns_affectedObjects_s -c "setFocus NormalToolkitWin; VNTF_saveSettings();" sns_affectedObjects_s;
+		menuItem -l "Global" -rb $sns_affectedObjects_g -c "setFocus NormalToolkitWin; VNTF_saveSettings();" sns_affectedObjects_g;
+		menuItem -d 1;
+		menuItem -l "Real-Time Update" -cb $sns_realtime_v -c "setFocus NormalToolkitWin; VNTF_saveSettings();" sns_realtime_v;
+	setParent ..;
+	// Set Normal Size popupMenu (Middle Click)
+	popupMenu -p VNTF_setNormalSizeButton -b 2 -pmc "VNTF_resetNormalSize();";
+	setParent ..;
+	// Set Normal Angle popupMenu
+	popupMenu -p VNTF_setNormalAngleRow;
+		menuItem -l "Reset" -c "reset_setNormalAngle" -ecr 0;
+		menuItem -l "Set as default value" -c "VNTF_setDefaultNormalAngle();" -ecr 0;
+		menuItem -d 1 -dl "Set Normal Angle";
+		menuItem -l "Soften Edge Only" -i "polySoftEdge.png" -c "VNTF_setNormalAngle(6);" -ecr 1;
+		menuItem -l "Harden Edge Only" -i "polyHardEdge.png" -c "VNTF_setNormalAngle(5);" -ecr 1;
+		menuItem -d 1 -dl "Select";
+		menuItem -l "Select All Edge Below Angle" -i "polySelectUsingConstraints.png" -c "VNTF_angleSelection(0);" -ecr 1;
+		menuItem -l "Convert To Edge Below Angle" -i "polySelectUsingConstraints.png" -c "VNTF_angleSelection(1);" -ecr 1;
+	setParent ..;
+	// Set Normal Angle popupMenu (Middle Click)
+	popupMenu -p VNTF_setNormalAngleRow -b 2 -pmc "set_normalAngle();";
+	setParent ..;
+	// Set Normal Angle popupMenu (Left Click)
+	popupMenu -p VNTF_setNormalAngleButton -b 1 -pmc "set_normalAngle_rpt(0);";
+	setParent ..;
+	// Set Normal Angle popupMenu (Shift + Left Click)
+	popupMenu -p VNTF_setNormalAngleButton -b 1 -sh 1 -pmc "set_normalAngle_rpt(1);";
+	setParent ..;
+	// Set Normal Angle popupMenu (Ctrl + Left Click)
+	popupMenu -p VNTF_setNormalAngleButton -b 1 -ctl 1 -pmc "set_normalAngle_rpt(2);";
+	setParent ..;
+	// Vertex Normals popupMenu
+	popupMenu -p vertexNormalX;
+		menuItem -l "Reset" -c "setFocus NormalToolkitWin; reset_vertexNormal(\"X\");" -ecr 0;
+	setParent ..;
+	popupMenu -p vertexNormalY;
+		menuItem -l "Reset" -c "setFocus NormalToolkitWin; reset_vertexNormal(\"Y\");" -ecr 0;
+	setParent ..;
+	popupMenu -p vertexNormalZ;
+		menuItem -l "Reset" -c "setFocus NormalToolkitWin; reset_vertexNormal(\"Z\");" -ecr 0;
+	setParent ..;
+	// Vertex Normals popupMenu (Middle Click)
+	popupMenu -p vertexNormalX -b 2 -pmc "setFocus NormalToolkitWin; set_vertexNormal(0);";
+	setParent ..;
+	popupMenu -p vertexNormalY -b 2 -pmc "setFocus NormalToolkitWin; set_vertexNormal(1);";
+	setParent ..;
+	popupMenu -p vertexNormalZ -b 2 -pmc "setFocus NormalToolkitWin; set_vertexNormal(2);";
+	setParent ..;
+	// Soften Edge PopupMenu
+	popupMenu -p softenEdge;
+		menuItem -l "Convert To Soft Edges" -i "polyConvertToContainedEdges.png" -c "VNTF_convertToHardEdges(2);" -ecr 1;
+		menuItem -l "Select All Soft Edges" -i "polyConvertToContainedEdges.png" -c "VNTF_convertToHardEdges(4);" -ecr 1;
+	setParent ..;
+	// Harden Edge PopupMenu
+	popupMenu -p hardenEdge;
+		menuItem -l "Convert To Hard Edges" -i "polyConvertToShellBorder.png" -c "VNTF_convertToHardEdges(1);" -ecr 1;
+		menuItem -l "Select All Hard Edges" -i "polyConvertToShellBorder.png" -c "VNTF_convertToHardEdges(3);" -ecr 1;
+	setParent ..;
+	// Soften Edge PopupMenu (Middle Click)
+	popupMenu -p softenEdge -b 2 -pmc "VNTF_convertToHardEdges(4);";
+	setParent ..;
+	// Soften Edge PopupMenu (Left Click)
+	popupMenu -p softenEdge -b 1 -pmc "softenEdge_click(0);";
+	setParent ..;
+	// Soften Edge PopupMenu (Shift + Left Click)
+	popupMenu -p softenEdge -b 1 -sh 1 -pmc "softenEdge_click(1);";
+	setParent ..;
+	// Harden Edge PopupMenu (Middle Click)
+	popupMenu -p hardenEdge -b 2 -pmc "VNTF_convertToHardEdges(3);";
+	setParent ..;
+	// Harden Edge PopupMenu (Left Click)
+	popupMenu -p hardenEdge -b 1 -pmc "hardenEdge_click(0);";
+	setParent ..;
+	// Harden Edge PopupMenu (Shift + Left Click)
+	popupMenu -p hardenEdge -b 1 -sh 1 -pmc "hardenEdge_click(1);";
+	setParent ..;
+	// View Selection Set PopupMenu
+	popupMenu -p viewSelectionSet;
+		if (!$nt_extendselectionsets){
+			if ($nt_activeSelectionSet == 0){
+				menuItem -l "Switch To Fillet Set" -c "NT_SwitchSet(0);" NT_SwitchSelectionSetItem;
+			}
+			else if ($nt_activeSelectionSet == 1){
+				menuItem -l "Switch To Bevel Set" -c "NT_SwitchSet(0);" NT_SwitchSelectionSetItem;
+			}
+			menuItem -divider true;
+		}
+		menuItem -l "Triplanar Selection" -i "polySelectUsingConstraints.png" -c "NT_QuickSelection();" -ecr 1;
+		menuItem -l "Triplanar Selection Options" -c "NT_QuickSelectionOptions();" -ecr 0 -ob 1;
+		menuItem -l "Select Bevel Faces" -i "polySelectFacePath.png" -c "NT_SelectBevelFaces();" -ecr 1;
+		if (`exists EN_SelectSimilar`){
+			menuItem -l "Select Similar" -i "selectSimilar.png" -c "NT_SelectSimilar();" -ecr 1;
+			menuItem -l "Select Similar Options" -c "NT_SelectSimilarOptions();" -ecr 0 -ob 1;
+		}
+		else{
+			menuItem -l "Select Similar" -i "selectSimilar.png" -subMenu true;
+			menuItem -l "Buy here" -i "info.png" -c ("GT_OpenURL(\""+$selectSimilarBuyUrl+"\");");
+			setParent ..;
+		}
+	setParent ..;
+	// View Selection Set PopupMenu (Middle Click)
+	if (!$nt_extendselectionsets){
+		popupMenu -p viewSelectionSet -b 2 -pmc "NT_SwitchSet(0);";
+		setParent ..;
+	}
+	else{
+		popupMenu -p viewSelectionSet -b 2 -pmc "NT_QuickSelection();";
+		setParent ..;
+	}
+	// View Selection Set PopupMenu (Left Click)
+	popupMenu -p viewSelectionSet -b 1 -pmc "viewSelectionSet_click(0);";
+	setParent ..;
+	// View Selection Set PopupMenu (Shift + Left Click)
+	popupMenu -p viewSelectionSet -b 1 -sh 1 -pmc "viewSelectionSet_click(1);";
+	setParent ..;
+	// View Selection Set PopupMenu (Ctrl + Left Click)
+	popupMenu -p viewSelectionSet -b 1 -ctl 1 -pmc "viewSelectionSet_click(2);";
+	setParent ..;
+	// Show Script Window, resize and focus
+	showWindow NormalToolkitWin;
+	window -e -w 248 -h 470 -rtf 1 -s 0 NormalToolkitWin;
+	NT_resizeWindow();
+	setFocus NormalToolkitWin;
+	
+	menuItem -e -en $sns_affectedObjects_g sns_realtime_v;
+	menuItem -e -en $dn_vertices_v dn_faces_v;
+	menuItem -e -en $dn_faces_v dn_vertices_v;
+	
+	kill_getObjectNormalSize();
+	global int $getObjectNormalSize;
+	$getObjectNormalSize = `scriptJob -p NormalToolkitWin -e "SelectionChanged" "VNTF_getObjectNormalSize();"`;
+}

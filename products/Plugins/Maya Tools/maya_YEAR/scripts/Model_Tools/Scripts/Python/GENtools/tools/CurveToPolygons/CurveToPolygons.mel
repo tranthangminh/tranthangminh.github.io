@@ -1,0 +1,99 @@
+// Create CurveToPolygons Shelf Button
+global proc CTP_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"extrude.png\" ";
+		$cmd += "-l \"Curve to Polygons\" ";
+		$cmd += "-ann \"Curve to Polygons\" ";
+		$cmd += "-c \"if (`exists CurveToPolygons`) CurveToPolygons();\" ";
+		$cmd += "-dcc \"if (`exists CurveToPolygonsOptions`) CurveToPolygonsOptions();\" ";
+		$cmd += "-mi \"Create Curve From Pipe\" ( \"if (`exists CreateCurveFromPipe`) CreateCurveFromPipe();\" ) ";
+		$cmd += "-mi \"Rebuild Pipe\" ( \"if (`exists RebuildPipe`) RebuildPipe();\" ) ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc CTP_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("CurveToPolygons", "GENtools.Surfaces.Curve To Polygons", "Curve To Polygons", "mel", "if (`exists CurveToPolygons`) CurveToPolygons();");
+		GENtools_CreateRunTimeCommand("CurveToPolygonsOptions", "GENtools.Surfaces.Curve To Polygons", "Curve To Polygons Options", "mel", "if (`exists CurveToPolygonsOptions`) CurveToPolygonsOptions();");
+		GENtools_CreateRunTimeCommand("CreateCurveFromPipe", "GENtools.Surfaces.Curve To Polygons", "Create Curve From Pipe", "mel", "if (`exists CreateCurveFromPipe`) CreateCurveFromPipe();");
+		GENtools_CreateRunTimeCommand("RebuildPipe", "GENtools.Surfaces.Curve To Polygons", "Rebuild Pipe", "mel", "if (`exists RebuildPipe`) RebuildPipe();");
+	}
+}
+CTP_CreateRunTimeCommand();
+
+// CurveToPolygons procedure
+global proc CurveToPolygons(){
+	CTP_Startup();
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.EC_curveToPoly()");
+	repeatLast -ac "CurveToPolygons();" -acl "Curve to Polygons";
+}
+
+// ExtrudeCurve procedure
+global proc ExtrudeCurve(){
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.extrudeCurve()");
+	repeatLast -ac "ExtrudeCurve();" -acl "Extrude Curve";
+}
+
+// CurveToPolygonsOptions procedure
+global proc CurveToPolygonsOptions(){
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.EC_curveToPolyOptions()");
+}
+
+// Create Curve From Pipe
+global proc CreateCurveFromPipe(){
+	CTP_Startup();
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.EC_createCurveFromPipe()");
+}
+
+// Rebuild Pipe
+global proc RebuildPipe(){
+	CTP_Startup();
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.EC_createCurveFromPipe(None, True)");
+}
+
+// Rebuild Pipe
+global proc ToggleAlwaysDrawOnTop(){
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.ToggleAlwaysDrawOnTop()");
+}
+
+// Custom Delete History Override
+global proc DeleteHistory(){
+    //delete -ch;
+    // Clean selected curve history
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.EC_cleanHistory(None, False)");
+}
+
+// Custom Delete All History
+global proc DeleteAllHistory(){
+	//delete -all -ch;
+    // Clean all curve history
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.EC_cleanHistory(None, True)");
+}
+
+// DeleteCurveCVs procedure
+global proc DeleteCurveCVs(){
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+	python("ctp.deleteCurveCVs()");
+}
+
+// Startup
+global proc CTP_Startup(){
+	// CurveToPolygons startup
+	python("import GENtools.tools.CurveToPolygons.startup as ctp_startup");
+	python("ctp_startup.LoadScript().createScriptLoader().loadScript()");
+	// Import CurveToPolygons
+	python("import GENtools.tools.CurveToPolygons.CurveToPolygons as ctp");
+}

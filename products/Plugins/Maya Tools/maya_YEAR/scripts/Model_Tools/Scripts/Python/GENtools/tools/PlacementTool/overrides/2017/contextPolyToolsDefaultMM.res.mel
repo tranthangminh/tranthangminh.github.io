@@ -1,0 +1,49 @@
+// ===========================================================================
+// Copyright 2016 Autodesk, Inc. All rights reserved.
+//
+// Use of this software is subject to the terms of the Autodesk license
+// agreement provided at the time of installation or download, or which
+// otherwise accompanies this software in either electronic or hard copy form.
+// ===========================================================================
+displayString -replace -value "Backface Culling off for All Polys" m_contextPolyToolsDefaultMM.kBackfaceCullingOff;
+displayString -replace -value "Backface Culling on for All Polys" m_contextPolyToolsDefaultMM.kBackfaceCullingOn;
+displayString -replace -value "Create Polygon Tool" m_contextPolyToolsDefaultMM.kCreatePolygonTool;
+displayString -replace -value "Create Polygon Tool Options" m_contextPolyToolsDefaultMM.kCreatePolygonToolOptions;
+displayString -replace -value "Helix" m_contextPolyToolsDefaultMM.kHelix;
+displayString -replace -value "Quad Draw Tool" m_contextPolyToolsDefaultMM.kMTKQuadDrawTool;
+displayString -replace -value "Enter Quad Draw tool" m_contextPolyToolsDefaultMM.kMTKQuadDrawToolAnn;
+displayString -replace -value "Quad Draw Tool Options" m_contextPolyToolsDefaultMM.kMTKQuadDrawToolOptions;
+displayString -replace -value "Pipe" m_contextPolyToolsDefaultMM.kPipe;
+displayString -replace -value "Poly Cone" m_contextPolyToolsDefaultMM.kPolyCone;
+displayString -replace -value "Poly Cone Options" m_contextPolyToolsDefaultMM.kPolyConeOptions;
+displayString -replace -value "Poly Cube" m_contextPolyToolsDefaultMM.kPolyCube;
+displayString -replace -value "Poly Cube Options" m_contextPolyToolsDefaultMM.kPolyCubeOptions;
+displayString -replace -value "Poly Cylinder" m_contextPolyToolsDefaultMM.kPolyCylinder;
+displayString -replace -value "Poly Cylinder Options" m_contextPolyToolsDefaultMM.kPolyCylinderOptions;
+displayString -replace -value "Poly Disk" m_contextPolyToolsDefaultMM.kPolyDisk;
+displayString -replace -value "Poly Plane" m_contextPolyToolsDefaultMM.kPolyPlane;
+displayString -replace -value "Poly Plane Options" m_contextPolyToolsDefaultMM.kPolyPlaneOptions;
+displayString -replace -value "Interactive Creation" m_contextPolyToolsDefaultMM.kPolyPrimitiveInteractiveCreation;
+displayString -replace -value "Exit On Completion" m_contextPolyToolsDefaultMM.kPolyPrimitiveInteractiveCreationExitOnComplete;
+displayString -replace -value "Poly Prism" m_contextPolyToolsDefaultMM.kPolyPrism;
+displayString -replace -value "Poly Prism Options" m_contextPolyToolsDefaultMM.kPolyPrismOptions;
+displayString -replace -value "Poly Pyramid" m_contextPolyToolsDefaultMM.kPolyPyramid;
+displayString -replace -value "Poly Pyramid Options" m_contextPolyToolsDefaultMM.kPolyPyramidOptions;
+displayString -replace -value "SVG" m_contextPolyToolsDefaultMM.kPolySVG;
+displayString -replace -value "Poly Sphere" m_contextPolyToolsDefaultMM.kPolySphere;
+displayString -replace -value "Poly Sphere Options" m_contextPolyToolsDefaultMM.kPolySphereOptions;
+displayString -replace -value "Poly Torus" m_contextPolyToolsDefaultMM.kPolyTorus;
+displayString -replace -value "Poly Torus Options" m_contextPolyToolsDefaultMM.kPolyTorusOptions;
+displayString -replace -value "Type" m_contextPolyToolsDefaultMM.kPolyType;
+displayString -replace -value "Polygon Display All" m_contextPolyToolsDefaultMM.kPolygonDisplayAll;
+displayString -replace -value "Reset Display for All Polys" m_contextPolyToolsDefaultMM.kResetPolyDisplay;
+displayString -replace -value "Toggle All Face Centers" m_contextPolyToolsDefaultMM.kToggleFaceCenters;
+displayString -replace -value "Toggle All Face Normals" m_contextPolyToolsDefaultMM.kToggleFaceNormals;
+displayString -replace -value "Toggle All Geometry Border Edges" m_contextPolyToolsDefaultMM.kToggleGeomBorderEdges;
+displayString -replace -value "Toggle All Hidden Triangles" m_contextPolyToolsDefaultMM.kToggleHiddenTriangles;
+displayString -replace -value "Toggle All Texture Border Edges" m_contextPolyToolsDefaultMM.kToggleTextureBorderEdges;
+displayString -replace -value "Toggle All Vertex Normals" m_contextPolyToolsDefaultMM.kToggleVertexNormals;
+displayString -replace -value "Toggle All Vertices" m_contextPolyToolsDefaultMM.kToggleVertices;
+displayString -replace -value "EP Curve Tool" m_contextPolyToolsDefaultMM.kEPCurveTool;
+displayString -replace -value "Bezier Curve Tool" m_contextPolyToolsDefaultMM.kBezierCurveTool;
+displayString -replace -value "Circle" m_contextPolyToolsDefaultMM.kCreateNURBSCircle;

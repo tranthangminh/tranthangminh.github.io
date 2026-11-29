@@ -1,0 +1,77 @@
+{
+    "ID": [ 
+        {
+        "id_blue" : "0,0,1", 
+        "id_cyan" : "0,1,1", 
+        "id_green" : "0,1,0", 
+        "id_magenta" : "1,0,1", 
+        "id_orange" : "1,0.5,0", 
+        "id_purple" : "0.5,0,1", 
+        "id_red" : "1,0,0",
+        "id_turquoise" : "0,1,0.5",
+        "id_yellow" : "1,1,0"
+        }
+    ],
+    "Maya": [
+        "lambert",
+        "blinn",
+        "phong",
+        "phongE",
+        "surfaceShader",
+        "rampShader",
+        "useBackground"
+    ], 
+    "Arnold": [
+        "aiAmbientOcclusion",
+        "aiFlat",
+        "aiMixShader",
+        "aiRaySwitch",
+        "aiShadowMatte",
+        "aiStandardHair",
+        "aiStandardSurface",
+        "aiSwitch",
+        "aiTwoSided",
+        "aiUtility",
+        "aiWireframe",
+        "aiStandardVolume"
+    ], 
+    "Redshift": [
+        "RedshiftArchitectural",
+        "RedshiftCarPaint",
+        "RedshiftHair",
+        "RedshiftIncandescent",
+        "RedshiftMaterial",
+        "RedshiftMaterialBlender",
+        "RedshiftMatteShadowCatcher",
+        "RedshiftShaderSwitch",
+        "RedshiftSkin",
+        "RedshiftSprite",
+        "RedshiftSubSurfaceScatter"
+    ],
+    "VRay": [
+        "VRayAlSurface",
+        "VRayBlendMtl",
+        "VRayBumpMtl",
+        "VRayCarPaint2Mtl",
+        "VRayCarPaintMtl",
+        "VRayFastSSS2",
+        "VRayFlakes2Mtl",
+        "VRayFlakesMtl",
+        "VRayHairNextMtl",
+        "VRayLightMtl",
+        "VRayMeshMaterial",
+        "VRayMtl",
+        "VRayMtl2Sided",
+        "VRayMtlGLSL",
+        "VRayMtlMDL",
+        "VRayMtlOSL",
+        "VRayMtlRenderStats",
+        "VRayMtlWrapper",
+        "VRayPointParticleMtl",
+        "VRayScannedMtl",
+        "VRayStochasticFlakesMtl",
+        "VRaySwitchMtl",
+        "VRayToonMtl",
+        "VRayVRmatMtl"
+    ]
+}

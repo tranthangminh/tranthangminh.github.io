@@ -1,0 +1,103 @@
+// Create PlacementTool Shelf Button
+global proc PT_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"create.png\" ";
+		$cmd += "-l \"Placement Tool\" ";
+		$cmd += "-ann \"Placement Tool\" ";
+		$cmd += "-c \"if (`exists PlacementTool`) PlacementTool();\" ";
+		$cmd += "-dcc \"if (`exists PT_CreatePrimitive_Options`) PT_CreatePrimitive_Options();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc PT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("PlacementTool", "GENtools.Modify.Placement Tool", "Placement Tool", "mel", "if (`exists PlacementTool`) PlacementTool();");
+		GENtools_CreateRunTimeCommand("InteractiveCreationOptions", "GENtools.Modify.Placement Tool", "Interactive Creation Options", "mel", "if (`exists PT_CreatePrimitive_Options`) PT_CreatePrimitive_Options();");
+	}
+}
+PT_CreateRunTimeCommand();
+
+// PlacementTool procedure
+global proc PlacementTool(){
+	PT_Startup();
+	python("import GENtools.tools.PlacementTool.PlacementTool as pt");
+	python("pt.PlacementTool()");
+	repeatLast -ac "PlacementTool();" -acl "Placement Tool";
+}
+
+// CreatePrimitiveLive procedure
+global proc CreatePolyPrimitiveLive(string $ctxName){
+	PT_Startup();
+	python("import GENtools.tools.PlacementTool.PlacementTool as pt");
+	python("pt.CreatePrimitiveLive('"+$ctxName+"')");
+	//string $cmd = "CreatePolyPrimitiveLive(\""+$ctxName+"\");";
+	//repeatLast -ac $cmd -acl "Create Primitive Live";
+}
+
+global proc PT_CreatePrimitive_Options(){
+	python("import GENtools.tools.PlacementTool.PlacementTool as pt");
+	python("pt.CreatePrimitive_Options()");
+}
+
+global proc string PT_PolygonPrimitivesMenu_Add(){
+	// Global variable to see if the menu is populated
+	global int $ptCreatePrimitiveLiveMenuItems;
+
+	// The menu we want to modify
+	global string $gMainCreateMenu;
+	
+	// Add the items to the Maya menu
+	if($ptCreatePrimitiveLiveMenuItems == 0){
+		// "MayaWindow|mainCreateMenu|polyPrimitivesItem|toggleCreatePolyPrimitivesAsToolItem"
+		menuItem -optionBox true -command "PT_CreatePrimitive_Options();" -parent ($gMainCreateMenu+"|polyPrimitivesItem") -insertAfter "toggleCreatePolyPrimitivesAsToolItem" "polyPrimitivesInteractiveCreationOptionBox";
+
+		$ptCreatePrimitiveLiveMenuItems = 1;
+	}
+	return "PT_PolygonPrimitivesMenu_Remove()"; // Returns the callback
+}
+
+global proc PT_PolygonPrimitivesMenu_Remove(){
+	global int $ptCreatePrimitiveLiveMenuItems;
+	
+	// Delete the items if they exist
+	if($ptCreatePrimitiveLiveMenuItems == 1){
+		if(`menu -exists "polyPrimitivesInteractiveCreationOptionBox"`) deleteUI -menuItem "polyPrimitivesInteractiveCreationOptionBox";
+	}
+}
+
+global proc PT_EditPolygonPrimitivesMenu(){
+	global int $ptCreatePrimitiveLiveMenuItems;
+	if($ptCreatePrimitiveLiveMenuItems){
+		return;
+	}
+	
+	global string $gCreatePrimitiveLiveMenu;
+	$gCreatePrimitiveLiveMenu = "";
+	
+	// The menu we want to modify
+	global string $gMainCreateMenu;
+
+	// Maya will call the function every time the menu is shown.
+	addMenuItemSafe($gMainCreateMenu, "PT_PolygonPrimitivesMenu_Add", "gCreatePrimitiveLiveMenu");
+}
+
+// Modify Maya Create Polygons Primitive Menu
+/*global proc PT_EditPolygonPrimitivesMenu(){
+	python("import PlacementTool.PlacementTool as pt");
+	python("pt.EditPolygonPrimitivesMenu()");
+}*/
+
+// Startup
+global proc PT_Startup(){	
+	// PlacementTool startup
+	python("import GENtools.tools.PlacementTool.startup as pt_startup");
+	python("pt_startup.LoadScript().createScriptLoader().loadScript()");
+	// Import PlacementTool
+	python("import GENtools.tools.PlacementTool.PlacementTool as pt");
+	PT_EditPolygonPrimitivesMenu();
+}

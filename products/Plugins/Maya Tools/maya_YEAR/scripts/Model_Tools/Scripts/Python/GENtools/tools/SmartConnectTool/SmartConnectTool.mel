@@ -1,0 +1,53 @@
+// Create MultiExtractFaces Shelf Button
+global proc SCT_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyConnectComponents.png\" ";
+		$cmd += "-l \"Smart Connect Tool\" ";
+		$cmd += "-ann \"Smart Connect Tool\" ";
+		$cmd += "-c \"if (`exists SmartConnectTool`) SmartConnectTool();\" ";
+		$cmd += "-dcc \"if (`exists ConnectComponentsOptions`) ConnectComponentsOptions();\" ";
+		$cmd += "-mi \"nsert With Edge Flow\" ( \"if (`exists SCT_InsertWithEdgeFlow`) SCT_InsertWithEdgeFlow();\" ) ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc SCT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("SmartConnectTool", "GENtools.Mesh Tools.Smart Connect Tool", "Smart Connect Tool", "mel", "if (`exists SmartConnectTool`) SmartConnectTool();");
+		GENtools_CreateRunTimeCommand("SmartConnectToolOptions", "GENtools.Mesh Tools.Smart Connect Tool", "Smart Connect Tool Options", "mel", "if (`exists SmartConnectToolOptions`) SmartConnectToolOptions();");
+		GENtools_CreateRunTimeCommand("CutThroughFaces", "GENtools.Mesh Tools.Smart Connect Tool", "Cut Through Faces", "mel", "if (`exists SCT_CutThroughFaces`) SCT_CutThroughFaces();");
+		GENtools_CreateRunTimeCommand("InsertWithEdgeFlow", "GENtools.Mesh Tools.Smart Connect Tool", "Insert With Edge Flow", "mel", "if (`exists SCT_InsertWithEdgeFlow`) SCT_InsertWithEdgeFlow();");
+	}
+}
+SCT_CreateRunTimeCommand();
+
+// SmartConnectTool procedure
+global proc SmartConnectTool(){
+	python("import GENtools.tools.SmartConnectTool.SmartConnectTool as sct");
+	python("sct.SmartConnectTool()");
+	repeatLast -ac "SmartConnectTool();" -acl "Smart Connect Tool";
+}
+
+// SmartConnectToolOptions procedure
+global proc SmartConnectToolOptions(){
+	python("import GENtools.tools.SmartConnectTool.SmartConnectTool as sct");
+	python("sct.SmartConnectToolOptions()");
+}
+
+// CutThroughFaces procedure
+global proc SCT_CutThroughFaces(){
+	python("import GENtools.tools.SmartConnectTool.SmartConnectTool as sct");
+	python("sct.SmartConnectTool(cutThroughFaces=3)");
+	repeatLast -ac "CutThroughFaces();" -acl "Cut Through Faces";
+}
+
+// SmartConnectTool InsertWithEdgeFlow procedure
+global proc SCT_InsertWithEdgeFlow(){
+	python("import GENtools.tools.SmartConnectTool.SmartConnectTool as sct");
+	python("sct.SmartConnectTool(ct=1, ief=1)");
+	repeatLast -ac "SCT_InsertWithEdgeFlow();" -acl "Insert With Edge Flow";
+}

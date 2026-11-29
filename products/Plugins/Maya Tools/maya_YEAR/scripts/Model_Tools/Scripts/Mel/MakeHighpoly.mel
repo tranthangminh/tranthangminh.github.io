@@ -1,0 +1,191 @@
+// create a window
+
+global proc MakeHighpolyUI(){
+    window;
+
+    if (`window -exists autoHighPoly`) deleteUI autoHighPoly;
+
+    window -title "autoHighPoly" -widthHeight 250 120 -sizeable 0 autoHighPoly;
+
+    if (`windowPref -exists autoHighPoly`) windowPref -remove autoHighPoly;
+
+    showWindow autoHighPoly;
+
+    // define the layout of controls added
+    // to the window.
+    columnLayout;
+    columnLayout -adjustableColumn true;
+    setParent ..;
+
+    // FRACTION
+    rowLayout -numberOfColumns 2;
+    // create a floatField
+    text -label "Fraction" -w 50 -align "left";
+    floatField   -h 20 -w 190 -value 0.2 fractionFloatField;
+    setParent ..;
+
+    // SEGMENT
+    rowLayout -numberOfColumns 2;
+    // create a floatField
+    text -label "Segments" -align "left";
+    intField   -h 20 -w 190 -value 1 segmentIntfiEld;
+    setParent ..;
+
+    // DEPTH
+    rowLayout -numberOfColumns 2;
+    // create a floatField
+    text -label "Depth" -w 50 -align "left";
+    floatField   -h 20 -w 190 -minValue -1 -maxValue 1 -value 1 depthFloatField;
+    setParent ..;
+
+    // CHAMFER
+    rowLayout -numberOfColumns 1;
+    // create a floatField
+    checkBox   -h 20 -w 100 -value 0 Chamfer;
+    setParent ..;
+
+
+    // CONTROLS
+    rowLayout -numberOfColumns 4;
+
+    // create a button
+    button -label "Preview" -h 20 -w 57 -command "highPolyPreview" ;
+    button -label "Revert " -h 20 -w 57 -command "revertMesh" ;
+    button -label "Finalize" -h 20 -w 57 -command "finalizeMesh" ;
+    button -label "Hard Edges" -h 20 -w 70 -command "getHardEdges" ;
+
+
+    // show the window we last created
+
+    showWindow autoHighPoly;
+}
+
+
+// a function to be called when the button gets clicked.
+global proc highPolyPreview() {
+
+string $sel[] = `ls -sl`;
+
+string $shape[] = `listRelatives -type mesh $sel`;
+
+int $currentCrease = `getAttr ($shape[0]+".smoothLevel")`;
+
+
+
+
+
+// TURN ON
+
+if ($currentCrease == 0 || $currentCrease == 2)
+
+{
+
+for ($i=0; $i<(size($shape)); $i++)
+
+{
+
+if ($sel[$i]==""){break;}
+
+select $sel[$i];
+
+polySelectConstraint -m 3 -t 0x8000 -sm 1; // to get hard edges
+
+polyCrease -value 3.0;
+
+displaySmoothness -divisionsU 3 -divisionsV 3 -pointsWire 16 -pointsShaded 4 -polygonObject 3;
+
+setAttr ($shape[$i]+".smoothLevel") 4;
+
+polySelectConstraint -sm 0; // turn off edge smoothness constraint
+
+select $sel;
+
+}
+
+}
+
+//TURN OFF
+
+//Toggle off high poly preview
+
+else
+
+{
+
+for ($i=0; $i<(size($shape)); $i++)
+
+{
+
+if ($sel[$i]==""){break;}
+
+select $sel[$i];
+
+displaySmoothness -divisionsU 0 -divisionsV 0 -pointsWire 4 -pointsShaded 1 -polygonObject 1;
+
+PolyRemoveAllCrease;
+
+setAttr ($shape[$i]+".smoothLevel") 2;
+
+select $sel;
+
+}
+
+}
+
+
+}
+
+// a function to be called when the button gets clicked.
+
+global proc getHardEdges(){
+
+polySelectConstraint -m 3 -t 0x8000 -sm 1; // to get hard edges
+
+}
+
+global proc finalizeMesh() {
+
+//EXPORT
+
+file -force -options "v=0" -typ "mayaBinary" -pr -es "Documents/temp.mb";
+
+string $sel[] = `ls -sl`;
+
+for ($x in $sel)
+{
+
+select $x;
+
+polySelectConstraint -m 3 -t 0x8000 -sm 1; // to get hard edges
+
+float $fraction_value = `floatField -q -v fractionFloatField`;
+int $segment_value = `intField -q -v segmentIntfiEld`;
+float $depth_value = `floatField -q -v depthFloatField`;
+int $chamfer_value = `checkBox -q -v Chamfer`;
+
+
+polyBevel3 -fraction $fraction_value -offsetAsFraction 1 -autoFit 1 -depth $depth_value -mitering 0 -miterAlong 0 -chamfer $chamfer_value -segments $segment_value -worldSpace 1 -smoothingAngle 30 -subdivideNgons 1 -mergeVertices 1 -mergeVertexTolerance 0.0001 -miteringAngle 180 -angleTolerance 180 ;
+
+polySelectConstraint -sm 0; // turn off edge smoothness constraint
+
+}
+
+}
+
+
+global proc revertMesh() {
+
+ls -sl;
+
+delete;
+
+ls -sl;
+
+delete;
+//IMPORT
+
+file -import -type "mayaBinary" -rpr "temp" -options "v=0" -pr -loadReferenceDepth "all" "Documents/temp.mb";
+}
+
+
+MakeHighpolyUI;

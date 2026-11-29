@@ -1,0 +1,330 @@
+AssignTextureTool;
+global proc AssignTextureTool(){
+    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    global float $gMAX_cCyan[], $gMAX_folder[], $gMAX_bgPrimary[], $gMAX_bgSecondary[], $gMAX_bgTertiary[], $gMAX_cGreen[], $gMAX_cBlue[];
+    if (`window -exists AssignTextureTool`){
+        deleteUI AssignTextureTool;}
+    window -title "Assign Textures" AssignTextureTool;
+    
+    
+    //OptionVar Texture Name
+    global string $gMAX_TextureNameOptVar[] = {"", "", "", "", "", "_c", "_n", "_s", "", "", "_mtl"};
+    
+    if(`optionVar -exists "MAX_PrefixColor"`)	$gMAX_TextureNameOptVar[0] = `optionVar -q "MAX_PrefixColor"`;
+    if(`optionVar -exists "MAX_PrefixNormal"`)	$gMAX_TextureNameOptVar[1] = `optionVar -q "MAX_PrefixNormal"`;
+    if(`optionVar -exists "MAX_PrefixSpec"`)	$gMAX_TextureNameOptVar[2] = `optionVar -q "MAX_PrefixSpec"`;
+    if(`optionVar -exists "MAX_SuffixColor"`)	$gMAX_TextureNameOptVar[5] = `optionVar -q "MAX_SuffixColor"`;
+    if(`optionVar -exists "MAX_SuffixNormal"`)	$gMAX_TextureNameOptVar[6] = `optionVar -q "MAX_SuffixNormal"`;
+    if(`optionVar -exists "MAX_SuffixSpec"`)	$gMAX_TextureNameOptVar[7] = `optionVar -q "MAX_SuffixSpec"`;
+    if(`optionVar -exists "MAX_RemoveName"`)	$gMAX_TextureNameOptVar[10] = `optionVar -q "MAX_RemoveName"`;
+    
+    columnLayout -adj 1;
+            frameLayout -cll 0 -cl 0 -l "Settings" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+                columnLayout -adj 1 -bgc $gMAX_bgSecondary[0] $gMAX_bgSecondary[1] $gMAX_bgSecondary[2];
+                    optionMenu -h 30 -l "Template: " -changeCommand "SETUP_TexturesTemplate()" TextureTemplateOptionMenu;
+                        menuItem -l " Custom";
+                        menuItem -l " Marmoset";
+                        menuItem -l " R5";
+separator -style "in";
+                    rowLayout -nc 3 -adj 3;
+                        columnLayout -adj 1 -w 75;
+                            text -h 16 -l "Maps" -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+separator -style "in";
+                            checkBox -v 1 -l "Color" ColorMapCheckBox;
+                            checkBox -v 1 -l "Normal" NormalMapCheckBox;
+                            checkBox -v 1 -l "Specular" SpecMapCheckBox;
+                        setParent ..;
+                        separator -h 75 -style "single";
+                        rowLayout -nc 2;
+                            columnLayout -w 100 -adj 1;
+                                checkBox -h 18 -v 1 -l "Prefix" -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2]
+                                    -onc "textField -e -h 54 PrefixColorTextField; textField -e -vis 0 PrefixNormalTextField; textField -e -vis 0 PrefixSpecTextField; SETUP_UpdatePreviewNameCMD;"
+                                    -ofc "textField -e -h 18 PrefixColorTextField; textField -e -vis 1 PrefixNormalTextField; textField -e -vis 1 PrefixSpecTextField; SETUP_UpdatePreviewNameCMD;" PrefixCheckBox;
+                                separator -style "in";
+                                textField -h 54 -tx $gMAX_TextureNameOptVar[0] -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]
+                                    -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_PrefixColor\" `textField -q -tx PrefixColorTextField`;" PrefixColorTextField;
+                                textField -vis 0 -h 18 -tx $gMAX_TextureNameOptVar[1] -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]
+                                    -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_PrefixNormal\" `textField -q -tx PrefixNormalTextField`;" PrefixNormalTextField;
+                                textField -vis 0 -h 18 -tx $gMAX_TextureNameOptVar[2] -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]
+                                    -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_PrefixSpec\" `textField -q -tx PrefixSpecTextField`;" PrefixSpecTextField;
+                            setParent ..;
+                            columnLayout -w 100 -adj 1;
+                                text -h 18 -l "Suffix" -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+                                separator -style "in";
+                                textField -h 18 -tx $gMAX_TextureNameOptVar[5] -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2]
+                                    -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_SuffixColor\" `textField -q -tx SuffixColorTextField`;" SuffixColorTextField;
+                                textField -h 18 -tx $gMAX_TextureNameOptVar[6] -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2]
+                                    -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_SuffixNormal\" `textField -q -tx SuffixNormalTextField`;" SuffixNormalTextField;
+                                textField -h 18 -tx $gMAX_TextureNameOptVar[7] -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2]
+                                    -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_SuffixSpec\" `textField -q -tx SuffixSpecTextField`;" SuffixSpecTextField;
+                            setParent ..;
+                        setParent ..;
+                    setParent ..;
+separator -style "in";
+                    rowLayout -nc 2 -adj 2;
+                        text -l "Remove ";
+                        textField -tx $gMAX_TextureNameOptVar[10] -cc "SETUP_UpdatePreviewNameCMD; optionVar -stringValue \"MAX_RemoveName\" `textField -q -tx RemoveTextField`;" RemoveTextField;
+                    setParent ..;
+                setParent ..;
+            setParent ..;
+separator -style "in";
+            frameLayout -cll 0 -cl 0 -l "Assign Textures"  -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+                rowLayout -nc 2 -adj 2;
+                    iconTextButton -fn "smallPlainLabelFont" -st "iconOnly" -i "hypershadeIcon.png" -ann "Shader Name" -c "SETUP_UpdatePreviewNameCMD" PreviewShaderIconTextButton;
+                    string $listOfMaterials[] = `ls -mat`;
+                    int $numberOfMaterials = size($listOfMaterials);
+                    optionMenu -h 30 -changeCommand "SETUP_MarterialsShader()" MatShaderOptionMenu;
+                        for ($i = 2; $i < $numberOfMaterials ; $i++){
+                            menuItem -l $listOfMaterials[$i];
+                        }
+                        menuItem -l $listOfMaterials[0];
+                        menuItem -l $listOfMaterials[1];
+                setParent ..;
+                rowLayout -nc 2 -bgc $gMAX_bgSecondary[0] $gMAX_bgSecondary[1] $gMAX_bgSecondary[2];
+                    iconTextButton -fn "smallPlainLabelFont" -h 30 -st "iconOnly" -i "out_file.png" -ann "Preview Textures Name will be assigned" -c "SETUP_UpdatePreviewNameCMD;" PreviewNameIconTextButton;
+                    columnLayout -adj 1 -ann "Textures Name will be assigned";
+                        rowLayout -nc 3;
+                            text -fn "plainLabelFont" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] PreviewPrefixColorText;
+                            text -fn "smallPlainLabelFont" PreviewNameColorText;
+                            text -al "left" -fn "plainLabelFont" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] PreviewSuffixColorText;
+                        setParent ..;
+                        rowLayout -nc 3;
+                            text -fn "plainLabelFont" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] PreviewPrefixNormalText;
+                            text -fn "smallPlainLabelFont" PreviewNameNormalText;
+                            text -al "left" -fn "plainLabelFont" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] PreviewSuffixNormalText;
+                        setParent ..;
+                        rowLayout -nc 3;
+                            text -fn "plainLabelFont" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] PreviewPrefixSpecText;
+                            text -fn "smallPlainLabelFont" PreviewNameSpecText;
+                            text -al "left" -fn "plainLabelFont" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] PreviewSuffixSpecText;
+                        setParent ..;
+                    setParent ..;
+                setParent ..;
+                rowLayout -nc 2 -adj 2;
+                    iconTextButton -h 40 -w 123 -l "Choose Textures\nLocation" -c "SETUP_TextureLocationCMD"  -st "iconAndTextHorizontal" -i "SP_DirOpenIcon.png" -bgc $gMAX_folder[0] $gMAX_folder[1] $gMAX_folder[2] TextureLocationButton;
+                    iconTextButton -l "Assign Textures" -w 125 -h 40 -bgc $gMAX_cCyan[0] $gMAX_cCyan[1] $gMAX_cCyan[2] -i "UVEditorImage.png" -st "iconAndTextHorizontal" -ann "" -c "SETUP_AutoAssignTextureCMD";
+                setParent ..;
+                text -h 40 -l "" -fn "smallPlainLabelFont" -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -wordWrap 1 TextureLocationText;
+                    popupMenu;menuItem -l "Open Location" -c "eval(\"launch -dir `text -q -l TextureLocationText`\");";
+            setParent ..;
+    setParent ..;
+    
+    SETUP_UpdatePreviewNameCMD;
+    
+    showWindow AssignTextureTool;
+}
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+/*AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        AUTO ASSIGN TEXTURES        */
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+//Preview Shader and Texture Name
+global proc SETUP_UpdatePreviewNameCMD(){
+    //VAR - Texture Name
+    string $tempTex = `optionMenu -q -v MatShaderOptionMenu`;
+    //VAR - Texture location
+    string $TexturePath = `text -q -l TextureLocationText` + "/";
+    //VAR - Prefix name
+    string $prefixColor;
+    string $prefixNormal;
+    string $prefixSpec;
+    if (`checkBox -q -v PrefixCheckBox` == 1){
+        $prefixColor  = `textField -q -tx PrefixColorTextField`;
+        $prefixNormal = $prefixColor;
+        $prefixSpec   = $prefixColor;
+    }else if (`checkBox -q -v PrefixCheckBox` == 0){
+        $prefixColor  = `textField -q -tx PrefixColorTextField`;
+        $prefixNormal = `textField -q -tx PrefixNormalTextField`;
+        $prefixSpec   = `textField -q -tx PrefixSpecTextField`;
+    }
+    //VAR - Suffix name
+    string $suffixColor  = `textField -q -tx SuffixColorTextField`;
+    string $suffixNormal = `textField -q -tx SuffixNormalTextField`;
+    string $suffixSpec   = `textField -q -tx SuffixSpecTextField`;
+    //VAR - Remove name
+    string $removeString = `textField -q -tx RemoveTextField`;
+    
+    //Preview Shader Name
+    string $listOfMaterials[] = `ls -mat`;
+    int $numberOfMaterials = size($listOfMaterials);
+    if ($numberOfMaterials > 2) iconTextButton -e -l $listOfMaterials[2] PreviewShaderIconTextButton;
+    else iconTextButton -e -l $listOfMaterials[0] PreviewShaderIconTextButton;
+    
+    //remove unuse string
+    string $result = substituteAllString($tempTex, $removeString, "");
+    
+    //Preview COLOR Texture
+    text -e -l $prefixColor PreviewPrefixColorText;
+    text -e -l $result PreviewNameColorText;
+    text -e -l $suffixColor PreviewSuffixColorText;
+    //Preview NORMAL Texture
+    text -e -l $prefixNormal PreviewPrefixNormalText;
+    text -e -l $result PreviewNameNormalText;
+    text -e -l $suffixNormal PreviewSuffixNormalText;
+    //Preview SPEC Texture
+    text -e -l $prefixSpec PreviewPrefixSpecText;
+    text -e -l $result PreviewNameSpecText;
+    text -e -l $suffixSpec PreviewSuffixSpecText;
+}
+//Material Shader
+global proc SETUP_MarterialsShader(){
+    string $tempMat = `optionMenu -q -v MatShaderOptionMenu`;
+    text -e -l $tempMat PreviewNameColorText;
+    text -e -l $tempMat PreviewNameNormalText;
+    text -e -l $tempMat PreviewNameSpecText;
+}
+//Assign Textures
+global proc SETUP_AutoAssignTextureCMD(){
+    if(`iconTextButton -q -l TextureLocationButton` ==  "Choose Textures\nLocation"){
+        confirmDialog -icn "information" -m "Choose textures location first!";
+        SETUP_TextureLocationCMD;
+    }else{
+        //VAR - Texture location
+        string $TexturePath = `text -q -l TextureLocationText` + "/";
+        //VAR - Prefix name
+        string $prefixColor;
+        string $prefixNormal;
+        string $prefixSpec;
+        if (`checkBox -q -v PrefixCheckBox` == 1){
+            $prefixColor  = `textField -q -tx PrefixColorTextField`;
+            $prefixNormal = $prefixColor;
+            $prefixSpec   = $prefixColor;
+        }else if (`checkBox -q -v PrefixCheckBox` == 0){
+            $prefixColor  = `textField -q -tx PrefixColorTextField`;
+            $prefixNormal = `textField -q -tx PrefixNormalTextField`;
+            $prefixSpec   = `textField -q -tx PrefixSpecTextField`;
+        }
+        //VAR - Suffix name
+        string $suffixColor  = `textField -q -tx SuffixColorTextField`;
+        string $suffixNormal = `textField -q -tx SuffixNormalTextField`;
+        string $suffixSpec   = `textField -q -tx SuffixSpecTextField`;
+        //VAR - Remove name
+        string $removeString = `textField -q -tx RemoveTextField`;
+        //VAR - Filetype
+        string $fileType[] = {".jpg" , ".jpeg" , ".png" , ".tga", "tif", ".tiff", ".psd", ".JPG" , ".JPEG" , ".PNG" , ".TGA", "TIF", ".TIFF", ".PSD"};
+        string $listOfMaterials[] = `ls -mat`;
+        int $numberOfMaterials = size($listOfMaterials);
+        string $finalName[];
+        //remove unuse string
+        for ($i = 0; $i < $numberOfMaterials ; $i++){
+            string $result = substituteAllString($listOfMaterials[$i], $removeString, "");
+            $finalName[$i] = $result;
+        }
+        
+        //Assign Textures
+        for ($i = 0; $i < $numberOfMaterials ; $i++){
+            for ($j = 0; $j < size($fileType); $j++){
+                //////////////COLOR
+                if(`checkBox -q -v ColorMapCheckBox` == 1){
+                    if (`file -q -ex ($TexturePath + $prefixColor + $finalName[$i] + $suffixColor + $fileType[$j])` == 1){
+                        //Create File
+                        string $textureColor = `createRenderNodeCB -as2DTexture "" file ("")`;
+                        //Connect File to Shader
+                        connectAttr -f ($textureColor + ".outColor") ($listOfMaterials[$i] + ".color");
+                        //Assign Texture to File
+                        setAttr -type "string" ($textureColor + ".fileTextureName") ($TexturePath + $prefixColor + $finalName[$i] + $suffixColor + $fileType[$j]);
+                        setAttr ($listOfMaterials[$i] + ".diffuse") 1;
+                    }
+                }
+                //////////////NORMAL
+                if(`checkBox -q -v NormalMapCheckBox` == 1){
+                    if (`file -q -ex ($TexturePath + $prefixColor + $finalName[$i] + $suffixNormal + $fileType[$j])` == 1){
+                        //Create File
+                        string $textureNormalBump = `createRenderNodeCB -asUtility "" bump2d ""`;
+                        string $textureNormal = `createRenderNodeCB -as2DTexture "" file ""`;
+                        //Connect File to Shader
+                        connectAttr -f ($textureNormalBump + ".outNormal") ($listOfMaterials[$i] + ".normalCamera");
+                        connectAttr -f ($textureNormal + ".outAlpha") ($textureNormalBump + ".bumpValue");
+                        //change to Tagent Space Normal
+                        setAttr ($textureNormalBump + ".bumpInterp") 1;
+                        //Assign Texture to File
+                        setAttr -type "string" ($textureNormal + ".fileTextureName") ($TexturePath + $prefixColor + $finalName[$i] + $suffixNormal + $fileType[$j]);
+                        //change Color Space to RAW
+                        setAttr -type "string" ($textureNormal + ".colorSpace") "Raw";
+                    }
+                }
+                //////////////SPEC
+                if(`checkBox -q -v SpecMapCheckBox` == 1){
+                    if (`file -q -ex ($TexturePath + $prefixColor + $finalName[$i] + $suffixSpec + $fileType[$j])` == 1){
+                        //Create File
+                        string $textureSpec = `createRenderNodeCB -as2DTexture "" file ("")`;
+                        //Connect File to Shader
+                        connectAttr -f ($textureSpec + ".outColor") ($listOfMaterials[$i] + ".specularColor");
+                        //Assign Texture to File
+                        setAttr -type "string" ($textureSpec + ".fileTextureName") ($TexturePath + $prefixSpec + $finalName[$i] + $suffixSpec + $fileType[$j]);
+                        setAttr ($listOfMaterials[$i] + ".specularRollOff") 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
+global proc SETUP_TextureLocationCMD(){
+    SETUP_UpdatePreviewNameCMD;
+    string $TexturePath = `ScenePath`;
+    
+    string $dirOpt;
+    string $temp[];
+    
+    if(`iconTextButton -q -l TextureLocationButton` ==  "Choose textures location"){
+        $temp = `fileDialog2 -fm 2 -ds 1 -dir $TexturePath`;
+    } else $temp = `fileDialog2 -fm 2 -ds 1`;
+    
+    $dirOpt = stringArrayToString($temp, "");
+    if ($dirOpt != ""){
+        iconTextButton -e -l "Change Textures\nLocation" TextureLocationButton;
+        text -e -l $dirOpt -ann $dirOpt TextureLocationText;
+    }
+}
+//Textures Template
+global proc SETUP_TexturesTemplate(){
+    global string $gMAX_TextureNameOptVar[];
+    if(`optionVar -exists "MAX_PrefixColor"`)	$gMAX_TextureNameOptVar[0] = `optionVar -q "MAX_PrefixColor"`;
+    if(`optionVar -exists "MAX_PrefixNormal"`)	$gMAX_TextureNameOptVar[1] = `optionVar -q "MAX_PrefixNormal"`;
+    if(`optionVar -exists "MAX_PrefixSpec"`)	$gMAX_TextureNameOptVar[2] = `optionVar -q "MAX_PrefixSpec"`;
+    if(`optionVar -exists "MAX_SuffixColor"`)	$gMAX_TextureNameOptVar[5] = `optionVar -q "MAX_SuffixColor"`;
+    if(`optionVar -exists "MAX_SuffixNormal"`)	$gMAX_TextureNameOptVar[6] = `optionVar -q "MAX_SuffixNormal"`;
+    if(`optionVar -exists "MAX_SuffixSpec"`)	$gMAX_TextureNameOptVar[7] = `optionVar -q "MAX_SuffixSpec"`;
+    if(`optionVar -exists "MAX_RemoveName"`)	$gMAX_TextureNameOptVar[10] = `optionVar -q "MAX_RemoveName"`;
+    
+    string $tempTex = `optionMenu -q -v TextureTemplateOptionMenu`;
+    
+    if ($tempTex == " Custom"){
+        textField -e -tx $gMAX_TextureNameOptVar[0] PrefixColorTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[1] PrefixNormalTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[2] PrefixSpecTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[5] SuffixColorTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[6] SuffixNormalTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[7] SuffixSpecTextField;
+        textField -e -tx $gMAX_TextureNameOptVar[10] RemoveTextField;
+    }
+    if ($tempTex == " Marmoset"){
+        textField -e -tx "" PrefixColorTextField;
+        textField -e -tx "" PrefixNormalTextField;
+        textField -e -tx "" PrefixSpecTextField;
+        textField -e -tx "_albedo" SuffixColorTextField;
+        textField -e -tx "_normal" SuffixNormalTextField;
+        textField -e -tx "_spec" SuffixSpecTextField;
+        textField -e -tx "" RemoveTextField;
+    }
+    if ($tempTex == " R5"){
+        textField -e -tx "" PrefixColorTextField;
+        textField -e -tx "" PrefixNormalTextField;
+        textField -e -tx "" PrefixSpecTextField;
+        textField -e -tx "_col" SuffixColorTextField;
+        textField -e -tx "_nml" SuffixNormalTextField;
+        textField -e -tx "_spc" SuffixSpecTextField;
+        textField -e -tx "_MTL" RemoveTextField;
+    }
+    SETUP_UpdatePreviewNameCMD;
+}

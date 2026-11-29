@@ -1,0 +1,14 @@
+global proc ShowManipulators(){
+	if (`exists NDB_ShowManipulators`) NDB_ShowManipulators(0);
+	else setToolTo ShowManips;
+}
+
+global proc ShowManipulatorTool(){
+	if (`exists NDB_ShowManipulators`){
+		NDB_ShowManipulators(1);
+	}
+	else{
+		global string $gShowManip;
+		setToolTo $gShowManip;
+	} 
+}

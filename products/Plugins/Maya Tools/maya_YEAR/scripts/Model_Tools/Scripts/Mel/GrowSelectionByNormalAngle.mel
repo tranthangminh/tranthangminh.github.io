@@ -1,0 +1,240 @@
+global proc vector getFaceNormal( string $pFaceName ) {
+
+	string $polyInfoResult[] = `polyInfo -fn $pFaceName`;
+	string $stringToParse = $polyInfoResult[0];
+	
+	string $items[];
+	int $numTokens = `tokenize $stringToParse " " $items`;
+	
+	float $x = ($items[2]);
+	float $y = ($items[3]);
+	float $z = ($items[4]);
+	
+	vector $normal = << $x, $y, $z >>;
+	
+	string $parentShape[] = `listRelatives -parent -path $pFaceName`;
+	string $parentTransform[] = `listRelatives -parent -path $parentShape[0]`;
+	
+	float $transformMatrix[] = `xform -q -m -ws $parentTransform[0]`;
+	
+	vector $worldNormal = `pointMatrixMult $normal $transformMatrix`;
+	
+	vector $unitWorldNormal = unit( $worldNormal );
+	
+	return $unitWorldNormal;
+
+}
+// sourced from MeshBlend.mel for getting average normals
+global proc vector ComputeAverageVectors(string $FaceGroupArray[], string $cmd) {
+
+	string $FaceGroup;
+	vector $AverageVector = << 0 , 0 , 0 >>;
+	for ($FaceGroup in $FaceGroupArray) {	
+	vector $normal = eval($cmd + "(\"" + $FaceGroup + "\")");
+	$AverageVector = $AverageVector + $normal;
+	}	
+	vector $average = $AverageVector / size( $FaceGroupArray );
+	return ($average);
+}
+
+global proc extendSelectionToHardEdgeBounds(int $mode){
+	string $selFaces[] = `ls -sl -fl -l`;
+	string $token[];
+	//tokenize $selFaces[0] ".[]" $token;
+	//string $mesh = $token[0];
+	string $mesh = longNameOf(plugNode($selFaces[0]));
+	undoInfo -openChunk -chunkName "extendSelectionToHardEdgeBounds";
+	if($mode == 1){
+		polySoftEdge -a 25 -ch 1 $mesh;
+	}
+	changeSelectMode -component;
+    setComponentMask("edge");
+	string $hardEdges[] = `polySelectConstraint -m 3 -t 0x8000 -sm 1 -returnSelection true`;
+	resetPolySelectConstraint;
+	//print $hardEdges;
+	string $edgeSplit[] = `polySplitEdge -op 1 $hardEdges`;
+	setComponentMask("vertex");
+	string $borderCorners[] = `polySelectConstraint -m 3 -t 0x0001 -w 1 -order on -orb 2 2 -returnSelection true`;
+	resetPolySelectConstraint;
+	string $vtxSplit[];
+	if (`size($borderCorners)` > 1){
+		$vtxSplit = `polySplitVertex $borderCorners`;
+	}
+	string $nonManifoldVerts[] = `polyInfo -nmv $mesh`;
+	string $vtxSplit2[];
+	if (`size($nonManifoldVerts)` > 1){
+    $vtxSplit2 = `polySplitVertex $nonManifoldVerts`;
+	}
+    string $mainShape[] = `listHistory -leaf true $mesh`;
+	string $shapes[] = `listRelatives -s $mesh`;
+	int $findShapeIdx = stringArrayFind($mainShape[0], 0 , $shapes);
+    stringArrayRemoveAtIndex($findShapeIdx , $shapes);			
+	setComponentMask("facet");
+	select -r $selFaces;
+	ConvertSelectionToShell;
+	string $finalSel[] = `ls -sl -fl -l`;
+	delete $edgeSplit[0];
+	if (`size $vtxSplit`> 0){
+		delete $vtxSplit[0];
+	}
+	if (`size $vtxSplit2`> 0){
+		delete $vtxSplit2[0];
+	}
+    print $shapes;
+	if (size($shapes) >= 1){
+		select -r $shapes;
+		delete; //clearn extra shapes
+		hilite $mesh;
+		select -r $finalSel;
+	}		
+	undoInfo -closeChunk;
+}
+
+
+global proc growSelectionByNormalAngle(int $angle)
+{
+	int $selectOrder = `selectPref -q -trackSelectionOrder`; //query the selection preferences so it can later be reverted
+	selectPref -trackSelectionOrder on; // turn selection order tracking on
+	
+	global string $faces[];
+	$faces = `ls -os -l -fl`;
+	//string $getpolyInfo[] = `polyInfo -fn $face[0]`;
+	global vector $polyNormal;
+	string $intEdge[] = `polyListComponentConversion -ff -te -in`;
+	global int $intEdgeNum; 
+	$intEdgeNum = `size $intEdge`;
+	if (`size $faces` == 1){
+		$polyNormal = getFaceNormal ($faces[0]);
+		int $counter = 0;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -type 0x0008 -orient 1 -orientaxis ($polyNormal.x) ($polyNormal.y) ($polyNormal.z) -orientbound 0 $angle;
+		select -r $faces;
+		while ($counter < 50){
+			$counter++;
+			polySelectConstraint -pp 1;
+			}
+			//print $counter;
+	}
+	
+	else if (`size $intEdge`){
+		$polyNormal = ComputeAverageVectors($faces, "getFaceNormal");
+		int $counter = 0;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -type 0x0008 -orient 1 -orientaxis ($polyNormal.x) ($polyNormal.y) ($polyNormal.z) -orientbound 0 $angle;
+		select -r $faces;
+		while ($counter < 50){
+			$counter++;
+			polySelectConstraint -pp 1;
+			}
+	}
+	
+	else if (`size $faces` > 1 && `size $intEdge` < 1){
+		string $tempSel[];
+		string $finalSel[];
+		for ($f in $faces){
+			$polyNormal = getFaceNormal ($f);
+			int $counter = 0;
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -type 0x0008 -orient 1 -orientaxis ($polyNormal.x) ($polyNormal.y) ($polyNormal.z) -orientbound 0 $angle;
+			select -r $f;			
+			while ($counter < 50){
+				$counter++;
+				polySelectConstraint -pp 1;
+				}
+			//$finalSel[size($finalSel)] = stringArrayToString((`ls -sl -fl`), " ");
+			if (size($finalSel) == 0){
+				$finalSel = `ls -sl -fl`;
+			}
+			else{
+				$tempSel = `ls -sl -fl`;
+				//appendStringArray($to, $from, 2);
+				appendStringArray($finalSel, $tempSel, size($tempSel));
+			}
+		}
+		//print $finalSel;
+		select -r $finalSel;
+	}
+	
+	polySelectConstraint -orient 0 -orientaxis 0 0 0 -orientbound 0 0;	
+	resetPolySelectConstraint;
+		if( $selectOrder == 0){
+			selectPref -trackSelectionOrder 0;
+		}
+}
+
+global proc updateAngle(int $newAngle){
+	global string $faces[];
+	global vector $polyNormal;
+	global int $intEdgeNum; 
+	
+	int $selectOrder = `selectPref -q -trackSelectionOrder`;
+	selectPref  -trackSelectionOrder on;
+	if (`size $faces` == 1){
+		int $counter = 0;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -type 0x0008 -orient 1 -orientaxis ($polyNormal.x) ($polyNormal.y) ($polyNormal.z) -orientbound 0 $newAngle;
+		select -r $faces;		
+		while ($counter < 50){
+			$counter++;
+			polySelectConstraint -pp 1;
+			}
+			//print $counter;
+	}
+	
+	else if ($intEdgeNum >= 1){
+		int $counter = 0;
+		resetPolySelectConstraint;
+		polySelectConstraint -m 2 -type 0x0008 -orient 1 -orientaxis ($polyNormal.x) ($polyNormal.y) ($polyNormal.z) -orientbound 0 $newAngle;
+		select -r $faces;		
+		while ($counter < 50){
+			$counter++;
+			polySelectConstraint -pp 1;
+			}
+	}
+	
+	else if (`size $faces` > 1 && $intEdgeNum < 1){
+		string $finalSel[];
+		for ($f in $faces){
+			$polyNormal = getFaceNormal ($f);
+			int $counter = 0;
+			resetPolySelectConstraint;
+			polySelectConstraint -m 2 -type 0x0008 -orient 1 -orientaxis ($polyNormal.x) ($polyNormal.y) ($polyNormal.z) -orientbound 0 $newAngle;
+			select -r $f;			
+			while ($counter < 50){
+				$counter++;
+				polySelectConstraint -pp 1;
+				}
+			if (size($finalSel) == 0){
+				$finalSel = `ls -sl -fl`;
+			}
+			else{
+				$tempSel = `ls -sl -fl`;
+				//appendStringArray($to, $from, 2);
+				appendStringArray($finalSel, $tempSel, size($tempSel));
+			}
+		}
+		//print $finalSel;
+		select -r ($finalSel);
+	}
+
+	resetPolySelectConstraint;
+	polySelectConstraint  -orient 0 -orientaxis 0 0 0 -orientbound 0 0;
+	if( $selectOrder == 0){
+		selectPref -trackSelectionOrder 0;
+	}
+}	
+
+global proc mtkAngleSelectToggle(){
+    int $attrEdRaisedVal = `isAttributeEditorRaised`;
+    int $channelBoxRaiseVal = `isChannelBoxRaised`;
+    int $toolBoxRaiseVal = `workspaceControl -q -visible ToolSettings`;
+    
+    if (`polySelectConstraint -query -ap` == 0){
+    showModelingToolkit;  
+    dR_selConstraintAngle;
+    dR_setSelConstAngle 25;      
+    }
+    else{
+    dR_selConstraintOff;
+    }     
+}

@@ -1,0 +1,896 @@
+// ------------------------------------
+global proc string[] boltNorms.StringArrayIntersect(string $array1[], string $array2[])
+//returns an array of items common to both supplied arrays
+{
+	string $temp[] = stringArrayRemove($array1, $array2);
+	string $common[] = stringArrayRemove($temp, $array2);
+	return $common; 
+}
+
+global proc string[] boltNorms.ToFaces(string $input[])
+{
+	string $output[] = `polyListComponentConversion -toFace $input`;
+	$output = `ls -fl $output`;
+	return $output;
+}
+global proc string[] boltNorms.ToVerts(string $input[])
+{
+	if (size($input) == 0) return {};
+	if ($input[0] == "") return {};
+	string $output[] = `polyListComponentConversion -toVertex $input`;
+	$output = `ls -fl $output`;
+	return $output;
+}
+global proc string[] boltNorms.ToEdges(string $input[])
+{
+	if (size($input) == 0) return {};
+	if ($input[0] == "") return {};
+	string $output[] = `polyListComponentConversion -toEdge $input`;
+	$output = `ls -fl $output`;
+	return $output;
+}
+
+global proc string[] boltNorms.ToVFs(string $input[]){
+	string $output[] = `polyListComponentConversion -toVertexFace $input`;
+	$output = `ls -fl $output`;
+	return $output;
+}
+
+global proc boltNorms.LockTo(string $vfs[], string $faces[]){
+	//don't do anything if no faces were supplied - prevents zero normals being applied
+	if (size($faces) == 0) return;
+	
+	vector $normal = <<0,0,0>>;
+	for ($face in $faces)
+	{
+		$normal += boltNorms.GetFaceNorm($face);
+	}
+	$normal = unit($normal);
+
+	for ($vf in $vfs)
+	{
+		polyNormalPerVertex -xyz ($normal.x) ($normal.y) ($normal.z) $vf;
+	}
+}
+
+global proc vector boltNorms.GetFaceNorm( string $poly ){
+  vector $normal;
+  string $polyInfoResult[] = `polyInfo -fn $poly`; 
+
+  string $tokens[];
+  int $numTokens = `tokenize $polyInfoResult[0] " " $tokens`;
+
+  // Make sure we're looking at polyInfo data:
+  if ( ( $numTokens > 3 ) && ( $tokens[0] == "FACE_NORMAL" ) )
+  {
+    // Maya performs data-type conversion here.
+    float $x = ($tokens[$numTokens-3]);
+    float $y = ($tokens[$numTokens-2]);
+    float $z = ($tokens[$numTokens-1]);
+
+    $normal = << $x, $y, $z >>;
+
+    // Normalize it.
+    $normal = `unit $normal`;
+  }
+  // Return it.
+  return $normal;
+}
+
+global proc boltNorms.SmoothFaces(){
+	string $faces[] = `ls -sl -fl "*.f[*]"`;
+	string $vfs[] = boltNorms.ToVFs($faces);
+	string $verts[] = boltNorms.ToVerts($faces);
+	string $borderVerts[] = `polyListComponentConversion -border -toVertex $faces`;
+	$borderVerts = `ls -fl $borderVerts`;
+	string $nonBorderVerts[] = stringArrayRemove($borderVerts,$verts);
+	
+	for ($vert in $borderVerts)
+	{
+		string $facesOnVert[] = boltNorms.ToFaces({$vert});
+ 		
+ 		//get lists of un/selected faces on the vert
+		string $unselectedFacesOnVert[] = stringArrayRemove($faces, $facesOnVert);
+		string $selectedFacesOnVert[] = stringArrayRemove($unselectedFacesOnVert, $facesOnVert);
+		
+		boltNorms.LockTo({$vert}, $selectedFacesOnVert);
+	}
+	
+	for ($vert in $nonBorderVerts)
+	{
+		polyNormalPerVertex -unFreezeNormal 1 $vert;
+	}
+}
+
+global proc string[] boltNorms.GetVertexFaces(string $verts[], string $faces[]){
+	string $vfs[] = {};	
+	string $base = `match "^[^\.]*" $verts[0]`;
+	
+	for ($face in $faces)
+	{
+		string $faceNo = `match "\\[.*" $face`;
+		for ($vert in $verts)
+		{
+			string $vertNo =  `match "\\[.*" $vert`;		
+			$vfs[size($vfs)] = ($base + ".vtxFace" + $vertNo + $faceNo);
+		}
+	}
+	
+	return $vfs;
+}
+
+global proc int boltNorms.IsEdgeHard(string $edge){
+	string $edgeInfo[] = `polyInfo -ev $edge`;
+	if (`endsWith $edgeInfo[0] "Hard\n"`) return 1;
+	return 0;
+}
+
+global proc boltNorms.SmoothBevel(int $sharpEnds){
+	string $faceSelection[] = `ls -sl -fl "*.f[*]"`;
+	string $vertSelection[] = boltNorms.ToVerts($faceSelection);
+	string $edgeSelection[] = boltNorms.ToEdges($faceSelection);	
+	
+	for ($vert in $vertSelection)
+	{
+		//print "\nprocessing vert: "; print $vert;
+		
+		string $facesOnVert[] = boltNorms.ToFaces({$vert});
+ 		string $edgesOnVert[] = boltNorms.ToEdges({$vert});
+
+		//get lists of un/selected faces on the vert
+		string $unselectedFacesOnVert[] = stringArrayRemove($faceSelection, $facesOnVert);
+		string $selectedFacesOnVert[] = stringArrayRemove($unselectedFacesOnVert, $facesOnVert);
+		
+		//prevents a crash if no unselected faces are found  
+		if (size($unselectedFacesOnVert) == 0)
+		{
+			warning ($vert + " has no unselected faces attached to it. Could not smooth bevel here!");
+		}
+		else
+		{
+			//get lists of un/selected edges on the vert
+			string $unselectedEdgesOnVert[] = stringArrayRemove($edgeSelection, $edgesOnVert);
+			string $selectedEdgesOnVert[] = stringArrayRemove($unselectedEdgesOnVert, $edgesOnVert);
+        	
+			//get lists of un/selected vfs on the vert
+			string $unselectedVFs[] = boltNorms.GetVertexFaces({$vert}, $unselectedFacesOnVert);
+			string $selectedVFs[] 	= boltNorms.GetVertexFaces({$vert}, $selectedFacesOnVert);
+			
+			//if this is an end vert
+			if (size($selectedFacesOnVert) == 1)
+			{
+				//print "\nEnd vert detected!";
+				
+				string $facesToLockTo[] = {};
+				
+				//check every face on the vert
+				for ($face in $facesOnVert)
+				{
+					//check for faces containing 2 or more selected verts
+					string $vertsOnFace[] = boltNorms.ToVerts({$face});
+					string $selectedVertsOnFace[] = boltNorms.StringArrayIntersect($vertsOnFace,$vertSelection);
+					if (size($selectedVertsOnFace)>=2)
+					{
+						//check for faces where one of the selected verts is on at least 2 selected polys
+						int $use = 0;
+						for ($v in $selectedVertsOnFace)
+						{
+							string $facesOnV[] = boltNorms.ToFaces({$v});
+							string $selectedFacesOnV[] = boltNorms.StringArrayIntersect($facesOnV,$faceSelection);
+							if (size($selectedFacesOnV)>=2) $use = 1;
+						}
+						if ($use==1) $facesToLockTo[size($facesToLockTo)] = $face;
+					}
+				}
+				
+				$facesToLockTo = stringArrayRemove($selectedFacesOnVert,$facesToLockTo);
+				
+				//work out which polys to adjust
+				string $facesToLock[] = stringArrayCatenate($selectedFacesOnVert,$facesToLockTo);
+				string $vfsToLock[] = boltNorms.GetVertexFaces({$vert}, $facesToLock);
+				
+				boltNorms.LockTo($vfsToLock, $facesToLockTo);
+			}
+			//locking command for all other verts
+			else
+			{
+				//print "\nNon end vert detected!";
+				
+				//find the internal edge (the one with two selected polys)
+				string $internalEdge = "";
+				for ($edge in $selectedEdgesOnVert)
+				{
+					string $edgeFaces[] = boltNorms.ToFaces({$edge});
+					string $selectedEdgeFaces[] = boltNorms.StringArrayIntersect($selectedFacesOnVert,$edgeFaces);
+					if (size($selectedEdgeFaces)==2) $internalEdge = $edge;
+				}
+				
+				if (boltNorms.IsEdgeHard($internalEdge))
+				{
+					//print ("\nHard internal edge found: " + $internalEdge);
+					
+					//store all the faces from 1 smoothing group
+					string $faceGroup1[] = {$selectedFacesOnVert[0]};
+					
+					//list of edges to fan through, looking for crease
+					string $edgesToFan[] = stringArrayRemove({$internalEdge},$edgesOnVert);
+					
+					string $edgesOnLastFace[] = boltNorms.ToEdges({$faceGroup1[size($faceGroup1)-1]});
+					string $nextEdge[] = boltNorms.StringArrayIntersect($edgesToFan,$edgesOnLastFace);
+					string $nextPolys[] = boltNorms.ToFaces($nextEdge);
+					$nextPolys = stringArrayRemove($faceGroup1,$nextPolys);
+					$faceGroup1[size($faceGroup1)] = $nextPolys[0];
+					$edgesToFan = stringArrayRemove($nextEdge,$edgesOnVert);
+					
+					for ($i=1;$i<20;$i++)
+					{
+						$edgesOnLastFace = boltNorms.ToEdges({$faceGroup1[size($faceGroup1)-1]});
+						$nextEdge = boltNorms.StringArrayIntersect($edgesToFan,$edgesOnLastFace);
+						
+						if (boltNorms.IsEdgeHard($nextEdge[0])) break;
+											
+						string $nextPolys[] = boltNorms.ToFaces($nextEdge);
+						$nextPolys = stringArrayRemove($faceGroup1,$nextPolys);
+						$faceGroup1[size($faceGroup1)] = $nextPolys[0];
+						$edgesToFan = stringArrayRemove($nextEdge,$edgesOnVert);
+						
+						if (size($edgesToFan) == 0) break;
+					}
+					
+					string $faceGroup2[] = stringArrayRemove($faceGroup1,$facesOnVert);
+					
+					
+					//set group 1
+					string $vfsToLock[] = boltNorms.GetVertexFaces({$vert}, $faceGroup1);
+					string $facesToLockTo[] = stringArrayRemove($selectedFacesOnVert,$faceGroup1);
+					boltNorms.LockTo($vfsToLock, $facesToLockTo);
+					
+					//print ("\nVERT: " + $vert);
+					//print "\nVFs to lock: "; print $vfsToLock;
+					//print "\nfaces to lock to: "; print $facesToLockTo; 
+					
+					//set group 2
+					$vfsToLock = boltNorms.GetVertexFaces({$vert}, $faceGroup2);
+					string $facesToLockTo2[] = stringArrayRemove($selectedFacesOnVert,$faceGroup2);
+					
+					//prevent trying to lock to no faces - can happen if out side of bevel has no hard edge.
+					if (size($facesToLockTo2)==0) $facesToLockTo2 = $facesToLockTo;
+					
+					boltNorms.LockTo($vfsToLock, $facesToLockTo2);
+					
+					//print "\nVFs to lock: "; print $vfsToLock;
+					//print "\nfaces to lock to: "; print $facesToLockTo2;
+					
+					
+				}
+				else
+				{
+					//print "\nSetting a normal normal";
+					
+					boltNorms.LockTo({$vert}, $unselectedFacesOnVert);
+				}
+			} 
+		}
+	}
+}
+
+proc string[] GE_StringArrayIntersect(string $array1[], string $array2[])
+// returns an array of items common to both supplied arrays
+{
+    string $temp[] = stringArrayRemove($array1, $array2);
+    string $common[] = stringArrayRemove($temp, $array2);
+    return $common; 
+}
+
+proc vector GE_GetFaceNormal( string $face )
+// Get normal of the specified face
+{
+  vector $normal;
+  string $polyInfoResult[] = `polyInfo -fn $face`; 
+
+  string $tokens[];
+  int $numTokens = `tokenize $polyInfoResult[0] " " $tokens`;
+
+  // Make sure we're looking at polyInfo data:
+  if ( ( $numTokens > 3 ) && ( $tokens[0] == "FACE_NORMAL" ) )
+  {
+    // Maya performs data-type conversion here.
+    float $x = ($tokens[$numTokens-3]);
+    float $y = ($tokens[$numTokens-2]);
+    float $z = ($tokens[$numTokens-1]);
+
+    $normal = << $x, $y, $z >>;
+
+    // Normalize it.
+    $normal = `unit $normal`;
+  }
+  // Return it.
+  return $normal;
+}
+
+proc string[] GE_GetVertexFaces(string $verts[], string $faces[])
+//given a list of verts and faces, converts to vfs
+{
+    string $vfs[] = {};
+    
+    string $base = `match "^[^\.]*" $verts[0]`; // pSphere1.vtx[100] --> pSphere1
+    
+    for ($face in $faces)
+    {
+        string $faceNo = `match "\\[.*" $face`; // pSphere1.face[50] --> [50]
+        for ($vert in $verts)
+        {
+            string $vertNo =  `match "\\[.*" $vert`; // pSphere1.vtx[100] --> [100]
+            $vfs[size($vfs)] = ($base + ".vtxFace" + $vertNo + $faceNo);
+        }
+    }
+    
+    return $vfs;
+}
+
+proc string[] GE_ToVerts_Flatten(string $input[])
+// Convert selection to a flatten array of verts
+{
+    string $output[] = `polyListComponentConversion -toVertex $input`;
+    $output = `ls -fl $output`;
+    return $output;
+}
+
+proc string[] GE_ToEdges_Flatten(string $input[])
+// Convert selection to a flatten array of edges
+{
+    string $output[] = `polyListComponentConversion -toEdge $input`;
+    $output = `ls -fl $output`;
+    return $output;
+}
+
+proc string[] GE_ToFaces_Flatten(string $input[])
+// Convert selection to a flatten array of faces
+{
+    string $output[] = `polyListComponentConversion -toFace $input`;
+    $output = `ls -fl $output`;
+    return $output;
+}
+
+proc string[] GE_ToVertexFaces_Flatten(string $input[])
+// Convert selection to a flatten array of vertex-faces
+{
+    string $output[] = `polyListComponentConversion -toVertexFace $input`;
+    $output = `ls -fl $output`;
+    return $output;
+}
+
+
+proc float GE_GetTri3DArea(vector $v1, vector $v2, vector $v3)
+//uses heron's formula to return area of 3d triangle, given 3 points as vectors
+{   
+    vector $d1 = $v1 - $v2;
+    vector $d2 = $v2 - $v3;
+    vector $d3 = $v3 - $v1;
+    
+    float $e1 = sqrt(($d1.x*$d1.x)+($d1.y*$d1.y)+($d1.z*$d1.z));
+    float $e2 = sqrt(($d2.x*$d2.x)+($d2.y*$d2.y)+($d2.z*$d2.z));
+    float $e3 = sqrt(($d3.x*$d3.x)+($d3.y*$d3.y)+($d3.z*$d3.z));
+    
+    float $s = (($e1+$e2+$e3)/2);
+    
+    float $area = sqrt(($s-$e1)*($s-$e2)*($s-$e3)*$s);
+    
+    return $area;
+}
+
+
+proc float GE_GetPoly3DArea(string $poly)
+//returns surface area of a 3d poly by iterating through triangles
+//may not work with concave quads
+{
+    
+    string $objName = `match "^[^\.]*" $poly`;
+    string $ftv[] = `polyInfo -faceToVertex $poly`;
+    string $tokens[];
+    tokenize $ftv[0] " :\n\r" $tokens;
+    string $verts[] = {};
+    for ( $t = 2; $t < `size $tokens`; $t++ )
+    {
+        $verts[`size $verts`] = ($objName + ".vtx[" + $tokens[$t] + "]");
+    }
+    int $noVerts = `size $verts`;
+    //get the verts and vertfaces in construction order
+        
+    float $area3D = 0;
+        
+    for ($i = 0; $i < $noVerts-2; $i++)
+    {
+        vector $v1 = `pointPosition -w $verts[$noVerts-1]`;
+        vector $v2 = `pointPosition -w $verts[$i]`;
+        vector $v3 = `pointPosition -w $verts[$i+1]`;
+
+        float $triArea = `GE_GetTri3DArea $v1 $v2 $v3`;
+        $area3D = $area3D + $triArea;
+    }
+    return $area3D;
+}
+
+
+
+
+global proc GE_LockEdgeNormalsByRelatedFaceAreas(int $side)
+// Assign vertex normals of selected edges to the face nornal of adjacent face, depend on face's areas.
+// Edge Selection MUST be "a loop of edges"
+// $side 0 --> Lock to smaller area side
+// $side 1 --> lock to larger area side
+{
+    // 1. Get selected edges
+    string $selEdges[] = `ls -sl -fl "*.e[*]"`;
+    
+    // 2. Validate the selected edges
+    for ($edge in $selEdges)
+    { 
+        string $edgePolys[] = `polyListComponentConversion -toFace $edge`;
+        $edgePolys = `ls -fl $edgePolys`;
+        
+        if (size($edgePolys) == 1)
+            error "There are some open edges in the selection!";
+        
+        if (size($edgePolys) > 2)
+            error "There are some non-manifold edges in the selection!";
+    }
+    
+    // 3. Get all faces related to the selected edges (adjacent faces) 
+    // convert selected edges to verts, then to faces
+    string $selEdgeVerts[] = GE_ToVerts_Flatten($selEdges);
+    string $selEdgeFaces[] = GE_ToFaces_Flatten($selEdgeVerts); 
+    
+    // 4. Validate the end verts to make sure the selection is valid.
+    // TWO end verts --> opened edge loop
+    // ZERO end verts --> closed edge loop
+    string $endVerts[] = {};
+    for ($vert in $selEdgeVerts)
+    {
+        string $adjacentEdges[] = GE_ToEdges_Flatten({$vert});
+        string $selectedAdjacentEdges[] = GE_StringArrayIntersect($selEdges, $adjacentEdges);
+        
+        // T-junction or...
+        if ( size($selectedAdjacentEdges) >= 3 )
+        {
+            error "There are errors with the selection: more than 2 edges per vert detected!";
+        }
+        
+        // this is an end vert --> add to array
+        if ( size($selectedAdjacentEdges) == 1 )
+        {
+            $endVerts[size($endVerts)] = $vert;
+        }
+        
+        
+    }
+    if (size($endVerts) > 2)
+    {
+        error "There are errors with the selection: more than 2 end verts detected!"; 
+    }
+    
+    if (size($endVerts) == 0)
+    // check if multiple loop
+    {
+        select -r;
+        select $selEdges[0];
+        polySelectSp -loop;        
+        string $loopEdges[] = `ls -sl -fl "*.e[*]"`;
+        
+        string $otherLoopEdges[] = stringArrayRemove($loopEdges, $selEdges);
+        if (size($otherLoopEdges))
+        {
+            select $selEdges; // restore selEdges
+            error "This tool DOES NOT work with multiple edge loops!"; // raise error
+        }
+    }
+    
+    // 5. Compute the left-side-faces and right-side-faces from the selected edges
+    string $selEdgeFaces_left[] = {};
+    string $selEdgeFaces_right[] = {};
+    
+    string $facesNeedProcessing[] = {};
+    
+    string $firstVert;
+    string $firstEdge;
+    string $fstEdgeFaces[] = {};
+    
+    if (size($endVerts) == 2)
+    // if "opened edge loop"
+    {
+        $firstVert = $endVerts[0];
+        
+        string $vertEdges[] = GE_ToEdges_Flatten({$firstVert});
+        $vertEdges = GE_StringArrayIntersect($vertEdges, $selEdges);
+        $firstEdge = $vertEdges[0];
+        
+        string $innerVerts[] = stringArrayRemove($endVerts, $selEdgeVerts);
+        if (size($innerVerts) == 0)
+            $facesNeedProcessing = GE_ToFaces_Flatten($selEdges);
+        else
+            $facesNeedProcessing = GE_ToFaces_Flatten($innerVerts);
+    }
+    
+    else
+    // if "closed edge loop"
+    {
+        $firstEdge = $selEdges[0];
+        $facesNeedProcessing = $selEdgeFaces;
+    }
+
+    $fstEdgeFaces = GE_ToFaces_Flatten({$firstEdge});
+    $selEdgeFaces_left[0] = $fstEdgeFaces[0];
+    $selEdgeFaces_right[0] = $fstEdgeFaces[1];
+    
+    $facesNeedProcessing = stringArrayRemove($fstEdgeFaces, $facesNeedProcessing);
+    
+    int $exitLoop = 0; // exitLoop value = 100000 --> just to make sure don't loop forever, in the case the code has bugs.
+    while ( size($facesNeedProcessing) )
+    {
+        for ($curFace in $facesNeedProcessing)
+        {
+            string $curFaceEdges[] = GE_ToEdges_Flatten({$curFace});
+            $curFaceEdges = stringArrayRemove($selEdges, $curFaceEdges);
+            
+            string $leftFaceEdges[] = GE_ToEdges_Flatten({$selEdgeFaces_left[size($selEdgeFaces_left) - 1]});
+            if ( size(GE_StringArrayIntersect($leftFaceEdges, $curFaceEdges)) )
+            {
+                $selEdgeFaces_left = stringArrayCatenate($selEdgeFaces_left, {$curFace});
+                $facesNeedProcessing = stringArrayRemove({$curFace}, $facesNeedProcessing);
+                break;
+            }
+
+            string $rightFaceEdges[] = GE_ToEdges_Flatten({$selEdgeFaces_right[size($selEdgeFaces_right) - 1]});
+            if ( size(GE_StringArrayIntersect($rightFaceEdges, $curFaceEdges)) )
+            {
+                $selEdgeFaces_right = stringArrayCatenate($selEdgeFaces_right, {$curFace});
+                $facesNeedProcessing = stringArrayRemove({$curFace}, $facesNeedProcessing);
+                break;
+            }
+        }
+        
+        $exitLoop += 1;
+        if ($exitLoop > 100000) break;
+    }
+
+    // 6. Calculate Areas of left-side-faces and right-side-faces
+    // Maya command `polyEvaluate -faceArea $f` only work from Maya 2017+
+
+    string $maya_version = `about -v`;
+    int $int_maya_version = (int)$maya_version;
+
+    float $area_left = 0;
+    float $area_right = 0;
+
+    if($int_maya_version > 2016){
+
+        for ($f in $selEdgeFaces_left)
+        {
+            float $calculateArea[] = `polyEvaluate -faceArea $f`;
+            $area_left += $calculateArea[0];
+        }
+        
+        for ($f in $selEdgeFaces_right)
+        {
+            float $calculateArea2[] = `polyEvaluate -faceArea $f`;
+            $area_right += $calculateArea2[0];
+        }
+
+    } else {
+
+        for ($f in $selEdgeFaces_left)
+        {
+            float $calculateArea = GE_GetPoly3DArea($f);
+            $area_left += $calculateArea;
+        }
+        
+        for ($f in $selEdgeFaces_right)
+        {
+            float $calculateArea2 = GE_GetPoly3DArea($f);
+            $area_right += $calculateArea2;
+        }
+
+    }
+
+
+    // 7. Get Vertex Faces that need to be processed
+    string $faces_LockTo[];
+    if (($side == 1) && ($area_left > $area_right)) {
+        $faces_LockTo = $selEdgeFaces_left;
+    }
+        
+    if (($side == 1) && ($area_right > $area_left)) {
+        $faces_LockTo = $selEdgeFaces_right;
+    }
+        
+    if (($side == 0) && ($area_left > $area_right)) {
+        $faces_LockTo = $selEdgeFaces_right;
+    }
+        
+    if (($side == 0) && ($area_right > $area_left)) {
+        $faces_LockTo = $selEdgeFaces_left;
+    }
+        
+    // 8. Lock Vertex Normals    
+    for ($v in $selEdgeVerts)
+    {
+        string $lockTowardFaces[] = GE_ToFaces_Flatten({$v});
+        $lockTowardFaces = GE_StringArrayIntersect($lockTowardFaces, $faces_LockTo);
+        
+        vector $avgNormal = <<0,0,0>>;            
+        for ($f in $lockTowardFaces)
+        {
+            $avgNormal += GE_GetFaceNormal($f);
+        }
+        $avgNormal = unit($avgNormal);
+        
+        polyNormalPerVertex -xyz ($avgNormal.x) ($avgNormal.y) ($avgNormal.z) $v;
+    }
+    
+    // 9. Assigned soft edges 
+    select $selEdges;
+    polySoftEdge -a 180 -ch 0;
+}
+
+
+global proc GE_CopyVertexNormals(string $axis)
+{
+	
+	global float $v2Copy[];
+	$v2Copy = `polyNormalPerVertex -q -xyz`;
+}
+
+global proc GE_PasteVertexNormals(string $axis)
+{
+
+	global float $v2Copy[];
+	string $pasteTo[] = `ls -sl -fl`;
+	
+	if ($axis == "x") 
+	{	
+		for($i=0;$i<size($pasteTo);$i++)
+		{ 
+			polyNormalPerVertex -xyz $v2Copy[0] $v2Copy[1] $v2Copy[2] $pasteTo[$i];
+		}
+		
+		select $pasteTo;
+	}
+	
+	if ($axis == "-x") 
+	{	
+		for($i=0;$i<size($pasteTo);$i++)
+		{ 
+			polyNormalPerVertex -xyz (-1 * $v2Copy[0]) $v2Copy[1] $v2Copy[2] $pasteTo[$i];
+		}
+		
+		select $pasteTo;
+	}
+	
+	if ($axis == "-X") 
+	{
+		string $mirrorPaste[];
+		
+		int $k=0;
+	
+		// search for v in -x
+		for ($i=0;$i<size($pasteTo);$i++)
+		{
+			float $cPos[] = `xform -q -ws -t $pasteTo[$i]`;
+
+			string $vP[] = `listRelatives -p -f $pasteTo[$i]`;
+			select $vP[0]; ConvertSelectionToVertices;
+			string $allVerts[] = `ls -sl -fl -l`;
+			
+			for ($j=0;$j<size($allVerts);$j++)
+			{
+				float $oPos[] = `xform -q -ws -t $allVerts[$j]`;
+				
+				float $dis = sqrt((((-1 * $cPos[0]) - $oPos[0]) * ((-1 * $cPos[0]) - $oPos[0])) + (($cPos[1] - $oPos[1]) * ($cPos[1] - $oPos[1])) + (($cPos[2] - $oPos[2]) * ($cPos[2] - $oPos[2])));
+				
+				if ($dis < 0.01)
+				{
+					$mirrorPaste[$k] = $allVerts[$j];
+					$k++;
+				}
+			}
+		}
+		
+		for($i=0;$i<size($pasteTo);$i++)
+		{ 
+			polyNormalPerVertex -xyz $v2Copy[0] $v2Copy[1] $v2Copy[2] $pasteTo[$i];
+		}
+		
+		for($i=0;$i<size($mirrorPaste);$i++)
+		{ 
+			polyNormalPerVertex -xyz (-1 * $v2Copy[0]) $v2Copy[1] $v2Copy[2] $mirrorPaste[$i];
+		}
+		string $pObject[] = `listRelatives -p -f $mirrorPaste[0]`;
+		print $pObject;
+		maintainActiveChangeSelectMode $pObject[0] 0;
+		select $pObject[0] $pasteTo $mirrorPaste;
+	}
+}
+
+global proc GE_CopyAverageVertexNormal()
+{
+	global float $v2Copy[];
+	
+	// Get Average normal
+	float $allNormals[] = `polyNormalPerVertex -q -xyz`,
+		  $averageNormal[];
+	
+	for ($i=0;$i<size($allNormals);$i=$i+3)
+	{
+		// get average point
+		$averageNormal[0] = $averageNormal[0] + $allNormals[$i];
+		$averageNormal[1] = $averageNormal[1] + $allNormals[$i+1];
+		$averageNormal[2] = $averageNormal[2] + $allNormals[$i+2];
+	}
+	
+	$averageNormal[0] = $averageNormal[0] / (size($allNormals) / 3);
+	$averageNormal[1] = $averageNormal[1] / (size($allNormals) / 3);
+	$averageNormal[2] = $averageNormal[2] / (size($allNormals) / 3);
+	
+	// average normal
+	normalize($averageNormal);
+
+	$v2Copy = $averageNormal;
+}
+
+global proc GE_CopyPasteAverageVertexNormal()
+{
+	// Copy Normals and Average them
+	GE_CopyAverageVertexNormal();
+	// Paste normals
+	GE_PasteVertexNormals("x");
+}
+
+global proc GE_PasteVertexNormals3Verts()
+{
+    string $verts[];
+    $verts = `polyListComponentConversion -tv`;
+    $verts = `ls -fl -l $verts`;
+    if (size($verts)!=3)
+    {
+        confirmDialog -t "Invalid Selection" -m "Please select 3 adjacent vertices!";
+        return;
+    }
+    else
+    {
+        string $edgesFromVerts[];
+        $edgesFromVerts = `polyListComponentConversion -te`;
+        $edgesFromVerts = `ls -fl -l $edgesFromVerts`;
+        
+        // FIND 2 EDGES FROM 3 VERTS
+        string $diff[];
+        string $vertsFromEdge[];
+        string $edges[];
+        for ($efv in $edgesFromVerts)
+        {
+            $vertsFromEdge = `polyListComponentConversion -tv $efv`;
+            $vertsFromEdge = `ls -fl -l $vertsFromEdge`;
+            $diff = stringArrayRemove($verts, $vertsFromEdge);
+            if (size($diff) == 0)
+            {
+                stringArrayInsertAtIndex( 0, $edges, $efv);
+            }
+        }
+        
+        if (size($edges)!=2)
+        {
+            confirmDialog -t "Invalid Selection" -m "Please select 3 adjacent vertices!";
+            return;
+        }
+        
+        // FIND MID VERT
+        string $verts0[];
+        $verts0 = `polyListComponentConversion -tv $edges[0]`;
+        $verts0 = `ls -fl -l $verts0`;
+
+        string $verts1[];
+        $verts1 = `polyListComponentConversion -tv $edges[1]`;
+        $verts1 = `ls -fl -l $verts1`;
+
+        string $midVert = "";
+        for ($v0 in $verts0)
+        {
+            if (stringArrayContains($v0, $verts1) == 1)
+            {
+                $midVert = $v0;
+            }
+        }
+        
+        if ($midVert == "")
+        {
+            confirmDialog -t "Invalid Selection" -m "Please select 3 adjacent vertices!";
+            return;
+        }
+        else
+        {
+            // FIND 2 OTHER VERTS
+            string $outerVerts[];
+            string $midVertArr[] = {$midVert};
+            
+            $diff = stringArrayRemove($midVertArr, $verts0);
+            stringArrayInsertAtIndex( 0, $outerVerts, $diff[0]);
+            $diff = stringArrayRemove($midVertArr, $verts1);
+            stringArrayInsertAtIndex( 0, $outerVerts, $diff[0]);
+            
+            select $outerVerts;
+            GE_CopyAverageVertexNormal;
+            select $midVert;
+            GE_PasteVertexNormals("x");
+            select $verts;
+        }
+        
+    }
+}
+
+global proc GE_transfer_normal()
+{
+	// Construction History Off
+	constructionHistory -toggle false;
+	
+	string $sel[] = `ls -sl -l -fl`; select -cl;
+	string $closestVert, $vertSel[], $sourceSel[];
+	
+	// if selection is >2 i.e. verts
+	if (size($sel) > 2)
+	{
+		for ($i=0;$i<(size($sel) - 1);$i++)
+		{
+			$vertSel[$i] = $sel[$i];
+		}
+		
+		select $sel[size($sel)-1];
+		ConvertSelectionToVertices;
+		$sourceSel = `ls -sl -fl -l`;
+	}		
+	
+	// if selection is == 2 ie objects
+	if (size($sel) == 2)
+	{
+		select $sel[0];
+		ConvertSelectionToVertices;
+		$vertSel = `ls -sl -fl -l`;
+		
+		select $sel[1];
+		ConvertSelectionToVertices;
+		$sourceSel = `ls -sl -fl -l`;
+	}
+	
+	for ($i=0;$i<size($vertSel);$i++)
+	{
+		float $shortestDistance = 1000000;
+		
+		//select $vertSel[$i];
+		float $vPos[] = `xform -q -ws -t $vertSel[$i]`;
+					
+		for ($j=0;$j<size($sourceSel);$j++)
+		{
+			float $testVert[] = `xform -q -ws -t $sourceSel[$j]`;
+			float $testLength = ((($testVert[0] - $vPos[0])*($testVert[0] - $vPos[0])) + (($testVert[1] - $vPos[1])*($testVert[1] - $vPos[1])) + (($testVert[2] - $vPos[2])*($testVert[2] - $vPos[2])));
+			
+			if ($testLength < $shortestDistance)
+			{
+				$closestVert = $sourceSel[$j];
+				$shortestDistance = $testLength;
+			}
+			
+		}
+		//print ($closestVert + "\n");
+		float $wNormal[] = `polyNormalPerVertex -q -xyz $closestVert`;
+		
+		for ($k=0;$k<size($wNormal);$k=$k+3)
+		{
+			polyNormalPerVertex -xyz $wNormal[$k] $wNormal[$k+1] $wNormal[$k+2] $vertSel[$i];
+		}
+	}
+	
+	// Construction History Off
+	constructionHistory -toggle true;
+
+	select -cl;
+	select $sel;
+	
+}

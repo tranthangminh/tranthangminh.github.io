@@ -10,6 +10,10 @@
   <link rel="stylesheet" href="perfume/perfume-filter.css">
   <link rel="stylesheet" href="perfume/perfume-preview.css">
   <link rel="stylesheet" href="perfume/perfume-recent.css">
+  <link rel="stylesheet" href="perfume/perfume-note-link.css">
+  <link rel="stylesheet" href="perfume/perfume-detail-tabs.css">
+  <link rel="stylesheet" href="notes/notes-tab.css">
+  <link rel="stylesheet" href="notes/notes-preview.css">
   <link rel="stylesheet" href="news/news.css">
   <link rel="stylesheet" href="news/news-detail.css">
   <link rel="stylesheet" href="news/news-add.css">
@@ -55,6 +59,7 @@
     <div class="tab-row">
       <div class="tab-row-group">
         <button id="tabPerfume" class="tab-btn active" type="button">Nước Hoa</button>
+        <button id="tabNotes" class="tab-btn" type="button">Note Hương</button>
         <button id="tabNews" class="tab-btn" type="button">Văn Mẫu</button>
         <button id="tabOrder" class="tab-btn" type="button">Đơn Hàng</button>
       </div>
@@ -401,9 +406,9 @@
       <div id="detailView" class="detail-view" style="display: none;">
         <!-- Card sản phẩm 2 cột -->
         <div class="product-card">
+          <!-- Tên: luôn 1 dòng, chữ tự co theo bề ngang (fitProdName trong perfume-preview.js) -->
           <div class="product-header-row">
             <h3 id="prodName">Tên sản phẩm</h3>
-            <a id="prodFragrantica" class="prod-fragrantica" href="#" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica" style="display:none;"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>
           </div>
 
           <div class="product-meta-row">
@@ -413,13 +418,24 @@
           </div>
           
           <div class="product-body-columns">
-            <!-- Cột 1: Ảnh sản phẩm (Trái) + ảnh Fragrantica bên dưới (click để xem lớn) -->
+            <!-- Hàng ảnh: ảnh chính + ảnh Fragrantica (click để xem lớn) ngang hàng, căn giữa; icon Fragrantica sát mép phải,
+                 căn giữa theo chiều cao ảnh -->
             <div class="product-img-col">
               <div id="prodImgContainer" class="product-img-wrapper"></div>
               <button type="button" id="prodFragImg" class="product-frag-img" title="Ảnh Fragrantica - click để xem lớn" style="display:none;"><img alt="Ảnh Fragrantica" draggable="false"></button>
+              <a id="prodFragrantica" class="prod-fragrantica" href="#" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica" style="display:none;"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>
             </div>
-            
-            <!-- Cột 2: Các tầng hương (Phải) -->
+          </div>
+
+          <!-- 2 tab dưới ảnh (perfume/perfume-detail-tabs.js): Thông tin | Giá và Tư vấn; nhớ tab đang chọn -->
+          <div id="prodDetailTabs" class="pd-tabs" role="tablist">
+            <button type="button" class="pd-tab active" data-pd-tab="info" role="tab">Thông tin</button>
+            <button type="button" class="pd-tab" data-pd-tab="price" role="tab">Giá và Tư vấn</button>
+          </div>
+
+          <!-- Tab 1: Thông tin (Hương -> Người thích chai này cũng thích) -->
+          <div id="pdPaneInfo" class="pd-pane" data-pd-pane="info">
+            <!-- Các tầng hương -->
             <div class="product-scent-info">
               <div class="scent-row" id="rowScentMain">
                 <span class="scent-label">Hương chính:</span>
@@ -438,15 +454,8 @@
                 <span id="scentBase" class="scent-value">-</span>
               </div>
             </div>
-          </div>
-          
-          <!-- Khối hiển thị mùi tương tự -->
-          <div id="similarBlock" class="similar-block" style="display: none;">
-            <span class="scent-label">✨ Mùi tương tự:</span>
-            <div id="similarList" class="similar-list"></div>
-          </div>
 
-          <!-- Khối Tags Mùa & Thời điểm -->
+          <!-- Khối Tags Mùa & Thời điểm: ngay dưới 4 dòng Hương -->
           <div id="tagsBlock" class="tags-block">
             <span id="tagXuan"  class="season-tag tag-xuan">🌸 Xuân</span>
             <span id="tagHa"    class="season-tag tag-ha">☀️ Hạ</span>
@@ -455,8 +464,23 @@
             <span id="tagNgay"  class="season-tag tag-ngay">🌤 Ngày</span>
             <span id="tagDem"   class="season-tag tag-dem">🌙 Đêm</span>
           </div>
-        </div>
-        
+
+          <!-- Khối hiển thị mùi tương tự (perfume_similar_id: "This perfume reminds me of" trên Fragrantica) -->
+          <div id="similarBlock" class="similar-block" style="display: none;">
+            <span class="scent-label">✨ Mùi tương tự:</span>
+            <div id="similarList" class="similar-list"></div>
+          </div>
+
+          <!-- Khối "Người thích chai này cũng thích" (perfume_also_like_id: "People who like this also like") -->
+          <div id="alsoLikeBlock" class="similar-block" style="display: none;">
+            <span class="scent-label">💛 Người thích chai này cũng thích:</span>
+            <div id="alsoLikeList" class="similar-list"></div>
+          </div>
+          </div>
+
+          <!-- Tab 2: Giá và Tư vấn (lưới giá bán nhanh + nội dung tư vấn) -->
+          <div id="pdPanePrice" class="pd-pane" data-pd-pane="price" style="display: none;">
+            <div id="pdPriceEmpty" class="pd-empty" style="display: none;">Chưa có giá</div>
         <!-- Lưới giá bán nhanh -->
         <div class="price-section">
           <div class="section-header">
@@ -492,6 +516,8 @@
             </div>
           </div>
         </div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -503,6 +529,67 @@
       </div>
       <div id="recentList" class="recent-list"></div>
     </div>
+  </div>
+
+  <!-- Nội dung Tab: Note Hương (tab Metadata, notes/notes-tab.js) -->
+  <div id="paneNotes" class="tab-pane" style="display: none;">
+    <div class="search-row">
+      <button id="btnNotesBack" class="btn-back-header" title="Quay lại danh sách note" type="button" style="display: none;">
+        <span class="back-icon">←</span>
+        <span class="back-text">Trở về</span>
+      </button>
+      <div class="search-wrapper">
+        <input type="text" id="notesSearchBox" placeholder="Tìm note..." title="Tìm trong tên Việt / tên Anh / tên khác (không cần dấu)" autocomplete="off">
+        <button id="notesSearchClear" class="btn-clear" title="Xóa tìm kiếm" type="button">&times;</button>
+      </div>
+      <!-- Ô chọn: nhãn hiện tối đa 2 dòng (chữ nhỏ lại khi 2 dòng), select thật nằm trong suốt bên trên -->
+      <div class="nh-select-box nh-sort-box">
+        <span class="nh-select-label"></span>
+        <select id="notesSort" class="nh-select" title="Sắp xếp">
+          <option value="popular">Phổ biến</option>
+          <option value="az">A-Z</option>
+        </select>
+      </div>
+      <div class="nh-select-box nh-group-box">
+        <span class="nh-select-label"></span>
+        <select id="notesCategory" class="nh-select" title="Lọc theo nhóm (note_categories)">
+          <option value="">Mọi nhóm</option>
+        </select>
+      </div>
+    </div>
+    <div class="nh-count-bar" id="notesCount"></div>
+    <div class="nh-scroll">
+      <!-- Danh sách note (notes/notes-tab.js) -->
+      <div id="notesListView">
+        <div class="nh-head">
+          <span></span><span>Tiếng Việt</span><span>Tiếng Anh</span><span>Tên khác</span><span class="nh-head-count">Số</span>
+        </div>
+        <div id="notesList"></div>
+        <button type="button" id="btnNotesMore" class="nh-more" style="display: none;"></button>
+      </div>
+
+      <!-- Preview 1 note (notes/notes-preview.js): thẻ đầu layout riêng (notes-preview.css) -->
+      <div id="notesPreview" class="np-view" style="display: none;">
+        <div class="np-card">
+          <div class="np-top">
+            <span id="npCategory" class="np-chip np-chip-group" title="note_categories"></span>
+            <a id="npFragrantica" class="prod-fragrantica" href="#" target="_blank" rel="noopener noreferrer" title="Xem note trên Fragrantica"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>
+          </div>
+          <h3 id="npName" class="np-name"></h3>
+          <div id="npOther" class="np-other" title="note_name_EN_other"></div>
+          <div id="npImgs" class="np-imgs"></div>
+          <div class="np-chips">
+            <span id="npId" class="np-chip" title="note_id"></span>
+            <span id="npAvailable" class="np-chip np-chip-stock" title="Số chai tab Nước Hoa có note này (note_perfume_id_available)"></span>
+          </div>
+        </div>
+        <div id="npPerfumeTitle" class="np-perfume-title"></div>
+        <div id="npPosFilter" class="np-pos-filter" title="Lọc theo vị trí note trong chai (note_perfume_id_available_where)"></div>
+        <div id="npPerfumes" class="np-grid"></div>
+      </div>
+    </div>
+    <!-- Khung đáy của preview note (giống vị trí "Xem gần đây" bên Nước Hoa): thẻ đầy đủ của chai đang rê chuột, rời chuột là ẩn -->
+    <div id="npFooter" class="np-footer" style="display: none;"></div>
   </div>
 
   <!-- Nội dung Tab 2: Tin Nhanh -->
@@ -985,6 +1072,10 @@
   <script src="perfume/perfume-filter.js"></script>
   <script src="perfume/perfume-preview.js"></script>
   <script src="perfume/perfume-recent.js"></script>
+  <script src="perfume/perfume-note-link.js"></script>
+  <script src="perfume/perfume-detail-tabs.js"></script>
+  <script src="notes/notes-tab.js"></script>
+  <script src="notes/notes-preview.js"></script>
   <script src="news/news.js"></script>
   <script src="news/news-detail.js"></script>
   <script src="news/news-add.js"></script>

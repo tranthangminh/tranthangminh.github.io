@@ -1,0 +1,230 @@
+global proc uvcheck(){
+
+string $selectobj[]=`ls -sl`;
+if(catch(`select "UV_Checker"`)){
+    string $localusername =`getenv userName`;
+modelEditor -e -displayTextures true modelPanel4;
+// Result: modelPanel4 // 
+updateModelPanelBar MayaWindow|formLayout1|viewPanes|modelPanel4|modelPanel4|modelPanel4;
+modelEditor -edit -displayAppearance smoothShaded -activeOnly false modelPanel4;
+// Result: modelPanel4 // 
+updateModelPanelBar MayaWindow|formLayout1|viewPanes|modelPanel4|modelPanel4|modelPanel4;
+
+string $select[]=`ls -sl`;
+if (size($select)<=0){print("select one or more object please ");confirmDialog -t"Select Error...." 
+-m"  Select One or more Object Please       "
+    -button "Close" 
+    -cancelButton "Close" -dismissString "Close";}else{
+select -cl;
+shadingNode -asShader -n "UV_Checker" lambert;
+shadingNode -asTexture -n "UV_Checker_map" file;
+shadingNode -asUtility -n "UV_Checker_2dTexture" place2dTexture;
+connectAttr -f UV_Checker_2dTexture.coverage UV_Checker_map.coverage;
+connectAttr -f UV_Checker_2dTexture.translateFrame UV_Checker_map.translateFrame;
+connectAttr -f UV_Checker_2dTexture.rotateFrame UV_Checker_map.rotateFrame;
+connectAttr -f UV_Checker_2dTexture.mirrorU UV_Checker_map.mirrorU;
+connectAttr -f UV_Checker_2dTexture.mirrorV UV_Checker_map.mirrorV;
+connectAttr -f UV_Checker_2dTexture.stagger UV_Checker_map.stagger;
+connectAttr -f UV_Checker_2dTexture.wrapU UV_Checker_map.wrapU;
+connectAttr -f UV_Checker_2dTexture.wrapV UV_Checker_map.wrapV;
+connectAttr -f UV_Checker_2dTexture.repeatUV UV_Checker_map.repeatUV;
+connectAttr -f UV_Checker_2dTexture.offset UV_Checker_map.offset;
+connectAttr -f UV_Checker_2dTexture.rotateUV UV_Checker_map.rotateUV;
+connectAttr -f UV_Checker_2dTexture.noiseUV UV_Checker_map.noiseUV;
+connectAttr -f UV_Checker_2dTexture.vertexUvOne UV_Checker_map.vertexUvOne;
+connectAttr -f UV_Checker_2dTexture.vertexUvTwo UV_Checker_map.vertexUvTwo;
+connectAttr -f UV_Checker_2dTexture.vertexUvThree UV_Checker_map.vertexUvThree;
+connectAttr -f UV_Checker_2dTexture.vertexCameraOne UV_Checker_map.vertexCameraOne;
+connectAttr UV_Checker_2dTexture.outUV UV_Checker_map.uv;
+connectAttr UV_Checker_2dTexture.outUvFilterSize UV_Checker_map.uvFilterSize;
+global string $SCRIPT_PATH;
+setAttr -type "string" UV_Checker_map.fileTextureName ($SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_4.jpg");
+connectAttr -force UV_Checker_map.outColor UV_Checker.color;
+int $repeatUVfield=`intField -q -v repeatUVintField`;
+setAttr "UV_Checker_2dTexture.repeatU" $repeatUVfield;
+setAttr "UV_Checker_2dTexture.repeatV" $repeatUVfield;
+select -cl;
+select -add $select;
+hyperShade -assign UV_Checker;
+}
+    
+    
+    
+}else{
+select $selectobj;
+hyperShade -assign UV_Checker;}
+
+
+
+}
+
+global proc deleteuvcheck(){
+
+hyperShade -objects UV_Checker;
+sets -e -forceElement initialShadingGroup;
+
+select -r UV_Checker UV_Checker_map UV_Checker_2dTexture ;
+delete;
+}
+
+global proc repeatUV(){
+int $repeatUVfield=`intField -q -v repeatUVintField`;
+setAttr "UV_Checker_2dTexture.repeatU" $repeatUVfield;
+setAttr "UV_Checker_2dTexture.repeatV" $repeatUVfield;
+intSlider -e -v $repeatUVfield repeatUVfs;
+}
+global proc repeatUVs(){
+int $repeatUVfs=`intSlider -q -v repeatUVfs`;
+setAttr "UV_Checker_2dTexture.repeatU" $repeatUVfs;
+setAttr "UV_Checker_2dTexture.repeatV" $repeatUVfs;
+intField -e -v $repeatUVfs repeatUVintField;
+}
+
+global proc checker01(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_1.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker02(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_2.jpg";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker03(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_3.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker04(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_4.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker05(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_5.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker06(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_6.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker07(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_7.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker08(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_8.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker09(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_9.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker10(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_10.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker11(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_11.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker12(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_12.jpg";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker13(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_13.jpg";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker14(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_14.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+global proc checker15(){
+global string $SCRIPT_PATH;
+string $checker_image_path = $SCRIPT_PATH + "/UV_Tools/Checkers/UVChecker_15.png";
+string $localusername =`getenv userName`;
+setAttr -type "string" UV_Checker_map.fileTextureName ($checker_image_path);
+}
+
+
+
+
+//Create UI
+global proc UVChecker(){
+global string $SCRIPT_PATH;
+$SCRIPT_PATH = `getenv MAYA_APP_DIR` + "/" + `about -v` + "/scripts";
+
+if(`window -exists uvchecker`){deleteUI -window uvchecker;}
+window -t "UV Checker" uvchecker;
+rowColumnLayout -nc 2 ;
+rowColumnLayout -nc 5 -ro 1 "top" 10 -rs 1 0 -cs 1 10;
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_1.png") -label "cube" -w 25 -c "checker01"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_2.png") -label "cube" -w 25 -c "checker02"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_3.png") -label "256" -w 25 -c "checker03";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_4.png") -label "1024" -w 25 -c "checker04";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_5.png") -label "2048" -w 25 -c "checker05"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_6.png") -label "4096" -w 25 -c "checker06"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_7.png") -label "cube" -w 25 -c "checker07";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_8.png") -label "cube" -w 25 -c "checker08";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_9.png") -label "cube" -w 25 -c "checker09"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_10.png") -label "cube" -w 25 -c "checker10";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_11.png") -label "cube" -w 25 -c "checker11"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_12.png") -label "cube" -w 25 -c "checker12";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_13.png") -label "cube" -w 25 -c "checker13";
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_14.png") -label "cube" -w 25 -c "checker14"; 
+iconTextButton -style "iconOnly"
+    -image1 ($SCRIPT_PATH + "/UV_Tools/Icons/UVChecker_15.png") -label "cube" -w 25 -c "checker15";              
+
+setParent ..;
+rowColumnLayout -nc 1 -ro 1 "top" 10 -rs 1 10 -cs 1 10;
+button -label "Assign Checker" -bgc 1 0.7 0 -c"uvcheck";
+button -label "Delete Checker" -bgc 0 0 0 -c"deleteuvcheck";
+intField  -value 1 -min 1 -cc"repeatUV" -dc"repeatUV" repeatUVintField;
+intSlider -value 1 -min 1 -max 100 -cc"repeatUVs" -dc"repeatUVs" repeatUVfs;
+setParent ..;
+
+setParent ..;
+showWindow uvchecker;
+}
+
+UVChecker();
+

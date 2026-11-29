@@ -1,0 +1,44 @@
+//Maya Preference 2018 (Release 1)
+//
+//
+
+runTimeCommand
+	-annotation "MaxMakingMenu (Press)"
+	-category "Other items.User Marking Menus"
+	-hotkeyCtx ""
+	-commandLanguage "mel"
+	-command ("if (`popupMenu -exists tempMM`) { deleteUI tempMM; }\npopupMenu -button 1 -ctl false -alt false -sh false -allowOptionBoxes true -parent `findPanelPopupParent` -mm 1 tempMM; \nsource \"menu_MaxMakingMenu\";\n")
+	MaxMakingMenu_Press;
+
+runTimeCommand
+	-annotation "MaxMakingMenu (Release)"
+	-category "Other items.User Marking Menus"
+	-hotkeyCtx ""
+	-commandLanguage "mel"
+	-command ("if (`popupMenu -exists tempMM`) { deleteUI tempMM; }")
+	MaxMakingMenu_Release;
+
+runTimeCommand
+	-annotation "Delete History - Optimize Screen Size"
+	-category "Max Scripts"
+	-hotkeyCtx ""
+	-commandLanguage "mel"
+	-command ("DeleteAllHistory;\nOptimizeScene;")
+	HistoryNFreezeNOptimize;
+
+runTimeCommand
+	-annotation "Wireframe On Shaded;"
+	-category "Max Scripts"
+	-hotkeyCtx ""
+	-commandLanguage "mel"
+	-command ("string $selectedPanel = `getPanel -wf`;\nint $shadedWireState = `modelEditor -q -wos $selectedPanel`;\nif(`modelEditor -ex $selectedPanel`) { \n\tsetWireframeOnShadedOption (!$shadedWireState) $selectedPanel; \n}")
+	WireframeOnShaded;
+
+runTimeCommand
+	-annotation "Xray;"
+	-category "Max Scripts"
+	-hotkeyCtx ""
+	-commandLanguage "mel"
+	-command ("string $switchButton = `modelEditor -q -xray modelPanel4`;\nif ($switchButton == 0){\n    modelEditor -e -xray true modelPanel4;\n}else modelEditor -e -xray false modelPanel4;")
+	Xray;
+

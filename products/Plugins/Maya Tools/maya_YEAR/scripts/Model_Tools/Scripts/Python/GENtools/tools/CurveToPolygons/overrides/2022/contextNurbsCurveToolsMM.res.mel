@@ -1,0 +1,42 @@
+// ===========================================================================
+// Copyright 2021 Autodesk, Inc. All rights reserved.
+//
+// Use of this software is subject to the terms of the Autodesk license
+// agreement provided at the time of installation or download, or which
+// otherwise accompanies this software in either electronic or hard copy form.
+// ===========================================================================
+displayString -replace -value "Add Points Tool" m_contextNurbsCurveToolsMM.kAddPointsLabel;
+displayString -replace -value "Anchor Presets" m_contextNurbsCurveToolsMM.kBezierAnchorPresets;
+displayString -replace -value "Bezier Curve Tool" m_contextNurbsCurveToolsMM.kBezierCurveTool;
+displayString -replace -value "Bezier Curve Tool Settings" m_contextNurbsCurveToolsMM.kBezierCurveToolSettings;
+displayString -replace -value "Bezier" m_contextNurbsCurveToolsMM.kBezierPresetBezier;
+displayString -replace -value "Bezier Corner" m_contextNurbsCurveToolsMM.kBezierPresetBezierCorner;
+displayString -replace -value "Corner" m_contextNurbsCurveToolsMM.kBezierPresetCorner;
+displayString -replace -value "Break Anchor Tangents" m_contextNurbsCurveToolsMM.kBezierSetAnchorBroken;
+displayString -replace -value "Even Anchor Tangents" m_contextNurbsCurveToolsMM.kBezierSetAnchorEven;
+displayString -replace -value "Smooth Anchor Tangents" m_contextNurbsCurveToolsMM.kBezierSetAnchorSmooth;
+displayString -replace -value "Uneven Anchor Tangents" m_contextNurbsCurveToolsMM.kBezierSetAnchorUneven;
+displayString -replace -value "Tangent Options" m_contextNurbsCurveToolsMM.kBezierTangentOptions;
+displayString -replace -value "Convert Bezier to NURBS" m_contextNurbsCurveToolsMM.kBezierToNurbs;
+displayString -replace -value "Detach Curve" m_contextNurbsCurveToolsMM.kDetachCurve;
+displayString -replace -value "Detach Curve Options" m_contextNurbsCurveToolsMM.kDetachCurveOptions;
+displayString -replace -value "Insert Knot" m_contextNurbsCurveToolsMM.kInsertKnot;
+displayString -replace -value "Insert Knot Options" m_contextNurbsCurveToolsMM.kInsertKnotOptions;
+displayString -replace -value "Convert NURBS to Bezier" m_contextNurbsCurveToolsMM.kNurbsToBezier;
+displayString -replace -value "Open/Close Curves" m_contextNurbsCurveToolsMM.kOpenCloseCurves;
+displayString -replace -value "Open/Close Curves Options" m_contextNurbsCurveToolsMM.kOpenCloseCurvesOptions;
+displayString -replace -value "Reverse Curve" m_contextNurbsCurveToolsMM.kReverseCurve;
+displayString -replace -value "Reverse Curve Options" m_contextNurbsCurveToolsMM.kReverseCurveOptions;
+displayString -replace -value "Rebuild Curve" m_contextNurbsCurveToolsMM.kRebuildCurve;
+displayString -replace -value "Rebuild Curve Options" m_contextNurbsCurveToolsMM.kRebuildCurveOptions;
+displayString -replace -value "Rebuild Curve CVs" m_contextNurbsCurveToolsMM.kRebuildCurveCVs;
+displayString -replace -value "Rebuild Curve Curvature" m_contextNurbsCurveToolsMM.kRebuildCurveCurvature;
+displayString -replace -value "Loft" m_contextNurbsCurveToolsMM.kLoft;
+displayString -replace -value "Loft Options" m_contextNurbsCurveToolsMM.kLoftOptions;
+displayString -replace -value "Extrude" m_contextNurbsCurveToolsMM.kExtrude;
+displayString -replace -value "Extrude Options" m_contextNurbsCurveToolsMM.kExtrudeOptions;
+displayString -replace -value "Curve To Polygons" m_contextNurbsCurveToolsMM.kCurveToPolygons;
+displayString -replace -value "Curve To Polygons Options" m_contextNurbsCurveToolsMM.kCurveToPolygonsOptions;
+displayString -replace -value "Toggle Always Draw On Top" m_contextNurbsCurveToolsMM.kToggleAlwaysDrawOnTop;
+displayString -replace -value "Fillet" m_contextNurbsCurveToolsMM.kFillet;
+displayString -replace -value "Fillet Options" m_contextNurbsCurveToolsMM.kFilletOptions;

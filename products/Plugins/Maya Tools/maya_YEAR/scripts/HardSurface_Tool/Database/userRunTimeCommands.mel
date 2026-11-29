@@ -1,0 +1,320 @@
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.alignment_ari_circle()")
+	AriCircle_Alignment;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.select_dot_loop()")
+	Select_DotLoop;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.select_dot_ring()")
+	Select_DotRing;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.select_similar()")
+	Select_SimilarObject;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.select_coplanar_face()")
+	Select_CoplanarFace;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.select_border_by_face()")
+	Select_BorderByFace;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.select_inner_edge_by_face()")
+	Select_InnerEdgeByFace;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.instance_objects()")
+	Instance_SetInstance;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.uninstance_objects()")
+	Instance_UnInstance;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.clean_mesh()")
+	SW_CleanMesh;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.correct_topology()")
+	SW_CorrectTopology;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.split_polygon()")
+	SW_SplitPolygon;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.make_highpoly()")
+	SW_MakeHighpoly;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.reset_object_rotation()")
+	SW_ResetObjectRotation;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.combine_object()")
+	Object_Combine;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.detach_object()")
+	Object_Detach;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.clone_object()")
+	Object_Clone;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.get_pivot()")
+	Get_Pivot;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.set_pivot()")
+	Set_Pivot;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.align_pivot()")
+	Align_Pivot;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.freeze_transforms()")
+	Freeze_Transforms;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.center_pivot()")
+	Center_Pivot;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.changeYZ()")
+	Change_YZ;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.reset_transforms()")
+	Reset_Transforms;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.FCC()")
+	Force_Clean_Combine_FCC;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.delete_history()")
+	Delete_History;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.optimize_scene_size()")
+	Optimize_Scene_Size_OSS;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.snap_selected_to_source_object()")
+	Snap_Object;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.pick_source_object_to_snap()")
+	Snap_Pick_Source_Object;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.get_edge_length()")
+	Get_Edge_Length;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.set_edge_length()")
+	Set_Edge_Length;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.connect()")
+	Connect_Component;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.average_line()")
+	Average_Line;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.straighten_line()")
+	Straighten_Line;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.add_wrap_target()")
+	Pick_Target_To_ShrinkWrap;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.shrinkwrap()")
+	ShrinkWrap;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.unbevel()")
+	Unbevel;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.bevel_modifier(1)")
+	Bevel_Closer;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.bevel_modifier(2)")
+	Bevel_Farther;
+
+runTimeCommand
+	-annotation ""
+	-category "Custom Scripts.HardSurface_Tool"
+	-hotkeyCtx ""
+	-commandLanguage "python"
+	-command ("from Model_Tools import ModelTool\nreload(ModelTool)\nModelTool.inflate()")
+	Inflate;

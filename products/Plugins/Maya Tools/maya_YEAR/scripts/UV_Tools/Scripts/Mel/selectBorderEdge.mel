@@ -1,0 +1,13 @@
+global proc selectBorderEdge() 
+{
+string $objList[] = `ls -sl`;
+ConvertSelectionToEdges;
+resetPolySelectConstraint;
+polySelectConstraint -m 3 -t 0x8000 -w 1; 
+polySelectConstraint -m 0; 
+resetPolySelectConstraint;
+
+hilite $objList;
+}
+
+selectBorderEdge;

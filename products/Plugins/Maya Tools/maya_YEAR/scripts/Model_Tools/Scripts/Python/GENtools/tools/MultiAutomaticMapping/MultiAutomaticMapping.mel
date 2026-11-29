@@ -1,0 +1,39 @@
+// Create MultiAutomaticMapping Shelf Button
+global proc MAM_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyAutoProjLarge.png\" ";
+		$cmd += "-l \"Multi Automatic Mapping\" ";
+		$cmd += "-ann \"Multi Automatic Mapping\" ";
+		$cmd += "-c \"if (`exists MultiAutomaticMapping`) MultiAutomaticMapping();\" ";
+		$cmd += "-dcc \"if (`exists MultiAutomaticMappingOptions`) MultiAutomaticMappingOptions();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+	if(`shelfLayout -ex textureCustomShelf` && `shelfLayout -q -vis textureCustomShelf`){
+		shelfButton -stp "mel" -rpt true -i1 "polyAutoProj.png" -l "Multi Automatic Mapping" -ann "Multi Automatic Mapping" -c "MultiAutomaticMapping();" -dcc "MultiAutomaticMappingOptions();" -p "textureCustomShelf";
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc MAM_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("MultiAutomaticMapping", "GENtools.UV.Multi Automatic Mapping", "Multi Automatic Mapping", "mel", "if (`exists MultiAutomaticMapping`) MultiAutomaticMapping();");
+		GENtools_CreateRunTimeCommand("MultiAutomaticMappingOptions", "GENtools.UV.Multi Automatic Mapping", "Multi Automatic Mapping Options", "mel", "if (`exists MultiAutomaticMappingOptions`) MultiAutomaticMappingOptions();");
+	}
+}
+MAM_CreateRunTimeCommand();
+
+// MultiAutomaticMapping procedure
+global proc MultiAutomaticMapping(){
+	python("import GENtools.tools.MultiAutomaticMapping.MultiAutomaticMapping as mam");
+	python("mam.MultiAutomaticMapping()");
+	repeatLast -ac "MultiAutomaticMapping();" -acl "Multi Automatic Mapping";
+}
+
+// MultiAutomaticMappingOptions procedure
+global proc MultiAutomaticMappingOptions(){
+	python("import GENtools.tools.MultiAutomaticMapping.MultiAutomaticMapping as mam");
+	python("mam.MultiAutomaticMappingOptions()");
+}

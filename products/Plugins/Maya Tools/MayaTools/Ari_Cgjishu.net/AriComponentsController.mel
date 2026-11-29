@@ -1,0 +1,719 @@
+//--------------------------------------------------------------------------
+//
+// ScriptName : AriComponentsController
+// Contents   : 選択したコンポーネントを数値で移動、回転、スケールします。
+// Author     : Ari
+// Help       : http://cgjishu.net/blog-entry-337.html
+// Since      : 2021/08
+// LastUpdate : 2023/09/10 cm以外の単位で実行すると挙動がおかしいバグ修正
+//
+//--------------------------------------------------------------------------
+
+
+AriComponentsController;
+
+
+
+proc AriComponentsController_Save(){
+	global string $AriComsEdit_UI_moveLocalCB;
+	global string $AriComsEdit_UI_MoveFloatF[0];
+	global string $AriComsEdit_UI_RotateFloatF[5];
+	global string $AriComsEdit_UI_ScaleFloatF[5];
+	int $localTrue = `checkBox -q -v $AriComsEdit_UI_moveLocalCB`;
+	float $moveNumer = `floatField -q -v $AriComsEdit_UI_MoveFloatF[0]`;
+	float $moveDenom = `floatField -q -v $AriComsEdit_UI_MoveFloatF[1]`;
+	float $normalNumer = `floatField -q -v $AriComsEdit_UI_MoveFloatF[2]`;
+	float $normalDenom = `floatField -q -v $AriComsEdit_UI_MoveFloatF[3]`;
+	float $rotateNumer = `floatField -q -v $AriComsEdit_UI_RotateFloatF[0]`;
+	float $rotateDenom = `floatField -q -v $AriComsEdit_UI_RotateFloatF[1]`;
+	float $scaleNumer = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[0]`;
+	float $scaleDenom = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[1]`;
+	optionVar -intValue   "AriComponentsC_localTrue" $localTrue;
+	optionVar -floatValue "AriComponentsC_moveNumer" $moveNumer;
+	optionVar -floatValue "AriComponentsC_moveDenom" $moveDenom;
+	optionVar -floatValue "AriComponentsC_normalNumer" $normalNumer;
+	optionVar -floatValue "AriComponentsC_normalDenom" $normalDenom;
+	optionVar -floatValue "AriComponentsC_rotateNumer" $rotateNumer;
+	optionVar -floatValue "AriComponentsC_rotateDenom" $rotateDenom;
+	optionVar -floatValue "AriComponentsC_scaleNumer" $scaleNumer;
+	optionVar -floatValue "AriComponentsC_scaleDenom" $scaleDenom;
+}
+proc AriComponentsController_Load(){
+	global string $AriComsEdit_UI_moveLocalCB;
+	global string $AriComsEdit_UI_MoveFloatF[0];
+	global string $AriComsEdit_UI_RotateFloatF[5];
+	global string $AriComsEdit_UI_ScaleFloatF[5];
+	int $localTrue = true;
+	float $moveNumer = 1.0;
+	float $moveDenom = 1.0;
+	float $normalNumer = 1.0;
+	float $normalDenom = 1.0;
+	float $rotateNumer = 45;
+	float $rotateDenom = 1;
+	float $scaleNumer = 2.0;
+	float $scaleDenom = 1.0;
+	if(`optionVar -exists "AriComponentsC_localTrue"`)  $localTrue = `optionVar -q "AriComponentsC_localTrue"`;
+	if(`optionVar -exists "AriComponentsC_moveNumer"`)  $moveNumer = `optionVar -q "AriComponentsC_moveNumer"`;
+	if(`optionVar -exists "AriComponentsC_moveDenom"`)  $moveDenom = `optionVar -q "AriComponentsC_moveDenom"`;
+	if(`optionVar -exists "AriComponentsC_normalNumer"`)  $normalNumer = `optionVar -q "AriComponentsC_normalNumer"`;
+	if(`optionVar -exists "AriComponentsC_normalDenom"`)  $normalDenom = `optionVar -q "AriComponentsC_normalDenom"`;
+	if(`optionVar -exists "AriComponentsC_rotateNumer"`)  $rotateNumer = `optionVar -q "AriComponentsC_rotateNumer"`;
+	if(`optionVar -exists "AriComponentsC_rotateDenom"`)  $rotateDenom = `optionVar -q "AriComponentsC_rotateDenom"`;
+	if(`optionVar -exists "AriComponentsC_scaleNumer"`)  $scaleNumer = `optionVar -q "AriComponentsC_scaleNumer"`;
+	if(`optionVar -exists "AriComponentsC_scaleDenom"`)  $scaleDenom = `optionVar -q "AriComponentsC_scaleDenom"`;
+	checkBox -e -v $localTrue $AriComsEdit_UI_moveLocalCB;
+	floatField -e -v $moveNumer $AriComsEdit_UI_MoveFloatF[0];
+	floatField -e -v $moveDenom $AriComsEdit_UI_MoveFloatF[1];
+	floatField -e -v $normalNumer $AriComsEdit_UI_MoveFloatF[2];
+	floatField -e -v $normalDenom $AriComsEdit_UI_MoveFloatF[3];
+	floatField -e -v $rotateNumer $AriComsEdit_UI_RotateFloatF[0];
+	floatField -e -v $rotateDenom $AriComsEdit_UI_RotateFloatF[1];
+	floatField -e -v $scaleNumer $AriComsEdit_UI_ScaleFloatF[0];
+	floatField -e -v $scaleDenom $AriComsEdit_UI_ScaleFloatF[1];
+}
+proc float[] vertexMimMax(string $verList[]){
+	float $minmax[];
+	int $i=0;
+	for($ver in $verList){
+		float $verPos[] = `pointPosition -w $ver`;
+		if($i==0){
+			$minmax[0] = $verPos[0];
+			$minmax[1] = $verPos[1];
+			$minmax[2] = $verPos[2];
+			$minmax[3] = $verPos[0];
+			$minmax[4] = $verPos[1];
+			$minmax[5] = $verPos[2];
+		}
+		if($minmax[0] > $verPos[0]) $minmax[0] = $verPos[0];
+		if($minmax[1] > $verPos[1]) $minmax[1] = $verPos[1];
+		if($minmax[2] > $verPos[2]) $minmax[2] = $verPos[2];
+		if($minmax[3] < $verPos[0]) $minmax[3] = $verPos[0];
+		if($minmax[4] < $verPos[1]) $minmax[4] = $verPos[1];
+		if($minmax[5] < $verPos[2]) $minmax[5] = $verPos[2];
+		$i++;
+	}
+	return $minmax;
+}
+proc vector vertexCenter(string $verList[]){
+	vector $centerPos;
+	float $minmax[] = AriSetPivot_MimMax($verList);
+	float $centerX = ($minmax[0] + $minmax[3]) * 0.5;
+	float $centerY = ($minmax[1] + $minmax[4]) * 0.5;
+	float $centerZ = ($minmax[2] + $minmax[5]) * 0.5;
+	return $centerPos;
+}
+global proc AriComponentsController_Go(int $mode, int $xyz ,int $minus){
+	global string $AriComsEdit_UI_moveLocalCB;
+	global string $AriComsEdit_UI_MoveFloatF[0];
+	global string $AriComsEdit_UI_RotateFloatF[5];
+	global string $AriComsEdit_UI_ScaleFloatF[5];
+	int $worldSpace = `checkBox -q -v $AriComsEdit_UI_moveLocalCB`;
+	float $movePos[];
+	if($mode == 0){
+		$movePos[0] = `floatField -q -v $AriComsEdit_UI_MoveFloatF[0]`;
+		$movePos[1] = `floatField -q -v $AriComsEdit_UI_MoveFloatF[1]`;
+		$movePos[2] = `floatField -q -v $AriComsEdit_UI_MoveFloatF[2]`;
+		$movePos[3] = `floatField -q -v $AriComsEdit_UI_MoveFloatF[3]`;
+	}
+	if($mode == 1){
+		$movePos[0] = `floatField -q -v $AriComsEdit_UI_RotateFloatF[0]`;
+		$movePos[1] = `floatField -q -v $AriComsEdit_UI_RotateFloatF[1]`;
+		$movePos[2] = `floatField -q -v $AriComsEdit_UI_RotateFloatF[2]`;
+		$movePos[3] = `floatField -q -v $AriComsEdit_UI_RotateFloatF[3]`;
+	}
+	if($mode == 2){
+		$movePos[0] = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[0]`;
+		$movePos[1] = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[1]`;
+		$movePos[2] = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[2]`;
+		$movePos[3] = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[3]`;
+	}
+	float $manuPos[];
+	string $currentTool=`currentCtx`;
+	if($currentTool!="moveSuperContext" && $currentTool!="RotateSuperContext" && $currentTool!="scaleSuperContext"){
+		setToolTo moveSuperContext;
+		$manuPos = `manipMoveContext -q -p Move`;
+	}
+	if($currentTool=="moveSuperContext"){
+		$manuPos = `manipMoveContext -q -p Move`;
+	}
+	if($currentTool=="RotateSuperContext"){
+		$manuPos = `manipRotateContext -q -p Rotate`;
+	}
+	if($currentTool=="scaleSuperContext"){
+		$manuPos = `manipScaleContext -q -p Scale`;
+	}
+	if($minus==1){
+		if($mode!=2){
+			$movePos[0] = $movePos[0]*(-1);
+			$movePos[1] = $movePos[1]*(-1);
+			$movePos[2] = $movePos[2]*(-1);
+			$movePos[3] = $movePos[3]*(-1);
+		}
+		else{
+			if($movePos[0]!=0) $movePos[0] = 1.0/$movePos[0];
+			if($movePos[1]!=0) $movePos[1] = 1.0/$movePos[1];
+			if($movePos[2]!=0) $movePos[2] = 1.0/$movePos[2];
+			if($movePos[3]!=0) $movePos[3] = 1.0/$movePos[3];
+		}
+	}
+	if($mode==0){
+		if(!$worldSpace){
+			if($xyz==0)	move -r -x $movePos[0];
+			if($xyz==1)	move -r -y $movePos[1];
+			if($xyz==2)	move -r -z $movePos[2];
+			if($xyz==3)	move -r $movePos[3] $movePos[3] $movePos[3];
+		}
+		else{
+			if($xyz==0)	move -r -os -x $movePos[0];
+			if($xyz==1)	move -r -os -y $movePos[1];
+			if($xyz==2)	move -r -os -z $movePos[2];
+			if($xyz==3)	move -r -os $movePos[3] $movePos[3] $movePos[3];
+		}
+	}
+	if($mode==1){
+		if($xyz==0) rotate -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") -x $movePos[0];
+		if($xyz==1) rotate -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") -y $movePos[1];
+		if($xyz==2) rotate -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") -z $movePos[2];
+		if($xyz==3) rotate -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") $movePos[0] $movePos[1] $movePos[2];
+	}
+	print "aaaaa";
+	print $manuPos[1];
+	if($mode==2){
+		if($xyz==0) scale -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") -x $movePos[0];
+		if($xyz==1) scale -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") -y $movePos[1];
+		if($xyz==2) scale -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") -z $movePos[2];
+		if($xyz==3)	scale -r -p ($manuPos[0]+"cm") ($manuPos[1]+"cm") ($manuPos[2]+"cm") $movePos[3] $movePos[3] $movePos[3];
+	}
+}
+global proc AriComponentsController_NormalMove_old(int $mode){
+	global string $AriComsEdit_UI_MoveFloatF[4];
+	float $moveVal =`floatField -q -v $AriComsEdit_UI_MoveFloatF[4]`;
+	if($mode==1)$moveVal = -1*$moveVal;
+	string $selects[]=`ls -sl`;
+	string $vertexList[] = `polyListComponentConversion -tv $selects`;	
+	$vertexList = `filterExpand -selectionMask 31 $vertexList`;	
+	select $vertexList;
+	string $evalString = "moveVertexAlongDirection ";
+	for($ver in $vertexList){
+		$evalString += ("-n "+$moveVal+" ");
+	}
+	eval $evalString;
+}
+global proc AriComponentsController_AriTool(int $mode){
+	int $winPos[] = `window -q -tlc AriComponentsController`;
+	int $winWidth = `window -q -w   AriComponentsController`;
+	int $movePos[];
+	$movePos[0] = ($winPos[0]);
+	$movePos[1] = ($winPos[1] + $winWidth  + 10);
+	if($mode == 0){
+		string $whatVal = `whatIs "AriSetPivot"`;
+		if($whatVal != "Unknown"){
+			AriSetPivot();
+			if(`window -ex AriSetPivot`){
+				window -e -tlc $movePos[0] $movePos[1] AriSetPivot;
+			}
+		}
+		else{
+		}
+	}
+	if($mode == 1){
+		string $whatVal = `whatIs "AriReFreezeRotate"`;
+		if($whatVal != "Unknown"){
+			AriReFreezeRotate();
+			if(`window -ex AriReFreezeRotate`){
+				window -e -tlc $movePos[0] $movePos[1] AriReFreezeRotate;
+			}
+		}
+		else{
+		}
+	}
+	if($mode == 2){
+		string $whatVal = `whatIs "AriReFreezeScale"`;
+		if($whatVal != "Unknown"){
+			AriReFreezeScale();
+			if(`window -ex AriReFreezeScale`){
+				window -e -tlc $movePos[0] $movePos[1] AriReFreezeScale;
+			}
+		}
+		else{
+		}
+	}
+}
+proc vector getManipPos(){
+	vector $manuPos;
+	string $currentTool=`currentCtx`;
+	if($currentTool!="moveSuperContext" && $currentTool!="RotateSuperContext" && $currentTool!="scaleSuperContext"){
+		setToolTo moveSuperContext;
+		$manuPos = `manipMoveContext -q -p Move`;
+	}
+	if($currentTool=="moveSuperContext"){
+		$manuPos = `manipMoveContext -q -p Move`;
+	}
+	if($currentTool=="RotateSuperContext"){
+		$manuPos = `manipRotateContext -q -p Rotate`;
+	}
+	if($currentTool=="scaleSuperContext"){
+		$manuPos = `manipScaleContext -q -p Scale`;
+	}
+	return $manuPos;
+}
+global proc AriComponentsController_MoveGo(int $axis, int $minus){
+	global string $AriComsEdit_UI_moveLocalCB;
+	global string $AriComsEdit_UI_MoveFloatF[5];
+	AriComponentsController_Save();
+	int $worldSpace = `checkBox -q -v $AriComsEdit_UI_moveLocalCB`;
+	float $numer = `floatField -q -v $AriComsEdit_UI_MoveFloatF[0]`;
+	float $denom = `floatField -q -v $AriComsEdit_UI_MoveFloatF[1]`;
+	float $moveVal = $numer / $denom;
+	if($minus) $moveVal = $moveVal * -1;
+	if(!$worldSpace){
+		if($axis==0)	move -r -x $moveVal;
+		if($axis==1)	move -r -y $moveVal;
+		if($axis==2)	move -r -z $moveVal;
+	}
+	else{
+		if($axis==0)	move -r -os -x $moveVal;
+		if($axis==1)	move -r -os -y $moveVal;
+		if($axis==2)	move -r -os -z $moveVal;	
+	}
+}
+global proc AriComponentsController_NormalMove(int $minus){
+	global string $AriComsEdit_UI_MoveFloatF[4];
+	AriComponentsController_Save();
+	float $numer = `floatField -q -v $AriComsEdit_UI_MoveFloatF[2]`;
+	float $denom = `floatField -q -v $AriComsEdit_UI_MoveFloatF[3]`;
+	float $inputVal  = $numer / $denom;
+	if($minus==1) $inputVal = $inputVal * -1;
+	string $selects[]=`ls -sl`;
+	string $faceVerList[] = `polyListComponentConversion -tvf $selects`;	
+	$faceVerList = `filterExpand -selectionMask 70 $faceVerList`;	
+	vector $moveValList[];
+	for($faceVer in $faceVerList){
+		vector $nor = `polyNormalPerVertex -q -xyz $faceVer`;
+		vector $moveVal = $nor * $inputVal;
+		$moveValList[size($moveValList)] = $moveVal;
+	}
+	vector $processedVector[];
+	string $processedVertex[];
+	for($i=0; $i<size($faceVerList); $i++){
+		string $faceVer = $faceVerList[$i];
+		vector $moveVal = $moveValList[$i];
+		string $toVer[] = `polyListComponentConversion -tv $faceVer`;	
+		$toVer = `filterExpand -selectionMask 31 $toVer`;	
+		int $contiTrue = false;
+		for($j=0; $j<size($processedVector); $j++){
+			vector $proVec = $processedVector[$j];
+			if($moveVal.x == $proVec.x && $moveVal.y == $proVec.y && $moveVal.z == $proVec.z ){
+				if($toVer[0] == $processedVertex[$j]){
+					$contiTrue = true;
+				   	break;
+				}
+			}
+		}
+		if($contiTrue)continue;
+		$processedVector[size($processedVector)] = $moveVal;
+		$processedVertex[size($processedVertex)] = $toVer[0];
+		move -r -os -wd ($moveVal.x) ($moveVal.y) ($moveVal.z) $toVer[0];
+	}
+	/*
+	select $vertexList;
+	string $evalString = "moveVertexAlongDirection ";
+	for($ver in $vertexList){
+		$evalString += ("-n "+$moveVal+" ");
+	}
+	eval $evalString;
+	*/
+}
+global proc AriComponentsController_RotateGo(int $axis, int $minus){
+	global string $AriComsEdit_UI_RotateFloatF[5];
+	AriComponentsController_Save();
+	vector $manuPos = getManipPos();
+	float $numer = `floatField -q -v $AriComsEdit_UI_RotateFloatF[0]`;
+	float $denom = `floatField -q -v $AriComsEdit_UI_RotateFloatF[1]`;
+	float $rorateVal = $numer / $denom;
+	if($minus) $rorateVal = $rorateVal * -1;
+	if($axis==0)	rotate -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") -x $rorateVal;
+	if($axis==1)	rotate -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") -y $rorateVal;
+	if($axis==2)	rotate -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") -z $rorateVal;
+}
+global proc AriComponentsController_ScaleGo(int $axis, int $minus){
+	global string $AriComsEdit_UI_ScaleFloatF[5];
+	AriComponentsController_Save();
+	vector $manuPos = getManipPos();
+	float $numer = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[0]`;
+	float $denom = `floatField -q -v $AriComsEdit_UI_ScaleFloatF[1]`;
+	float $scaleVal = $numer / $denom;
+	if($minus) $scaleVal = 1 / $scaleVal;
+	if($axis==0) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") -x $scaleVal;
+	if($axis==1) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") -y $scaleVal;
+	if($axis==2) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") -z $scaleVal;
+	if($axis==3) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") 1 $scaleVal $scaleVal;
+	if($axis==4) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") $scaleVal 1 $scaleVal;
+	if($axis==5) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") $scaleVal $scaleVal 1;
+	if($axis==6) scale -r -p (($manuPos.x)+"cm") (($manuPos.y)+"cm") (($manuPos.z)+"cm") $scaleVal $scaleVal $scaleVal;
+}
+global proc AriComponentsController_UISetVal(int $mode, int $denom, float $val){
+	global string $AriComsEdit_UI_MoveFloatF[5];
+	global string $AriComsEdit_UI_RotateFloatF[5];
+	global string $AriComsEdit_UI_ScaleFloatF[5];
+	if($mode == 0)	floatField -e -v $val $AriComsEdit_UI_MoveFloatF[$denom];
+	if($mode == 1)	floatField -e -v $val $AriComsEdit_UI_RotateFloatF[$denom];
+	if($mode == 2)	floatField -e -v $val $AriComsEdit_UI_ScaleFloatF[$denom];
+}
+global proc AriComponentsController_launch(int $mode){
+	if($mode == 0)launch -web "http://cgjishu.net/blog-entry-88.html";
+	if($mode == 1)launch -web "http://cgjishu.net/blog-entry-79.html";
+	if($mode == 2)launch -web "http://cgjishu.net/blog-entry-286.html";
+}
+proc int AriToolExistence(int $mode){
+	int $toolTrue = true;
+	string $whatVal;
+	if($mode == 0)$whatVal = `whatIs "AriSetPivot"`;
+	if($mode == 1)$whatVal = `whatIs "AriReFreezeRotate"`;
+	if($mode == 2)$whatVal = `whatIs "AriReFreezeScale"`;
+	string $cut = startString($whatVal, 3);
+	if($cut != "Mel")$toolTrue = false;
+	return $toolTrue;
+}
+proc string UI_Move(){
+	global string $AriComsEdit_UI_MoveFloatF[];
+	global string $AriComsEdit_UI_moveLocalCB;
+	string $columnMove = `columnLayout -adj true `;
+	$form = `formLayout`;
+		string $row1 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_MoveFloatF[0] = `floatField -precision 4 -w 40 -v 1`;
+		string $slash = `text -l "/"`;
+		setParent..;
+		string $row2 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_MoveFloatF[1] = `floatField -precision 2 -w 40 -v 1`;
+		button -w 20 -l "1"  -h 20 -c "AriComponentsController_UISetVal(0,1,1)";
+		setParent..;
+	setParent..;
+	formLayout -e
+		-af $row1 "left"  0
+		-ap $row1 "right" 0 60
+		-ac $row2 "left"  0 $row1
+		-af $row2 "right" 0 
+	$form;
+	$AriComsEdit_UI_moveLocalCB = `checkBox -l "Local" -v true`;
+	$form = `formLayout -h 20`;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "+X" -bgc 1.0 0.5 0.5 -c "AriComponentsController_MoveGo(0,0)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "+Y" -bgc 0.5 1.0 0.5 -c "AriComponentsController_MoveGo(1,0)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "+Z" -bgc 0.5 0.5 1.0 -c "AriComponentsController_MoveGo(2,0)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	$form = `formLayout -h 20`;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "-X" -bgc 1.0 0.5 0.5 -c "AriComponentsController_MoveGo(0,1)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "-Y" -bgc 0.5 1.0 0.5 -c "AriComponentsController_MoveGo(1,1)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "-Z" -bgc 0.5 0.5 1.0 -c "AriComponentsController_MoveGo(2,1)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	separator -h 6;
+	text -l "Normal" -align "left";
+	$form = `formLayout`;
+		$row1 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_MoveFloatF[2] = `floatField -precision 4 -w 40 -v 1`;
+		$slash = `text -l "/"`;
+		setParent..;
+		$row2 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_MoveFloatF[3] = `floatField -precision 2 -w 40 -v 1`;
+		button -w 20 -l "1"  -h 20 -c "AriComponentsController_UISetVal(0,3,1)";
+		setParent..;
+	setParent..;
+	formLayout -e
+		-af $row1 "left"  0
+		-ap $row1 "right" 0 60
+		-ac $row2 "left"  0 $row1
+		-af $row2 "right" 0 
+	$form;
+	button -w 30 -h 20 -l "+ Normal" -c "AriComponentsController_NormalMove(0)";
+	button -w 30 -h 20 -l "- Normal" -c "AriComponentsController_NormalMove(1)";
+	separator -h 6;
+	$form = `formLayout`;
+	$buttonCE  = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "CompEditor" -bgc 0.2 0.2 0.2 -c "ComponentEditor"`;
+	string $buttonAri;
+	if(AriToolExistence(0)){
+		$buttonAri = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "AriSetPivot" -bgc 0.2 0.2 0.2 -c "AriComponentsController_AriTool(0)"`;
+	}
+	else{
+		$buttonAri = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "AriSetPivot" -bgc 0.2 0.2 0.2 `;
+		popupMenu -button 1;
+			menuItem -l "ここをクリックしたリンク先の [AriSetPivot] をインストールするとここからツールが開けます" -c "AriComponentsController_launch(0)";
+			menuItem -l "Click here to install [AriSetPivot] and the tool will open from here."                   -c "AriComponentsController_launch(0)";
+	}
+	setParent..;
+	formLayout -e
+		-af $buttonCE "left"  0
+		-ap $buttonCE "right" 0 50
+		-ac $buttonAri "left"  0 $buttonCE
+		-af $buttonAri "right" 0 
+	$form;
+	setParent..;
+	return $columnMove;
+}
+proc string UI_Rotate(){
+	global string $AriComsEdit_UI_RotateFloatF[];
+	string $columnRotate = `columnLayout -adj true `;
+	$form = `formLayout`;
+		$row1 = `rowLayout -nc 5 -adj 2`;
+		button -l "360" -h 20 -c "AriComponentsController_UISetVal(1,0,360)";
+		$AriComsEdit_UI_RotateFloatF[0] = `floatField -precision 3 -w 40 -v 360`;
+		popupMenu -b 3;
+		menuItem -l "15"  -c "AriComponentsController_UISetVal(1,0,15)";
+		menuItem -l "30"  -c "AriComponentsController_UISetVal(1,0,30)";
+		menuItem -l "45"  -c "AriComponentsController_UISetVal(1,0,45)";
+		menuItem -l "90"  -c "AriComponentsController_UISetVal(1,0,90)";
+		menuItem -l "120" -c "AriComponentsController_UISetVal(1,0,120)";
+		menuItem -l "180" -c "AriComponentsController_UISetVal(1,0,180)";
+		menuItem -l "360" -c "AriComponentsController_UISetVal(1,0,360)";
+		text -l "/";
+		setParent..;
+		$row2 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_RotateFloatF[1] = `floatField -precision 1 -w 40 -v 4`;
+		popupMenu -b 3;
+		menuItem -l "2"  -c "AriComponentsController_UISetVal(1,1,2)";
+		menuItem -l "4"  -c "AriComponentsController_UISetVal(1,1,4)";
+		menuItem -l "8"  -c "AriComponentsController_UISetVal(1,1,8)";
+		menuItem -l "10" -c "AriComponentsController_UISetVal(1,1,10)";
+		menuItem -l "12" -c "AriComponentsController_UISetVal(1,1,12)";
+		menuItem -l "16" -c "AriComponentsController_UISetVal(1,1,16)";
+		menuItem -l "32" -c "AriComponentsController_UISetVal(1,1,32)";
+		menuItem -l "64" -c "AriComponentsController_UISetVal(1,1,64)";	
+		button -w 20 -l "1" -h 20 -c "AriComponentsController_UISetVal(1,1,1)";
+		setParent..;
+	setParent..;
+	formLayout -e
+		-af $row1 "left"  0
+		-ap $row1 "right" 0 60
+		-ac $row2 "left"  0 $row1
+		-af $row2 "right" 0 
+	$form;
+	$form = `formLayout -h 20 `;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "+X" -bgc 1.0 0.5 0.5 -c "AriComponentsController_RotateGo(0,0)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "+Y" -bgc 0.5 1.0 0.5 -c "AriComponentsController_RotateGo(1,0)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "+Z" -bgc 0.5 0.5 1.0 -c "AriComponentsController_RotateGo(2,0)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right"  0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right"  0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right"  0 
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	$form = `formLayout -h 20 `;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "-X" -bgc 1.0 0.5 0.5 -c "AriComponentsController_RotateGo(0,1)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "-Y" -bgc 0.5 1.0 0.5 -c "AriComponentsController_RotateGo(1,1)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "-Z" -bgc 0.5 0.5 1.0 -c "AriComponentsController_RotateGo(2,1)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	separator -h 6;
+	$form = `formLayout`;
+	$buttonCE  = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "CompEditor" -bgc 0.2 0.2 0.2 -c "ComponentEditor"`;
+	string $buttonAri;
+	if(AriToolExistence(1)){
+		$buttonAri = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "AriReRotate" -bgc 0.2 0.2 0.2 -c "AriComponentsController_AriTool(1)"`;
+	}
+	else{
+		$buttonAri = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "AriReRotate" -bgc 0.2 0.2 0.2 `;
+		popupMenu -button 1;
+			menuItem -l "ここをクリックしたリンク先の [AriReFreezeRotate] をインストールするとここからツールが開けます" -c "AriComponentsController_launch(1)";
+			menuItem -l "Click here to install [AriReFreezeRotate] and the tool will open from here."                   -c "AriComponentsController_launch(1)";
+	}
+	setParent..;
+	formLayout -e
+		-af $buttonCE "left"  0
+		-ap $buttonCE "right" 0 50
+		-ac $buttonAri "left"  0 $buttonCE
+		-af $buttonAri "right" 0 
+	$form;
+	setParent..;
+	return $columnRotate;
+}
+proc string UI_Scale(){
+	global string $AriComsEdit_UI_ScaleFloatF[];
+	string $columnScale = `columnLayout -adj true `;
+	$form = `formLayout`;
+		$row1 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_ScaleFloatF[0] = `floatField -precision 3 -w 40 -v 2`;
+		popupMenu -b 3;
+		menuItem -l "0.5"  -c "AriComponentsController_UISetVal(2,0,0.5)";
+		menuItem -l "1.1"  -c "AriComponentsController_UISetVal(2,0,1.1)";
+		menuItem -l "1.5"  -c "AriComponentsController_UISetVal(2,0,1.5)";
+		menuItem -l "2"    -c "AriComponentsController_UISetVal(2,0,2)";
+		text -l "/";
+		setParent..;
+		$row2 = `rowLayout -nc 5 -adj 1`;
+		$AriComsEdit_UI_ScaleFloatF[1] = `floatField -precision 1 -w 40 -v 1`;
+		button -w 20 -l "1"  -h 20 -c "AriComponentsController_UISetVal(2,1,1)";;
+		setParent..;
+	setParent..;
+	formLayout -e
+		-af $row1 "left"  0
+		-ap $row1 "right" 0 60
+		-ac $row2 "left"  0 $row1
+		-af $row2 "right" 0 
+	$form;
+	separator ;
+	button -w 30 -h 30 -l "*XYZ" -bgc 0.5 0.5 0.5 -c "AriComponentsController_ScaleGo(6,0)";
+	button -w 30 -h 30 -l "/XYZ" -bgc 0.5 0.5 0.5 -c "AriComponentsController_ScaleGo(6,1)";
+	separator ;
+	$form = `formLayout -h 20`;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "*X" -bgc 1.0 0.5 0.5 -c "AriComponentsController_ScaleGo(0,0)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "*Y" -bgc 0.5 1.0 0.5 -c "AriComponentsController_ScaleGo(1,0)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "*Z" -bgc 0.5 0.5 1.0 -c "AriComponentsController_ScaleGo(2,0)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	$form = `formLayout -h 20`;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "/X" -bgc 1.0 0.5 0.5 -c "AriComponentsController_ScaleGo(0,1)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "/Y" -bgc 0.5 1.0 0.5 -c "AriComponentsController_ScaleGo(1,1)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "/Z" -bgc 0.5 0.5 1.0 -c "AriComponentsController_ScaleGo(2,1)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	separator ;
+	$form = `formLayout -h 20`;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "*YZ" -bgc 0.8 0.3 0.3 -c "AriComponentsController_ScaleGo(3,0)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "*XZ" -bgc 0.3 0.8 0.3 -c "AriComponentsController_ScaleGo(4,0)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "*XY" -bgc 0.3 0.3 0.8 -c "AriComponentsController_ScaleGo(5,0)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	$form = `formLayout -h 20`;
+	$button0 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "/YZ" -bgc 0.8 0.3 0.3 -c "AriComponentsController_ScaleGo(3,1)"`;
+	$button1 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "/XZ" -bgc 0.3 0.8 0.3 -c "AriComponentsController_ScaleGo(4,1)"`;
+	$button2 = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "/XY" -bgc 0.3 0.3 0.8 -c "AriComponentsController_ScaleGo(5,1)"`;
+	setParent..;
+	formLayout -e
+		-af $button0 "left"  0				-ap $button0 "right" 0 33
+		-af $button0 "top"   0				-af $button0 "bottom" 0
+		-ac $button1 "left"  0 $button0		-ap $button1 "right" 0 67
+		-af $button1 "top"   0				-af $button1 "bottom" 0
+		-ac $button2 "left"  0 $button1		-af $button2 "right" 0
+		-af $button2 "top"   0				-af $button2 "bottom" 0
+	$form;
+	separator -h 6;
+	$form = `formLayout`;
+	$buttonCE  = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "CompEditor" -bgc 0.2 0.2 0.2 -c "ComponentEditor"`;
+	string $buttonAri;
+	if(AriToolExistence(2)){
+		$buttonAri = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "AriReScale" -bgc 0.2 0.2 0.2 -c "AriComponentsController_AriTool(2)"`;
+	}
+	else{
+		$buttonAri = `iconTextButton -style "textOnly" -rpt 1-w 30 -h 20 -l "AriReScale" -bgc 0.2 0.2 0.2 `;
+			popupMenu -button 1;
+			menuItem -l "ここをクリックしたリンク先の [AriReFreezeScale] をインストールするとここからツールが開けます" -c "AriComponentsController_launch(2)";
+			menuItem -l "Click here to install [AriReFreezeScale] and the tool will open from here."                   -c "AriComponentsController_launch(2)";
+	}
+	setParent..;
+	formLayout -e
+		-af $buttonCE "left"  0
+		-ap $buttonCE "right" 0 50
+		-ac $buttonAri "left"  0 $buttonCE
+		-af $buttonAri "right" 0 
+	$form;
+	setParent..;
+	return $columnScale;
+}
+global proc AriComponentsController_ChangeTab(){
+	global string $AriComsEdit_UI_Tab;
+	int $nowTab = `tabLayout -q -sti $AriComsEdit_UI_Tab`;
+	int $tabHeight = 20;
+	if($nowTab == 1)$tabHeight = 220;
+	if($nowTab == 2)$tabHeight = 120;
+	if($nowTab == 3)$tabHeight = 225;
+	tabLayout -e -h $tabHeight $AriComsEdit_UI_Tab;
+	window -e -h 100 AriComponentsController;
+}
+global proc AriComponentsController(){
+	global string $AriComsEdit_UI_Tab;
+	if((`window -ex  AriComponentsController`)==true)deleteUI AriComponentsController;
+	window -title "AriComponentsController"  -w 300 -h 200 -tlb true  AriComponentsController;
+	string $formRoot = `formLayout`;
+	$AriComsEdit_UI_Tab = `tabLayout -innerMarginWidth 5 -innerMarginHeight 5 -cc "AriComponentsController_ChangeTab()"`;
+	string $form;
+	string $text;
+	string $button0;
+	string $button1;
+	string $button2;
+	string $buttonCE;
+	string $buttonAri;
+	int $XYZheight = 30;
+	string $columnMove   = UI_Move();
+	string $columnRotate = UI_Rotate();
+	string $columnScale  = UI_Scale();
+	setParent..;
+	tabLayout -edit
+	-tabLabel $columnMove "Move" -tabLabel $columnRotate "Rotate" -tabLabel $columnScale "Scale"
+	$AriComsEdit_UI_Tab;
+	formLayout -edit
+	-attachForm $AriComsEdit_UI_Tab "top"    0
+	-attachForm $AriComsEdit_UI_Tab "left"   0
+	-attachForm $AriComsEdit_UI_Tab "bottom" 0
+	-attachForm $AriComsEdit_UI_Tab "right"  0
+	$formRoot;
+	setParent..;
+	/*
+	int $iconW = 26;
+	string $iconButton[];
+	string $formF=`formLayout`;	
+	$iconButton[0]=`iconTextButton -style "textOnly" -rpt 1-bgc 1 0.5 0.5 -h $iconW -w $iconW -rpt true -i "AriUVEditor_Arrow_A_Left" -c "AriComponentsController_Go(0,0,0);"`;
+	$iconButton[1]=`iconTextButton -style "textOnly" -rpt 1-bgc 1 0.5 0.5 -h $iconW -w $iconW -rpt true -i "AriUVEditor_Arrow_A_Left" -c "AriComponentsController_Go(0,0,1);"`;
+	$iconButton[2]=`iconTextButton -style "textOnly" -rpt 1-bgc 0.5 1 0.5 -h $iconW -w $iconW -rpt true -i "AriUVEditor_Arrow_A_UP"   -c "AriComponentsController_Go(0,1,0);"`;
+	$iconButton[3]=`iconTextButton -style "textOnly" -rpt 1-bgc 0.5 1 0.5 -h $iconW -w $iconW -rpt true -i "AriUVEditor_Arrow_A_UP"   -c "AriComponentsController_Go(0,1,1);"`;
+	$iconButton[4]=`iconTextButton -style "textOnly" -rpt 1-bgc 0.5 0.5 1 -h $iconW -w $iconW -rpt true -i "AriUVEditor_Arrow_A_UP"   -c "AriComponentsController_Go(0,2,0);"`;
+	$iconButton[5]=`iconTextButton -style "textOnly" -rpt 1-bgc 0.5 0.5 1 -h $iconW -w $iconW -rpt true -i "AriUVEditor_Arrow_A_UP"   -c "AriComponentsController_Go(0,2,1);"`;
+	setParent..;
+	formLayout -e	
+		-af $iconButton[4] "left"  $iconW
+		-af $iconButton[4] "top"   0
+		-ac $iconButton[0] "right" 0 $iconButton[4]
+		-ac $iconButton[0] "top"   0 $iconButton[4]
+		-ac $iconButton[1] "left"  0 $iconButton[4]
+		-ac $iconButton[1] "top"   0 $iconButton[4]
+	$formF;
+	*/
+	AriComponentsController_ChangeTab();
+	AriComponentsController_Load();
+	showWindow();
+}

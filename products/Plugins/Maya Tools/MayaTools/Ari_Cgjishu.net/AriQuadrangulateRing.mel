@@ -1,0 +1,251 @@
+//--------------------------------------------------------------------------
+//
+// ScriptName : AriQuadrangulateRing
+// Contents   : 端から順番に四角形化を行います。
+// Author     : Ari
+// Help       : http://cgjishu.net/blog-entry-229.html
+// Since      : 2018/01
+// LastUpdate : 2021/09/12 オプション追加他
+//
+//--------------------------------------------------------------------------
+
+
+proc string[] AriGetEdgeRingList(string  $getList_edges[],int $verMode){
+	global string $gMainProgressBar;     
+	string $getList_face[];
+	int $borderCounter=0;
+	for($i=0;$i<size($getList_edges);$i++){
+		string $edgeToface[] = `polyListComponentConversion -tf $getList_edges[$i]`;
+		$edgeToFace = `filterExpand -selectionMask 34 $edgeToface`;
+		for($j=0;$j<size($edgeToFace);$j++){
+			string $verList[] = `polyListComponentConversion -tv $edgeToFace[$j]`;
+			$verList = `filterExpand -selectionMask 31 $verList`;
+			if(size($verList) >= 4){
+				$edgeToFace[$j] = ("[boundar]"+$borderCounter);
+				$borderCounter++;
+			}
+		}
+		if(size($edgeToFace)==1){
+			$edgeToFace[1] = ("[boundar]"+$borderCounter);
+			$borderCounter++;
+		}
+		$getList_face = stringArrayCatenate( $getList_face, $edgeToFace );
+	}
+	int $maxVal = size($getList_edges);
+	progressBar -e -maxValue ($maxVal) -pr 0 -beginProgress  -isInterruptable true $gMainProgressBar;
+	int $breakTrue = false;
+	string $sort_edgeList[];
+	string $sort_faceList[];
+	int $count=0;
+	for($i=0;$i<size($getList_edges);$i++){
+		if(stringArrayContains($getList_edges[$i], $sort_edgeList))continue; 
+		int $verNum1 = $i*2;
+		string $nowEdge;
+		string $workEdgeList[];
+		string $workFaceList[];
+		clear $workEdgeList;
+		clear $workFaceList;
+		int $workEdgeListCounter=0;
+		string $leadEdge;
+		int $loopTrue = false;
+		for($k=0;$k<2;$k++){
+			$nowEdge = $getList_edges[$i];
+			string $nowFace = $getList_face[$i*2+$k];
+			int $n=0;
+			if(!stringArrayContains($nowFace,$sort_faceList)){
+				$workFaceList[0]   = $nowFace;
+				string $beforeEdge = $nowFace;
+				while($n<100000){
+					for($j=0;$j<size($getList_edges);$j++){
+						if(                    $getList_edges[$j] == $nowEdge  )continue;     
+						if(stringArrayContains($getList_edges[$j],   $workEdgeList))continue; 
+						if(stringArrayContains($getList_edges[$j],   $sort_edgeList))continue;
+						int $verNum2 = $j*2;
+						if($nowFace == $getList_face[$verNum2]){
+							$nowEdge = $getList_edges[$j];
+							$nowFace = $getList_face[$verNum2+1];
+							if(!stringArrayContains($nowFace,$workFaceList)){
+								$workEdgeList[$workEdgeListCounter]   = $nowEdge;
+								$workFaceList[$workEdgeListCounter+1] = $nowFace;
+								$workEdgeListCounter++;
+							}
+							else{
+								$loopTrue = true;
+							}
+							break;
+						}
+						if($nowFace == $getList_face[$verNum2+1]){
+							$nowEdge   = $getList_edges[$j];
+							$nowFace = $getList_face[$verNum2];
+							if(!stringArrayContains($nowFace,$workFaceList)){
+								$workEdgeList[$workEdgeListCounter]     = $nowEdge;
+								$workFaceList[$workEdgeListCounter+1] = $nowFace;
+								$workEdgeListCounter++;
+							}
+							else{
+								$loopTrue = true;
+							}
+							break;
+						}
+					}
+					if($beforeEdge == $nowFace)break;
+					$beforeEdge=$nowFace;
+					$n++;
+				}
+			}
+			string $plusEdge_Work[]   = $workEdgeList;
+			string $plusVertex_Work[] = $workFaceList;
+			if($k==0){
+				for($j=0;$j<size($workEdgeList);$j++){
+					$plusEdge_Work[(size($workEdgeList))-$j-1] = $workEdgeList[$j];
+				}
+				for($j=0;$j<size($workFaceList);$j++){
+					$plusVertex_Work[(size($workFaceList))-$j-1] = $workFaceList[$j];
+				}
+			}
+			$sort_edgeList   = stringArrayCatenate( $sort_edgeList,   $plusEdge_Work );
+			$sort_faceList = stringArrayCatenate( $sort_faceList, $plusVertex_Work );
+			if($k==0){
+				if($plusEdge_Work[0] != $getList_edges[$i]){
+					$sort_edgeList[size($sort_edgeList)]=$getList_edges[$i];
+				}
+				else{
+					$loopTrue = true;
+				}
+			}
+			else{
+				string $sepaString="--";
+				if($loopTrue)$sepaString="--Loop";
+				$sort_edgeList[size($sort_edgeList)]     = $sepaString;
+				$sort_faceList[size($sort_faceList)] = $sepaString;
+			}
+			clear $workEdgeList;
+			clear $workFaceList;
+			$workEdgeListCounter=0;
+			int $sortSize = size($sort_edgeList);
+			progressBar -e -pr $sortSize -isInterruptable true $gMainProgressBar;
+			if(`progressBar -query -isCancelled $gMainProgressBar`){
+				print ("中断---------------------------------\n");
+				$breakTrue = true;
+				break;
+			}
+		}
+		if($breakTrue)break;
+	}
+	if($breakTrue){
+		print"中断\n";
+	}
+	progressBar -e -pr 0 $gMainProgressBar;
+	progressBar -e -endProgress $gMainProgressBar;
+	if($verMode) return $sort_faceList;
+	else         return $sort_edgeList;
+}
+proc string[] AriQuadrangulateRing_inputOneJump(string $edgeList[],int $filstDel)
+{
+	string $deleteEdgeList[];
+	int $counter=0;
+	for($edge in $edgeList){
+		if($counter%2 != $filstDel){
+			$deleteEdgeList[size($deleteEdgeList)]=$edge;
+		}
+		$counter++;
+	}
+	return $deleteEdgeList;
+}
+global proc AriQuadrangulateRing(){
+	int $UVborder  = true;
+	int $firstEdge = true;
+	if(`optionVar -exists "AriQuadrangulateRing_UVBorder"`)		$UVborder  = `optionVar -q "AriQuadrangulateRing_UVBorder"`;
+	string $selects[] = `ls -sl`;
+	if(size($selects)<=0){
+		AriQuadrangulateRingOptions;
+	}
+	string $edges[] = `filterExpand -selectionMask 32 $selects`;
+	int $faceMode = false;
+	if(size($edges)==0){
+		string $faceList[] = `filterExpand -selectionMask 34 $selects`;
+		if(size($faceList)==0)return;
+		$faceMode = true;
+		int $i=0,$j=0;
+		string $doubleEdgeList[];
+		string $getEdgeList[];
+		for($face in $faceList){
+			string $edges[] = `polyListComponentConversion -toEdge $face`;
+			$edges = `filterExpand -selectionMask 32 $edges`;
+			if(size($edges)>=4)continue;
+			for($edge in $edges){
+				if(stringArrayContains($edge,$getEdgeList)){
+					$doubleEdgeList[$j] = $edge;
+					$j++;
+				}
+				$getEdgeList[$i] = $edge;
+				$i++;
+			}
+		}
+		$edges=$doubleEdgeList;
+	}
+	if(size($edges)<=0)return;
+	ConvertSelectionToShell;
+	ConvertSelectionToShellBorder;
+	string $borderEdge[] = `ls -sl`;
+	$borderEdge = `filterExpand -selectionMask 32 $borderEdge`;
+	$edges = stringArrayRemove($borderEdge, $edges);
+	if($UVborder){
+		/*
+		ConvertSelectionToUVs;
+		polySelectBorderShell 1;
+		textureWindowSelectConvert 3;
+		ConvertSelectionToContainedEdges;
+		string $borderEdgeUV[] = `ls -sl`;
+		$borderEdgeUV = `filterExpand -selectionMask 32 $borderEdgeUV`;
+		$edges = stringArrayRemove($borderEdgeUV, $edges);
+		*/
+		string $borderEdgeUV[];
+		for($edge in $edges){
+			string $edgeToUvList[]=`polyListComponentConversion -tuv $edge`;
+			$edgeToUvList=`filterExpand -selectionMask 35 $edgeToUvList`;
+			if(size($edgeToUvList)>=3){
+				$borderEdgeUV[size($borderEdgeUV)] = $edge;
+			}
+		}
+		$edges = stringArrayRemove($borderEdgeUV, $edges);
+	}
+	string $borderEdgeUV[];
+	for($edge in $edges){
+		string $edgeToFaceList[] = `polyListComponentConversion -tf $edge`;
+		$edgeToFaceList = `filterExpand -selectionMask 34 $edgeToFaceList`;
+		int $ver3True = true;
+		for($face in $edgeToFaceList){
+			string $verList[] = `polyListComponentConversion -tv $face`;
+			$verList = `filterExpand -selectionMask 31 $verList`;
+			if(size($verList) != 3) $ver3True = false;
+		}
+		if($ver3True==false){
+			$borderEdgeUV[size($borderEdgeUV)] = $edge;
+		}
+	}
+	print $borderEdgeUV;
+	$edges = stringArrayRemove($borderEdgeUV, $edges);
+	if(size($edges)<=0)return;
+	string $sortEdgeList[] = (AriGetEdgeRingList($edges,0));
+	string $deleteEdgeList[];
+	string $edgeListGroup[];
+	for($edge in $sortEdgeList){
+		if($edge == "--" || $edge == "--Loop"){
+			string $jumpEdgeList[] = AriQuadrangulateRing_inputOneJump($edgeListGroup,$firstEdge);
+			$deleteEdgeList = stringArrayCatenate($deleteEdgeList, $jumpEdgeList);
+			clear $edgeListGroup;
+		}
+		else{
+			$edgeListGroup[size($edgeListGroup)] = $edge;
+		}
+	}
+	if(size($deleteEdgeList)<=0){
+		print ("No edges to Remove\n");
+		select $selects;
+		return;
+	}
+	delete $deleteEdgeList;
+	select -cl;
+}
+AriQuadrangulateRing;

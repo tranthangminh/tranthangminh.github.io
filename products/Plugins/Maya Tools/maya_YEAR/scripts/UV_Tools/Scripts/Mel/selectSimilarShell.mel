@@ -1,0 +1,44 @@
+global proc selectSimilarShell()
+{
+	ConvertSelectionToUVs;
+	$Sel_UVs = `ls -sl -fl`;
+	float $MasterShellSize[] = `polyEvaluate -bc2 $Sel_UVs`; //xmin xmax ymin ymax
+	float $MasterUsize = ($MasterShellSize[1] - $MasterShellSize[0]);
+	float $MasterVSize = ($MasterShellSize[3] - $MasterShellSize[2]);
+
+	int $Shell_Count = `size $Sel_UVs`;
+	$Sel_Mesh = `ls -hl`;
+	select $Sel_Mesh;
+	ConvertSelectionToUVs;
+	string $Dots[] = NinjaUV_CollectUVShellDots();
+	//print $Shells;
+	string $SimilarShellArray[] = {};
+
+	for ($a = 0; $a < `size $Dots`; $a++)
+	{
+		select $Dots[$a];
+		polySelectBorderShell 0;
+		string $Single_Shell[] = `ls -sl -fl -l`;
+
+		float $ShellSize[] = `polyEvaluate -bc2 $Single_Shell`; //xmin xmax ymin ymax
+		float $Usize = ($ShellSize[1] - $ShellSize[0]);
+		float $VSize = ($ShellSize[3] - $ShellSize[2]);
+
+
+		if (`size $Single_Shell` == $Shell_Count)
+		{
+			if ($Usize <= ($MasterUsize + .01) && $VSize <= ($MasterVSize + .01))
+			{
+				appendStringArray($SimilarShellArray,$Single_Shell, `size $Single_Shell`);
+            }
+
+			if ($MasterUsize <= ($Usize + .01) &&  $MasterVSize <= ( $VSize + .01))
+			{
+				appendStringArray($SimilarShellArray,$Single_Shell, `size $Single_Shell`);
+            }
+        }
+    }
+	select $SimilarShellArray;
+}
+
+selectSimilarShell;

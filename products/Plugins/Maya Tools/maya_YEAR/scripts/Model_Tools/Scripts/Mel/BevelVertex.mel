@@ -1,0 +1,27 @@
+global proc bevelVertex()
+{
+    string $vertSel[] = `ls -sl -fl -l`;
+    string $faceCov[] = ls("-l","-fl",polyListComponentConversion("-fv", "-tf"));
+    ConvertSelectionToEdges;
+    string $faceBordVerts[] = ls("-l","-fl",polyListComponentConversion("-tv"));
+    string $faceVerts[] = ls("-l","-fl",polyListComponentConversion("-ff", "-tv", $faceCov));
+    polySelectConstraint -m 2 -w 1 -type 0x8000;
+    resetPolySelectConstraint;
+    string $selType = `getComponentMask`;
+    if (!(size(`ls -sl -fl -l`))){
+        warning "Please Select a Border Vertex";
+    }
+    else{
+        string $cornerEdges[] = `ls -sl -fl -l`;
+        polyExtrudeEdge -constructionHistory 1 -keepFacesTogether 1 -pvx 0 -pvy 0 -pvz 0 -divisions 1 -twist 0 -taper 1 -offset 0 -thickness 0 -smoothingAngle 30 $cornerEdges;
+        ConvertSelectionToFaces;
+        string $extfaces[] = `ls -sl -fl -l`;
+        ConvertSelectionToContainedEdges;
+        string $containedEdges[] = `ls -sl -fl -l`;
+        string $convertList[] = ls("-l","-fl",polyListComponentConversion("-fv","-te",$vertSel));
+        string $finalList[] = stringArrayRemove(stringArrayRemove($convertList,$containedEdges),$containedEdges);
+        select -r $finalList;
+        performPolyBevel 3;
+        checkSpeedButton "slow" 0;
+    }
+}

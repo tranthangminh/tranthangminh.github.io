@@ -1,0 +1,725 @@
+// Startup
+global proc CO_Startup(){
+	python("import GENtools.tools.BonusTools.startup as co_startup");
+	python("co_startup.LoadScript().createScriptLoader().loadScript()");
+}
+
+// Create runTimeCommand for hotkey editor
+global proc BT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		// Display
+		GENtools_CreateRunTimeCommand("ToggleVisibility", "GENtools.Bonus Tools.Display", "Toggle Visibility", "mel", "if (`exists ToggleVisibility`) ToggleVisibility();");
+		GENtools_CreateRunTimeCommand("ShowAllCustom", "GENtools.Bonus Tools.Display", "Show All", "mel", "if (`exists BT_ShowAll`) BT_ShowAll();");
+		GENtools_CreateRunTimeCommand("ToggleIsolateSelection", "GENtools.Bonus Tools.Display", "Toggle Isolate Selection", "mel", "if (`exists ToggleIsolateSelection`) ToggleIsolateSelection();");
+		GENtools_CreateRunTimeCommand("AddIsolateSelection", "GENtools.Bonus Tools.Display", "Add Isolate Selection", "mel", "if (`exists AddIsolateSelection`) AddIsolateSelection();");
+		GENtools_CreateRunTimeCommand("ToggleWireframe", "GENtools.Bonus Tools.Display", "Toggle Wireframe", "mel", "if (`exists ToggleWireframe`) ToggleWireframe();");
+		GENtools_CreateRunTimeCommand("ToggleWireframeOnShaded", "GENtools.Bonus Tools.Display", "Toggle Wireframe On Shaded", "mel", "if (`exists ToggleWireframeOnShaded`) ToggleWireframeOnShaded();");
+		GENtools_CreateRunTimeCommand("ToggleSoftHardEdgeDisplay", "GENtools.Bonus Tools.Display", "Toggle Soft Hard Edge Display", "mel", "if (`exists ToggleSoftHardEdgeDisplay`) ToggleSoftHardEdgeDisplay();");
+		GENtools_CreateRunTimeCommand("ToggleHardEdgeDisplay", "GENtools.Bonus Tools.Display", "Toggle Hard Edge Display", "mel", "if (`exists ToggleHardEdgeDisplay`) ToggleHardEdgeDisplay();");
+		GENtools_CreateRunTimeCommand("ToggleTextured", "GENtools.Bonus Tools.Display", "Toggle Textured", "mel", "if (`exists ToggleTextured`) ToggleTextured();");
+		GENtools_CreateRunTimeCommand("ToggleLights", "GENtools.Bonus Tools.Display", "Toggle Lights", "mel", "if (`exists ToggleLights`) ToggleLights();");
+		GENtools_CreateRunTimeCommand("ToggleRenderer", "GENtools.Bonus Tools.Display", "Toggle Renderer", "mel", "if (`exists ToggleRenderer`) ToggleRenderer();");
+		
+		// Edit Mesh
+		GENtools_CreateRunTimeCommand("PolyMergeCustom", "GENtools.Bonus Tools.Edit Mesh", "Poly Merge", "mel", "if (`exists BT_PolyMerge`) BT_PolyMerge();");
+		GENtools_CreateRunTimeCommand("InteractiveBevelPress", "GENtools.Bonus Tools.Edit Mesh", "Interactive Bevel Press", "mel", "if (`exists BT_InteractiveBevelPress`) BT_InteractiveBevelPress();");
+		GENtools_CreateRunTimeCommand("InteractiveBevelRelease", "GENtools.Bonus Tools.Edit Mesh", "Interactive Bevel Release", "mel", "if (`exists BT_InteractiveBevelRelease`) BT_InteractiveBevelRelease();");
+		
+		// Mesh
+		// Cleanup
+		GENtools_CreateRunTimeCommand("CleanEmptyGroups", "GENtools.Bonus Tools.Mesh.Cleanup", "Clean Empty Groups", "mel", "if (`exists CleanEmptyGroups`) CleanEmptyGroups();");
+		GENtools_CreateRunTimeCommand("CleanEmptyGroupsOptions", "GENtools.Bonus Tools.Mesh.Cleanup", "Clean Empty Groups Options", "mel", "if (`exists CleanEmptyGroupsOptions`) CleanEmptyGroupsOptions();");
+		GENtools_CreateRunTimeCommand("CleanCustomAttributes", "GENtools.Bonus Tools.Mesh.Cleanup", "Clean Custom Attributes", "mel", "if (`exists CleanCustomAttributes`) CleanCustomAttributes();");
+		GENtools_CreateRunTimeCommand("CleanCustomAttributesOptions", "GENtools.Bonus Tools.Mesh.Cleanup", "Clean Custom Attributes Options", "mel", "if (`exists CleanCustomAttributesOptions`) CleanCustomAttributesOptions();");
+		GENtools_CreateRunTimeCommand("CleanIntermediateShapes", "GENtools.Bonus Tools.Mesh.Cleanup", "Clean Intermediate Shapes", "mel", "if (`exists CleanIntermediateShapes`) CleanIntermediateShapes();");
+		GENtools_CreateRunTimeCommand("CleanIntermediateShapesOptions", "GENtools.Bonus Tools.Mesh.Cleanup", "Clean Intermediate Shapes Options", "mel", "if (`exists CleanIntermediateShapesOptions`) CleanIntermediateShapesOptions();");
+		GENtools_CreateRunTimeCommand("RemoveAllNamespaces", "GENtools.Bonus Tools.Mesh.Cleanup", "Remove All Namespaces", "mel", "if (`exists RemoveAllNamespaces`) RemoveAllNamespaces();");
+		// Clean Booleans
+		GENtools_CreateRunTimeCommand("CleanBooleanUnion", "GENtools.Bonus Tools.Mesh.Clean Booleans", "Clean Boolean Union", "mel", "if (`exists CleanBooleanUnion`) CleanBooleanUnion();");
+		GENtools_CreateRunTimeCommand("CleanBooleanDifference", "GENtools.Bonus Tools.Mesh.Clean Booleans", "Clean Boolean Difference", "mel", "if (`exists CleanBooleanDifference`) CleanBooleanDifference();");
+		GENtools_CreateRunTimeCommand("CleanBooleanIntersection", "GENtools.Bonus Tools.Mesh.Clean Booleans", "Clean Boolean Intersection", "mel", "if (`exists CleanBooleanIntersection`) CleanBooleanIntersection();");
+		// Mirror
+		GENtools_CreateRunTimeCommand("MirrorAlongX", "GENtools.Bonus Tools.Mesh.Mirror", "Mirror Along X", "mel", "if (`exists BT_MirrorX`) BT_MirrorX(1);");
+		GENtools_CreateRunTimeCommand("MirrorAlongXReverse", "GENtools.Bonus Tools.Mesh.Mirror", "Mirror Along X", "mel", "if (`exists BT_MirrorX`) BT_MirrorX(0);");
+		GENtools_CreateRunTimeCommand("MirrorAlongY", "GENtools.Bonus Tools.Mesh.Mirror", "Mirror Along Y", "mel", "if (`exists BT_MirrorY`) BT_MirrorY(1);");
+		GENtools_CreateRunTimeCommand("MirrorAlongYReverse", "GENtools.Bonus Tools.Mesh.Mirror", "Mirror Along Y", "mel", "if (`exists BT_MirrorY`) BT_MirrorY(0);");
+		GENtools_CreateRunTimeCommand("MirrorAlongZ", "GENtools.Bonus Tools.Mesh.Mirror", "Mirror Along Z", "mel", "if (`exists BT_MirrorZ`) BT_MirrorZ(1);");
+		GENtools_CreateRunTimeCommand("MirrorAlongZReverse", "GENtools.Bonus Tools.Mesh.Mirror", "Mirror Along Z", "mel", "if (`exists BT_MirrorZ`) BT_MirrorZ(0);");
+
+		// Mesh Display
+		GENtools_CreateRunTimeCommand("ToggleDisplayColors", "GENtools.Bonus Tools.Mesh Display", "Toggle Display Colors", "mel", "if (`exists ToggleDisplayColors`) ToggleDisplayColors();");
+		GENtools_CreateRunTimeCommand("ForceDisplayColorsOn", "GENtools.Bonus Tools.Mesh Display", "Force Display Colors On", "mel", "if (`exists ForceDisplayColorsOn`) ForceDisplayColorsOn();");
+		GENtools_CreateRunTimeCommand("ForceDisplayColorsOff", "GENtools.Bonus Tools.Mesh Display", "Force Display Colors Off", "mel", "if (`exists ForceDisplayColorsOff`) ForceDisplayColorsOff();");
+		GENtools_CreateRunTimeCommand("SetDisplayColorChannelNone", "GENtools.Bonus Tools.Mesh Display", "Set Display Color Channel None", "mel", "if (`exists SetDisplayColorChannelNone`) SetDisplayColorChannelNone();");
+		GENtools_CreateRunTimeCommand("SetDisplayColorChannelAmbient", "GENtools.Bonus Tools.Mesh Display", "Set Display Color Channel Ambient", "mel", "if (`exists SetDisplayColorChannelAmbient`) SetDisplayColorChannelAmbient();");
+		GENtools_CreateRunTimeCommand("SetDisplayColorChannelDiffuse", "GENtools.Bonus Tools.Mesh Display", "Set Display Color Channel Diffuse", "mel", "if (`exists SetDisplayColorChannelDiffuse`) SetDisplayColorChannelDiffuse();");
+		GENtools_CreateRunTimeCommand("ToggleDoubleSided", "GENtools.Bonus Tools.Mesh Display", "Toggle Double Sided", "mel", "if (`exists ToggleDoubleSided`) ToggleDoubleSided();");
+		GENtools_CreateRunTimeCommand("ForceDoubleSidedOn", "GENtools.Bonus Tools.Mesh Display", "Force Double Sided On", "mel", "if (`exists ForceDoubleSidedOn`) ForceDoubleSidedOn();");
+		GENtools_CreateRunTimeCommand("ForceDoubleSidedOff", "GENtools.Bonus Tools.Mesh Display", "Force Double Sided Off", "mel", "if (`exists ForceDoubleSidedOff`) ForceDoubleSidedOff();");
+		GENtools_CreateRunTimeCommand("ToggleFaceCenters", "GENtools.Bonus Tools.Mesh Display", "Toggle Face Centers", "mel", "if (`exists ToggleFaceCenters`) ToggleFaceCenters();");
+		
+		// Modify
+		GENtools_CreateRunTimeCommand("ToggleMoveToolAxis", "GENtools.Bonus Tools.Modify", "Toggle Move Tool Axis", "mel", "if (`exists ToggleMoveToolAxis`) ToggleMoveToolAxis();");
+		GENtools_CreateRunTimeCommand("ToggleMoveToolAxisCustom", "GENtools.Bonus Tools.Modify", "Toggle Move Tool Axis Custom", "mel", "if (`exists ToggleMoveToolAxisCustom`) ToggleMoveToolAxisCustom();");
+		
+		// Select
+		GENtools_CreateRunTimeCommand("SelectEmptyGroups", "GENtools.Bonus Tools.Select", "Select Empty Groups", "mel", "if (`exists SelectEmptyGroups`) SelectEmptyGroups();");
+		GENtools_CreateRunTimeCommand("SelectEmptyGroupsOptions", "GENtools.Bonus Tools.Select", "Select Empty Groups Options", "mel", "if (`exists SelectEmptyGroupsOptions`) SelectEmptyGroupsOptions();");
+		GENtools_CreateRunTimeCommand("SelectBorderEdges", "GENtools.Bonus Tools.Select", "Select Border Edges", "mel", "if (`exists SelectBorderEdges`) SelectBorderEdges();");
+		GENtools_CreateRunTimeCommand("SelectUVBorderEdges", "GENtools.Bonus Tools.Select", "Select UV Border Edges", "mel", "if (`exists SelectUVBorderEdges`) SelectUVBorderEdges();");
+		GENtools_CreateRunTimeCommand("SelectEveryNEdge", "GENtools.Bonus Tools.Select", "Select Every N-Edge", "mel", "if (`exists selectEveryNEdge`) selectEveryNEdge();");
+		GENtools_CreateRunTimeCommand("SelectEveryNEdgeRing", "GENtools.Bonus Tools.Select", "Select Every N-Edge Ring", "mel", "if (`exists SelectEveryNEdgeRing`) SelectEveryNEdgeRing();");
+		GENtools_CreateRunTimeCommand("SelectEveryNEdgeLoop", "GENtools.Bonus Tools.Select", "Select Every N-Edge Loop", "mel", "if (`exists SelectEveryNEdgeLoop`) SelectEveryNEdgeLoop();");
+		GENtools_CreateRunTimeCommand("ToggleAutoCameraBasedSelection", "GENtools.Bonus Tools.Select", "Toggle Auto Camera-Based Selection", "mel", "if (`exists ToggleAutoCameraBasedSelection`) ToggleAutoCameraBasedSelection();");
+		// Components
+		GENtools_CreateRunTimeCommand("ToggleSelectMode", "GENtools.Bonus Tools.Select.Components", "Toggle Select Mode", "mel", "if (`exists BT_ToggleSelectMode`) BT_ToggleSelectMode();");
+		GENtools_CreateRunTimeCommand("ToggleVertex", "GENtools.Bonus Tools.Select.Components", "Toggle Vertex", "mel", "if (`exists ToggleVertex`) ToggleVertex();");
+		GENtools_CreateRunTimeCommand("ToggleEdge", "GENtools.Bonus Tools.Select.Components", "Toggle Edge", "mel", "if (`exists ToggleEdge`) ToggleEdge();");
+		GENtools_CreateRunTimeCommand("ToggleFace", "GENtools.Bonus Tools.Select.Components", "Toggle Face", "mel", "if (`exists ToggleFace`) ToggleFace();");
+		GENtools_CreateRunTimeCommand("ToggleUV", "GENtools.Bonus Tools.Select.Components", "Toggle UV", "mel", "if (`exists ToggleUV`) ToggleUV();");
+		GENtools_CreateRunTimeCommand("ToggleUVShell", "GENtools.Bonus Tools.Select.Components", "Toggle UV Shell", "mel", "if (`exists ToggleUVShell`) ToggleUVShell();");
+		GENtools_CreateRunTimeCommand("ToggleMultiComponent", "GENtools.Bonus Tools.Select.Components", "Toggle Multi-Component", "mel", "if (`exists ToggleMultiComponent`) ToggleMultiComponent();");
+		// Convert Selection
+		GENtools_CreateRunTimeCommand("ConvertSelectionToVerticesCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To Vertices", "mel", "if (`exists BT_ConvertSelectionToVertices`) BT_ConvertSelectionToVertices();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToVertexPerimeterCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To Vertex Perimeter", "mel", "if (`exists BT_ConvertSelectionToVertexPerimeter`) BT_ConvertSelectionToVertexPerimeter();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToEdgesCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To Edges", "mel", "if (`exists BT_ConvertSelectionToEdges`) BT_ConvertSelectionToEdges();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToContainedEdgesCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To Contained Edges", "mel", "if (`exists BT_ConvertSelectionToContainedEdges`) BT_ConvertSelectionToContainedEdges();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToFacesCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To Faces", "mel", "if (`exists BT_ConvertSelectionToFaces`) BT_ConvertSelectionToFaces();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToContainedFacesCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To Contained Faces", "mel", "if (`exists BT_ConvertSelectionToContainedFaces`) BT_ConvertSelectionToContainedFaces();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToUVsCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To UVs", "mel", "if (`exists BT_ConvertSelectionToUVs`) BT_ConvertSelectionToUVs();");
+		GENtools_CreateRunTimeCommand("ConvertSelectionToUVPerimeterCustom", "GENtools.Bonus Tools.Select.Convert Selection", "Convert Selection To UV Perimeter", "mel", "if (`exists BT_ConvertSelectionToUVPerimeter`) BT_ConvertSelectionToUVPerimeter();");
+		
+		// UV
+		GENtools_CreateRunTimeCommand("UVRandomRotation", "GENtools.Bonus Tools.UV", "UV Random Rotation", "mel", "if (`exists UVRandomRotation`) UVRandomRotation();");
+		GENtools_CreateRunTimeCommand("UVRandomRotationOptions", "GENtools.Bonus Tools.UV", "UV Random Rotation Options", "mel", "if (`exists UVRandomRotationOptions`) UVRandomRotationOptions();");
+		
+	}
+}
+BT_CreateRunTimeCommand();
+
+global proc CleanEmptyGroups(){
+	python("import GENtools.tools.BonusTools.GetEmptyNodes as gtempty");
+	python("gtempty.getEmptyNodes(deleteNodes=True)");
+}
+
+global proc CleanEmptyGroupsOptions(){
+	python("import GENtools.tools.BonusTools.GetEmptyNodes as gtempty");
+	python("gtempty.CleanEmptyGroupsOptions()");
+}
+
+global proc SelectEmptyGroups(){
+	python("import GENtools.tools.BonusTools.GetEmptyNodes as gtempty");
+	python("cmds.select(gtempty.getEmptyNodes())");
+}
+
+global proc SelectEmptyGroupsOptions(){
+	python("import GENtools.tools.BonusTools.GetEmptyNodes as gtempty");
+	python("gtempty.SelectEmptyGroupsOptions()");
+}
+
+global proc CleanCustomAttributes(){
+	python("import GENtools.tools.BonusTools.CleanCustomAttributes as ccat");
+	python("ccat.DeleteCustomAttributes()");
+}
+
+global proc CleanCustomAttributesOptions(){
+	python("import GENtools.tools.BonusTools.CleanCustomAttributes as ccat");
+	python("ccat.CleanCustomAttributesOptions()");
+}
+
+global proc CleanIntermediateShapes(){
+	python("import GENtools.tools.BonusTools.CleanIntermediateShapes as cish");
+	python("cish.CleanIntermediateShapes()");
+}
+
+global proc CleanIntermediateShapesOptions(){
+	python("import GENtools.tools.BonusTools.CleanIntermediateShapes as cish");
+	python("cish.CleanIntermediateShapesOptions()");
+}
+
+global proc SelectUVBorderEdges(){
+	python("import GENtools.tools.BonusTools.GetUVBorderEdges as guvbe");
+	python("guvbe.SelectUVBorderEdges()");
+}
+
+global proc SelectBorderEdges(){
+	python("import GENtools.tools.BonusTools.GetBorderEdges as gbeg");
+	python("gbeg.SelectBorderEdges()");
+}
+
+global proc RemoveAllNamespaces(){
+	python("import GENtools.tools.BonusTools.RemoveNamespaces as rmnsc");
+	python("rmnsc.RemoveAllNamespaces()");
+}
+
+global proc CleanBooleanUnion(){
+	python("import GENtools.tools.BonusTools.CleanBoolean as cbool");
+	python("cbool.CleanBoolean(operation=1)");
+}
+
+global proc CleanBooleanDifference(){
+	python("import GENtools.tools.BonusTools.CleanBoolean as cbool");
+	python("cbool.CleanBoolean(operation=2)");
+}
+
+global proc CleanBooleanIntersection(){
+	python("import GENtools.tools.BonusTools.CleanBoolean as cbool");
+	python("cbool.CleanBoolean(operation=3)");
+}
+
+global proc ToggleDoubleSided(){
+	python("import GENtools.tools.BonusTools.ToggleDoubleSided as tdbs");
+	python("tdbs.ToggleDoubleSided()");
+}
+
+global proc ForceDoubleSidedOn(){
+	python("import GENtools.tools.BonusTools.ToggleDoubleSided as tdbs");
+	python("tdbs.ToggleDoubleSided(True)");
+}
+
+global proc ForceDoubleSidedOff(){
+	python("import GENtools.tools.BonusTools.ToggleDoubleSided as tdbs");
+	python("tdbs.ToggleDoubleSided(False)");
+}
+
+global proc ToggleDisplayColors(){
+	python("import GENtools.tools.BonusTools.ToggleDisplayColors as tdc");
+	python("tdc.ToggleDisplayColors(toggleColors=True)");
+}
+
+global proc ForceDisplayColorsOn(){
+	python("import GENtools.tools.BonusTools.ToggleDisplayColors as tdc");
+	python("tdc.ToggleDisplayColors(displayColors=True)");
+}
+
+global proc ForceDisplayColorsOff(){
+	python("import GENtools.tools.BonusTools.ToggleDisplayColors as tdc");
+	python("tdc.ToggleDisplayColors(displayColors=False)");
+}
+
+global proc SetDisplayColorChannelNone(){
+	python("import GENtools.tools.BonusTools.ToggleDisplayColors as tdc");
+	python("tdc.ToggleDisplayColors(displayColorChannel='None')");
+}
+
+global proc SetDisplayColorChannelAmbient(){
+	python("import GENtools.tools.BonusTools.ToggleDisplayColors as tdc");
+	python("tdc.ToggleDisplayColors(displayColorChannel='Ambient')");
+}
+
+global proc SetDisplayColorChannelDiffuse(){
+	python("import GENtools.tools.BonusTools.ToggleDisplayColors as tdc");
+	python("tdc.ToggleDisplayColors(displayColorChannel='Diffuse')");
+}
+
+global proc UVRandomRotation(){
+	python("import GENtools.tools.BonusTools.UVRandomRotation as urr");
+	python("urr.UVRandomRotation()");
+}
+
+global proc UVRandomRotationOptions(){
+	python("import GENtools.tools.BonusTools.UVRandomRotation as urr");
+	python("urr.UVRandomRotationOptions()");
+}
+
+global proc ToggleAutoCameraBasedSelection(){
+	if (`selectPref -q -aud` == 1){
+    	selectPref -aud 0;
+	}
+	else{
+	    selectPref -aud 1;
+	}
+}
+
+// alt + x
+global proc BT_MirrorX(int $axisDirection){
+	polyPerformAction ("polyMirrorFace -cutMesh 1 -axis 0 -axisDirection "+$axisDirection+" -mergeMode 3 -mergeThresholdType 0 -mergeThreshold 0.001 -mirrorAxis 2 -mirrorPosition 0 -smoothingAngle 30 -flipUVs 0") "f" 0;
+}
+
+// alt + y
+global proc BT_MirrorY(int $axisDirection){
+	polyPerformAction ("polyMirrorFace -cutMesh 1 -axis 1 -axisDirection "+$axisDirection+" -mergeMode 3 -mergeThresholdType 0 -mergeThreshold 0.001 -mirrorAxis 2 -mirrorPosition 0 -smoothingAngle 30 -flipUVs 0") "f" 0;
+}
+
+// alt + z
+global proc BT_MirrorZ(int $axisDirection){
+	polyPerformAction ("polyMirrorFace -cutMesh 1 -axis 2 -axisDirection "+$axisDirection+" -mergeMode 3 -mergeThresholdType 0 -mergeThreshold 0.001 -mirrorAxis 2 -mirrorPosition 0 -smoothingAngle 30 -flipUVs 0") "f" 0;
+}
+
+// shift + v
+global proc ToggleFaceCenters(){
+	python("import GENtools.tools.BonusTools.ToggleFaceCenters as tfc");
+	python("tfc.toggleFaceCenters()");
+}
+
+// ctrl + 1
+global proc BT_ConvertSelectionToVertices(){
+	PolySelectConvert 3;
+	SelectVertexMask;
+}
+
+// ctrl + 2
+global proc BT_ConvertSelectionToEdges(){
+	PolySelectConvert 2;
+	SelectEdgeMask;
+}
+
+// ctrl + 3
+global proc BT_ConvertSelectionToFaces(){
+	PolySelectConvert 1;
+	SelectFacetMask;
+}
+
+// ctrl + 4
+global proc BT_ConvertSelectionToUVs(){
+	PolySelectConvert 4;
+	SelectUVMask;
+}
+
+// shift + 1
+global proc BT_ConvertSelectionToVertexPerimeter(){
+	string $c[];
+	string $f[];
+	convertToSelectionBorder(0, true, $c, $f);
+	selectMode -co;
+}
+
+// shift + 2
+global proc BT_ConvertSelectionToContainedEdges(){
+	PolySelectConvert 20;
+	selectMode -co;
+}
+
+// shift + 3
+global proc BT_ConvertSelectionToContainedFaces(){
+	PolySelectConvert 10;
+	selectMode -co;
+}
+
+// shift + 4
+global proc BT_ConvertSelectionToUVPerimeter(){
+	string $c[];
+	string $f[];
+	convertToSelectionBorder(1, true, $c, $f);
+	selectMode -co;
+}
+
+// #
+global proc BT_ToggleSelectMode(){
+	toggleSelMode;
+	HideManipulators;
+}
+
+// 1
+global proc ToggleVertex(){
+    string $currentSel[1] = `ls -sl -fl -o -dag -g`;
+    string $objectType;
+    if (size($currentSel) > 0){
+        $objectType = `objectType $currentSel[0]`;
+    }
+    if ($objectType == "nurbsCurve"){
+    	if (`selectType -q -cv` == 1){
+    		SelectToggleMode;
+    	}
+		else{
+        	SelectCVsMask;
+		}
+    }
+    else{
+    	if (`selectType -q -v` == 1){
+    		SelectToggleMode;
+		}
+		else{
+        	SelectVertexMask;
+		}
+    }
+}
+
+// 2
+global proc ToggleEdge(){
+    string $currentSel[1] = `ls -hl -fl -o -dag -g`;
+    string $shapeSel[1] = `ls -sl -fl -o -dag -g`;
+	appendStringArray($currentSel, $shapeSel, size($shapeSel));
+    string $objectType;
+    if (size($currentSel) > 0){
+        $objectType = `objectType $currentSel[0]`;
+    }
+    if ($objectType == "nurbsCurve"){
+    	if (`selectType -q -spp` == 1){
+    		SelectToggleMode;
+    	}
+		else{
+			SelectSurfacePointsMask;
+		}
+    }
+    else{
+    	if (`selectType -q -eg` == 1){
+    		SelectToggleMode;
+		}
+		else{
+			SelectEdgeMask;
+		}
+    }
+}
+
+// 3
+global proc ToggleFace(){
+	if (`selectType -q -fc` == 1){
+		SelectToggleMode;
+	}
+	else{
+		SelectFacetMask;
+	}
+}
+
+// 4
+global proc ToggleUV(){
+	if (`selectType -q -puv` == 1){
+		SelectToggleMode;
+	}
+	else{
+		SelectUVMask;
+	}
+}
+
+// 5
+global proc ToggleUVShell(){
+	if (`selectType -q -msh` == 1){
+		SelectToggleMode;
+	}
+	else{
+		SelectMeshUVShell;
+	}
+}
+
+// 6
+global proc ToggleMultiComponent(){
+	if (`selectType -q -meshComponents` == 1){
+		SelectToggleMode;
+	}
+	else{
+		SelectMultiComponentMask;
+	}
+}
+
+// alt + 3
+global proc SelectEveryNEdgeLoop(){
+	polySelectEdgesEveryN "edgeLoop" 2;
+}
+
+// alt + 4
+global proc SelectEveryNEdgeRing(){
+	polySelectEdgesEveryN "edgeRing" 2;
+}
+
+// h
+global proc ToggleVisibility(){
+	ToggleVisibilityAndKeepSelection();
+}
+
+// u
+global proc BT_ShowAll(){
+	int $side_visible = `getAttr -l "side.v"`;
+	int $persp_visible = `getAttr -l "persp.v"`;
+	int $top_visible = `getAttr -l "top.v"`;
+	int $front_visible = `getAttr -l "front.v"`;
+
+	// Side
+	if ($side_visible == 0){
+		setAttr -l true "side.v";
+	}
+	// Persp
+	if ($persp_visible == 0){
+		setAttr -l true "persp.v";
+	}
+	// Top
+	if ($top_visible == 0){
+		setAttr -l true "top.v";
+	}
+	// Front
+	if ($front_visible == 0){
+		setAttr -l true "front.v";
+	}
+
+	ShowAll;
+	
+	// Side
+	if ($side_visible == 0){
+		setAttr -l false "side.v";
+	}
+	// Persp
+	if ($persp_visible == 0){
+		setAttr -l false "persp.v";
+	}
+	// Top
+	if ($top_visible == 0){
+		setAttr -l false "top.v";
+	}
+	// Front
+	if ($front_visible == 0){
+		setAttr -l false "front.v";
+	}
+}
+
+// ctrl + r
+global proc BT_PolyMerge(){
+	performPolyMerge 0;
+	selectMode -co;
+}
+
+// ctrl + f
+global proc BT_InteractiveBevelPress(){
+	string $currentTool = `currentCtx`;
+	string $objectMode = `selectMode -query -object`;
+	string $currentBevelNode[] = `listHistory -levels 1`;
+	dR_DoCmd("bevelPress");
+	string $getBevelNode[] = `listHistory -levels 1`;
+	if(size(`ls -type "polyBevel" -type "polyBevel2" -type "polyBevel3" $getBevelNode`) > 0 && $currentBevelNode[1] != $getBevelNode[1]){
+		setAttr ($getBevelNode[1] + ".subdivideNgons") 1;
+	}
+	else{
+		evalDeferred ("setToolTo "+$currentTool+";");
+		if($objectMode){
+			evalDeferred ("selectMode -object;");
+		}
+	}
+}
+
+// ctrl + f
+global proc BT_InteractiveBevelRelease(){
+	dR_DoCmd("bevelRelease");
+}
+
+// shift + w
+global proc ToggleMoveToolAxis(){
+	if (`manipMoveContext -q -vis Move` == 1){
+		if (`manipMoveContext -q -mode Move` != 2){
+			manipMoveContext -e -mode 2 Move;
+		}
+		else{
+			manipMoveContext -e -mode 0 Move;
+		}
+	}
+
+	if (`manipScaleContext -q -vis Scale` == 1){
+		if (`manipScaleContext -q -mode Scale` != 2){
+			manipScaleContext -e -mode 2 Scale;
+		}
+		else{
+			manipScaleContext -e -mode 0 Scale;
+		}
+	}
+
+	if (`manipRotateContext -q -vis Rotate` == 1){
+		if (`manipRotateContext -q -mode Rotate` != 1){
+			manipRotateContext -e -mode 1 Rotate;
+		}
+		else{
+			manipRotateContext -e -mode 0 Rotate;
+		}
+	}
+}
+
+global proc ToggleMoveToolAxisCustom(){
+	if (`manipMoveContext -q -vis Move` == 1){
+		if (`manipMoveContext -q -mode Move` != 6){
+			manipMoveContext -e -mode 6 Move;
+		}
+		else{
+			manipMoveContext -e -mode 0 Move;
+		}
+	}
+
+	if (`manipScaleContext -q -vis Scale` == 1){
+		if (`manipScaleContext -q -mode Scale` != 6){
+			manipScaleContext -e -mode 6 Scale;
+		}
+		else{
+			manipScaleContext -e -mode 0 Scale;
+		}
+	}
+
+	if (`manipRotateContext -q -vis Rotate` == 1){
+		if (`manipRotateContext -q -mode Rotate` != 3){
+			manipRotateContext -e -mode 3 Rotate;
+		}
+		else{
+			manipRotateContext -e -mode 0 Rotate;
+		}
+	}
+}
+
+// i
+global proc ToggleIsolateSelection(){
+    string $currentPanel = `getPanel -wf`;
+    string $panelType = `getPanel -typeOf $currentPanel`;
+    if ($panelType != "modelPanel"){
+        $currentPanel = "modelPanel4";
+    }
+    string $state = `isolateSelect -q -state $currentPanel`;
+    if ($state){
+        enableIsolateSelect $currentPanel false;
+    }
+    else{
+        enableIsolateSelect $currentPanel true;
+    }
+}
+
+// shift + i
+global proc AddIsolateSelection(){
+    string $currentPanel = `getPanel -wf`;
+    string $panelType = `getPanel -typeOf $currentPanel`;
+    if ($panelType != "modelPanel"){
+        $currentPanel = "modelPanel4";
+    }
+    isolateSelect -aso $currentPanel;
+}
+
+// f1
+global proc ToggleWireframe(){
+	string $wireframeState;
+	string $displayAppearance;
+	string $currentPanel = `getPanel -underPointer`;
+	if ($currentPanel == "") {
+		$currentPanel = `getPanel -withFocus`;
+	}
+	if ($currentPanel != "") {
+		string $panelType = `getPanel -typeOf $currentPanel`;
+		if ($panelType ==  "modelPanel") {
+			$wireframeState = `modelEditor -q -displayAppearance $currentPanel`;
+		}
+		else if (`isTrue "MayaCreatorExists"` && `scriptedPanel -ex $currentPanel` && `scriptedPanel -q -type $currentPanel` == "dynPaintScriptedPanelType") {
+			$wireframeState = `dynPaintEditor -q -displayAppearance $currentPanel`;
+		}
+	}
+	string $modelPanels[] = `getPanel -typ "modelPanel"`;
+	string $dynPaintEditors[] = `getPanel -sty "dynPaintScriptedPanelType"`;
+	if (size($modelPanels) > 0 && $wireframeState == ""){
+		$wireframeState = `modelEditor -q -displayAppearance $modelPanels[0]`;
+	}
+	if (size($dynPaintEditors) > 0 && $wireframeState == ""){
+		$wireframeState = `dynPaintEditor -q -displayAppearance $dynPaintEditors[0]`;
+	}
+	if($wireframeState != "wireframe"){
+		/*global string $lastDisplayAppearance;
+		$lastDisplayAppearance = $wireframeState;*/
+		$displayAppearance = "wireframe";
+	}
+	else{
+		/*global string $lastDisplayAppearance;
+		if ($lastDisplayAppearance == ""){
+			$lastDisplayAppearance = "smoothShaded";
+		}
+		$displayAppearance = $lastDisplayAppearance;*/
+		$displayAppearance = "smoothShaded";
+	}
+	if ($displayAppearance != ""){
+		for ($each in $modelPanels){
+			if (`modelPanel -ex $each`){
+				modelEditor -e -displayAppearance $displayAppearance $each;
+			}
+		}
+		if (size($dynPaintEditors) > 0){
+			global string $gDynPaintEditorName;
+			if (`isTrue "MayaCreatorExists"` && $gDynPaintEditorName != ""){
+				dynPaintEditor -e -displayAppearance $displayAppearance $gDynPaintEditorName;
+			}
+		}
+	}
+}
+
+// f2
+global proc ToggleWireframeOnShaded(){
+    string $currentPanel = `getPanel -underPointer`;
+    if ("" == $currentPanel) {
+        $currentPanel = `getPanel -withFocus`;
+    }
+    if ("" != $currentPanel) {
+        string $panelType = `getPanel -typeOf $currentPanel`;
+        if ($panelType ==  "modelPanel") {
+			string $displayAppearance = `modelEditor -q -displayAppearance $currentPanel`;
+			int $shadedWireState = `modelEditor -q -wos $currentPanel`;
+			setWireframeOnShadedOption (!$shadedWireState) $currentPanel;
+			modelEditor -edit -displayAppearance $displayAppearance $currentPanel;
+        }
+		else if (`isTrue "MayaCreatorExists"` && `scriptedPanel -exists $currentPanel` && `scriptedPanel -query -type $currentPanel` == "dynPaintScriptedPanelType") {
+			global string $gDynPaintEditorName;
+			string $displayAppearance = `dynPaintEditor -q -displayAppearance $currentPanel`;
+			int $shadedWireState = `modelEditor -q -wos $currentPanel`;
+			setWireframeOnShadedOption (!$shadedWireState) $currentPanel;
+            dynPaintEditor -edit -displayAppearance $displayAppearance $gDynPaintEditorName;
+        }
+    }
+}
+
+// f3
+global proc ToggleSoftHardEdgeDisplay(){
+	int $polyOptions1[] = `polyOptions -q -np -ae`;
+	int $polyOptions2[] = `polyOptions -q -np -se`;
+	int $polyOptions3[] = `polyOptions -q -np -he`;
+
+	if ($polyOptions1[0] == 1 || $polyOptions3[0] == 1){
+		polyOptions -np -gl -se;
+	}
+	else{
+		polyOptions -np -gl -ae;
+	}
+}
+
+// shift + f3
+global proc ToggleHardEdgeDisplay(){
+	int $polyOptions1[] = `polyOptions -q -np -ae`;
+	int $polyOptions2[] = `polyOptions -q -np -se`;
+	int $polyOptions3[] = `polyOptions -q -np -he`;
+
+	if ($polyOptions1[0] == 1 || $polyOptions2[0] == 1){
+		polyOptions -np -gl -he;
+	}
+	else{
+		polyOptions -np -gl -ae;
+	}
+}
+
+// f4
+global proc ToggleTextured(){
+	string $selectedPanel = `getPanel -wf`;
+	string $shadedTexturedState = `modelEditor -q -displayTextures $selectedPanel`;
+	if(`modelEditor -ex $selectedPanel`){
+		if($shadedTexturedState == 0){
+			modelEditor -edit -displayTextures 1 $selectedPanel;
+		}
+		else{
+			modelEditor -edit -displayTextures 0 $selectedPanel;
+		}
+	}
+}
+
+// shift + f4
+global proc ToggleLights(){
+	string $selectedPanel = `getPanel -wf`;
+	string $shadedLightState = `modelEditor -q -displayLights $selectedPanel`;
+	if(`modelEditor -ex $selectedPanel`){
+		if($shadedLightState == "default"){
+			modelEditor -edit -displayLights "all" -shadows 1 $selectedPanel;
+		}
+		else{
+			modelEditor -edit -displayLights "default" -shadows 0 $selectedPanel;
+		}
+	}
+}
+
+global proc ToggleRenderer(){
+	string $currentRenderer = `modelEditor -query -rnm modelPanel4`;
+	string $rendererList[] = `modelEditor -q -rendererList modelPanel4`;
+	int $renderListSize = size($rendererList);	
+	int $index = stringArrayFind(`modelEditor -query -rnm modelPanel4`, 0, $rendererList);
+	
+	if ($index >= 0){
+		if ($index+1 <= $renderListSize-1){
+			modelEditor -edit -rendererName $rendererList[$index+1] modelPanel4;
+		}
+		else{
+			modelEditor -edit -rendererName $rendererList[0] modelPanel4;
+		}
+	}
+}

@@ -196,6 +196,92 @@ const ToolShell = (function () {
       .join("\n");
   }
 
+  // ---------- Cố định cột đầu (giống Xem > Cố định của Google Sheet) ----------
+  // Nút + menu chọn số cột đầu đứng yên khi cuộn ngang (tính theo cột đang hiện, từ cột đầu bảng), nhớ lựa chọn.
+  // Vùng cố định không quá 60% bề ngang khung bảng (cửa sổ hẹp thì tự lùi). JS gắn class tool-sticky + left vào th / td
+  // (CSS ở tool-base.css); bảng vẽ lại thì gọi apply(), vẽ lại 1 dòng thì applyRow(tr).
+  // opts: { button, menu, table, container, columns: [{ key, label, width }], storageKey, defaultCount, isVisible(key) }
+  const FREEZE_MAX_RATIO = 0.6;
+  async function initFreeze(opts) {
+    const { button, menu, table, container, columns, storageKey } = opts;
+    const saved = await StorageHelper.get(storageKey, opts.defaultCount ?? 1);
+    let count = Number.isInteger(saved) && saved >= 0 ? saved : (opts.defaultCount ?? 1);
+    let lefts = new Map();   // chỉ số cột (trong columns) -> left px
+    let edge = -1;           // chỉ số cột cố định cuối (có vạch ranh giới)
+
+    const visibleCols = () => columns.map((c, i) => ({ c, i })).filter(x => (opts.isVisible ? opts.isVisible(x.c.key) : true));
+    const widthOf = (list, k) => list.slice(0, k).reduce((s, x) => s + x.c.width, 0);
+    const limit = () => (container.clientWidth || window.innerWidth) * FREEZE_MAX_RATIO;
+    const effective = list => {
+      let k = Math.min(count, list.length);
+      while (k > 0 && widthOf(list, k) > limit()) k--;
+      return k;
+    };
+    const label = (list, k) => (k === 0 ? "Không có cột nào" : `${k} cột (đến ${list[k - 1].c.label})`);
+
+    function paintCell(cell, ci) {
+      if (!cell) return;
+      if (lefts.has(ci)) {
+        cell.classList.add("tool-sticky");
+        cell.classList.toggle("tool-freeze-edge", ci === edge);
+        cell.style.left = `${lefts.get(ci)}px`;
+      } else if (cell.classList.contains("tool-sticky")) {
+        cell.classList.remove("tool-sticky", "tool-freeze-edge");
+        cell.style.left = "";
+      }
+    }
+    // Chỉ dòng đủ ô (bỏ dòng trống 1 ô colspan)
+    function applyRow(tr) {
+      if (!tr || tr.children.length !== columns.length) return;
+      columns.forEach((_, ci) => paintCell(tr.children[ci], ci));
+    }
+    function apply() {
+      const list = visibleCols();
+      const k = effective(list);
+      lefts = new Map(list.slice(0, k).map((x, j) => [x.i, widthOf(list, j)]));
+      edge = k ? list[k - 1].i : -1;
+      const head = table.querySelector("thead tr");
+      if (head) columns.forEach((_, ci) => paintCell(head.children[ci], ci));
+      Array.from(table.tBodies[0] ? table.tBodies[0].rows : []).forEach(applyRow);
+      button.innerText = k ? `Cố định ${k} cột` : "Cố định";
+      button.title = k ? `Đang cố định ${k} cột đầu khi cuộn ngang (đến ${list[k - 1].c.label})` : "Không cố định cột nào";
+    }
+    function renderMenu() {
+      const list = visibleCols();
+      const current = effective(list);
+      const items = [];
+      for (let k = 0; k <= list.length; k++) {
+        const tooWide = widthOf(list, k) > limit();
+        const picked = k === current;
+        items.push(`<button type="button" class="tool-freeze-item${picked ? " is-current" : ""}" data-freeze="${k}" role="menuitemradio" aria-checked="${picked}"` +
+          `${tooWide ? ' disabled title="Vùng cố định quá rộng so với cửa sổ"' : ""}>` +
+          `<span class="tool-freeze-mark">${picked ? "✓" : ""}</span>${escHtml(label(list, k))}</button>`);
+        if (tooWide) break;
+      }
+      menu.innerHTML = items.join("");
+    }
+    const close = () => { menu.hidden = true; button.setAttribute("aria-expanded", "false"); };
+    button.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (menu.hidden) { renderMenu(); menu.hidden = false; button.setAttribute("aria-expanded", "true"); } else close();
+    });
+    menu.addEventListener("click", (e) => {
+      const item = e.target.closest(".tool-freeze-item");
+      if (!item || item.disabled) return;
+      count = Number(item.dataset.freeze) || 0;
+      StorageHelper.set(storageKey, count);
+      close();
+      apply();
+    });
+    document.addEventListener("click", (e) => { if (!menu.hidden && !e.target.closest(".tool-freeze")) close(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !menu.hidden) close(); });
+    // Đổi cỡ cửa sổ làm vùng cố định vượt / hết vượt 60% thì vẽ lại
+    let resizeTimer = null;
+    window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(apply, 150); });
+    apply();
+    return { apply, applyRow };
+  }
+
   // ---------- Popup chọn dòng để Copy ----------
   // Mọi nút Copy bảng / cột trong Mini Tools mở popup này: "Copy tất cả (N dòng)" hoặc "Copy từ dòng … đến dòng …"
   // (số dòng = cột # của bảng). Bỏ trống "từ dòng" = 1, bỏ trống "đến dòng" = N. Enter = Copy, Esc / ✕ / Hủy / bấm nền = thôi.
@@ -491,10 +577,11 @@ const ToolShell = (function () {
   async function loadProducts() {
     const cached = await StorageHelper.get("cachedProducts", []);
     // Sản phẩm theo bảng chữ cái tên như tab Nước Hoa (sortProductsByName, common/formatters.js)
-    if (Array.isArray(cached) && cached.length > 0) return sortProductsByName(cached);
+    // Chai chưa có ảnh mà có fragrantica_id: ảnh chai từ Fragrantica (fillProductImages, common/formatters.js)
+    if (Array.isArray(cached) && cached.length > 0) return fillProductImages(sortProductsByName(cached));
     const res = await fetch(`${PRODUCTS_API_URL}?t=${Date.now()}`);
     const data = await res.json();
-    const list = Array.isArray(data) ? sortProductsByName(data) : [];
+    const list = Array.isArray(data) ? fillProductImages(sortProductsByName(data)) : [];
     if (list.length > 0) await StorageHelper.set("cachedProducts", list);
     return list;
   }
@@ -611,6 +698,7 @@ const ToolShell = (function () {
     copiedRangeText,
     initColumnPicker,
     applyHiddenColumns,
+    initFreeze,
     bindColumnNavigation,
     readMultilinePaste,
     confirmByDoubleClick,

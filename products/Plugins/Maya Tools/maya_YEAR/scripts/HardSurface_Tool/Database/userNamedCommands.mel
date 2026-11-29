@@ -1,0 +1,246 @@
+
+nameCommand
+	-annotation "Select_DotRingNameCommand"
+	-sourceType "mel"
+	-command ("Select_DotRing")
+	Select_DotRingNameCommand;
+
+nameCommand
+	-annotation "Object_CombineNameCommand"
+	-sourceType "mel"
+	-command ("Object_Combine")
+	Object_CombineNameCommand;
+
+nameCommand
+	-annotation "Optimize_Scene_Size_OSSNameCommand"
+	-sourceType "mel"
+	-command ("Optimize_Scene_Size_OSS")
+	Optimize_Scene_Size_OSSNameCommand;
+
+nameCommand
+	-annotation "Snap_PickSourceObjectNameCommand"
+	-sourceType "mel"
+	-command ("Snap_Pick_Source_Object")
+	Snap_PickSourceObjectNameCommand;
+
+nameCommand
+	-annotation "Snap_ObjectNameCommand"
+	-sourceType "mel"
+	-command ("Snap_Object")
+	Snap_ObjectNameCommand;
+
+nameCommand
+	-annotation "Get_Edge_LengthNameCommand"
+	-sourceType "mel"
+	-command ("Get_Edge_Length")
+	Get_Edge_LengthNameCommand;
+
+nameCommand
+	-annotation "Set_Edge_LengthNameCommand"
+	-sourceType "mel"
+	-command ("Set_Edge_Length")
+	Set_Edge_LengthNameCommand;
+
+nameCommand
+	-annotation "Connect_ComponentNameCommand"
+	-sourceType "mel"
+	-command ("Connect_Component")
+	Connect_ComponentNameCommand;
+
+nameCommand
+	-annotation "Average_LineNameCommand"
+	-sourceType "mel"
+	-command ("Average_Line")
+	Average_LineNameCommand;
+
+nameCommand
+	-annotation "Pick_Target_To_ShrinkWrapNameCommand"
+	-sourceType "mel"
+	-command ("Pick_Target_To_ShrinkWrap")
+	Pick_Target_To_ShrinkWrapNameCommand;
+
+nameCommand
+	-annotation "ShrinkWrapNameCommand"
+	-sourceType "mel"
+	-command ("ShrinkWrap")
+	ShrinkWrapNameCommand;
+
+nameCommand
+	-annotation "Bevel_FartherNameCommand"
+	-sourceType "mel"
+	-command ("Bevel_Farther")
+	Bevel_FartherNameCommand;
+
+nameCommand
+	-annotation "InflateNameCommand"
+	-sourceType "mel"
+	-command ("Inflate")
+	InflateNameCommand;
+
+nameCommand
+	-annotation "AriCircle_AlignmentNameCommand"
+	-sourceType "mel"
+	-command ("AriCircle_Alignment")
+	AriCircle_AlignmentNameCommand;
+
+nameCommand
+	-annotation "Select_DotLoopNameCommand"
+	-sourceType "mel"
+	-command ("Select_DotLoop")
+	Select_DotLoopNameCommand;
+
+nameCommand
+	-annotation "Select_SimilarObjectNameCommand"
+	-sourceType "mel"
+	-command ("Select_SimilarObject")
+	Select_SimilarObjectNameCommand;
+
+nameCommand
+	-annotation "Select_CoplanarFaceNameCommand"
+	-sourceType "mel"
+	-command ("Select_CoplanarFace")
+	Select_CoplanarFaceNameCommand;
+
+nameCommand
+	-annotation "Select_BorderByFaceNameCommand"
+	-sourceType "mel"
+	-command ("Select_BorderByFace")
+	Select_BorderByFaceNameCommand;
+
+nameCommand
+	-annotation "Select_InnerEdgeByFaceNameCommand"
+	-sourceType "mel"
+	-command ("Select_InnerEdgeByFace")
+	Select_InnerEdgeByFaceNameCommand;
+
+nameCommand
+	-annotation "Instance_SetInstanceNameCommand"
+	-sourceType "mel"
+	-command ("Instance_SetInstance")
+	Instance_SetInstanceNameCommand;
+
+nameCommand
+	-annotation "Instance_UnInstanceNameCommand"
+	-sourceType "mel"
+	-command ("Instance_UnInstance")
+	Instance_UnInstanceNameCommand;
+
+nameCommand
+	-annotation "SW_CleanMeshNameCommand"
+	-sourceType "mel"
+	-command ("SW_CleanMesh")
+	SW_CleanMeshNameCommand;
+
+nameCommand
+	-annotation "SW_CorrectTopologyNameCommand"
+	-sourceType "mel"
+	-command ("SW_CorrectTopology")
+	SW_CorrectTopologyNameCommand;
+
+nameCommand
+	-annotation "SW_SplitPolygonNameCommand"
+	-sourceType "mel"
+	-command ("SW_SplitPolygon")
+	SW_SplitPolygonNameCommand;
+
+nameCommand
+	-annotation "SW_MakeHighpolyNameCommand"
+	-sourceType "mel"
+	-command ("SW_MakeHighpoly")
+	SW_MakeHighpolyNameCommand;
+
+nameCommand
+	-annotation "SW_ResetObjectRotationNameCommand"
+	-sourceType "mel"
+	-command ("SW_ResetObjectRotation")
+	SW_ResetObjectRotationNameCommand;
+
+nameCommand
+	-annotation "Object_DetachNameCommand"
+	-sourceType "mel"
+	-command ("Object_Detach")
+	Object_DetachNameCommand;
+
+nameCommand
+	-annotation "Object_CloneNameCommand"
+	-sourceType "mel"
+	-command ("Object_Clone")
+	Object_CloneNameCommand;
+
+nameCommand
+	-annotation "Get_PivotNameCommand"
+	-sourceType "mel"
+	-command ("Get_Pivot")
+	Get_PivotNameCommand;
+
+nameCommand
+	-annotation "Set_PivotNameCommand"
+	-sourceType "mel"
+	-command ("Set_Pivot")
+	Set_PivotNameCommand;
+
+nameCommand
+	-annotation "Align_PivotNameCommand"
+	-sourceType "mel"
+	-command ("Align_Pivot")
+	Align_PivotNameCommand;
+
+nameCommand
+	-annotation "Freeze_TransformsNameCommand"
+	-sourceType "mel"
+	-command ("Freeze_Transforms")
+	Freeze_TransformsNameCommand;
+
+nameCommand
+	-annotation "Center_PivotNameCommand"
+	-sourceType "mel"
+	-command ("Center_Pivot")
+	Center_PivotNameCommand;
+
+nameCommand
+	-annotation "Change_YZNameCommand"
+	-sourceType "mel"
+	-command ("Change_YZ")
+	Change_YZNameCommand;
+
+nameCommand
+	-annotation "Reset_TransformsNameCommand"
+	-sourceType "mel"
+	-command ("Reset_Transforms")
+	Reset_TransformsNameCommand;
+
+nameCommand
+	-annotation "Force_Clean_Combine_FCCNameCommand"
+	-sourceType "mel"
+	-command ("Force_Clean_Combine_FCC")
+	Force_Clean_Combine_FCCNameCommand;
+
+nameCommand
+	-annotation "Delete_HistoryNameCommand"
+	-sourceType "mel"
+	-command ("Delete_History")
+	Delete_HistoryNameCommand;
+
+nameCommand
+	-annotation "Snap_Pick_Source_ObjectNameCommand"
+	-sourceType "mel"
+	-command ("Snap_Pick_Source_Object")
+	Snap_Pick_Source_ObjectNameCommand;
+
+nameCommand
+	-annotation "Straighten_LineNameCommand"
+	-sourceType "mel"
+	-command ("Straighten_Line")
+	Straighten_LineNameCommand;
+
+nameCommand
+	-annotation "UnbevelNameCommand"
+	-sourceType "mel"
+	-command ("Unbevel")
+	UnbevelNameCommand;
+
+nameCommand
+	-annotation "Bevel_CloserNameCommand"
+	-sourceType "mel"
+	-command ("Bevel_Closer")
+	Bevel_CloserNameCommand;

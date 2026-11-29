@@ -1,0 +1,28 @@
+// Create MultiTransform Shelf Button
+global proc MT_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyMoveVertex.png\" ";
+		$cmd += "-l \"Multi Transform\" ";
+		$cmd += "-ann \"Multi Transform\" ";
+		$cmd += "-c \"if (`exists MultiTransform`) MultiTransform();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc MT_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("MultiTransform", "GENtools.Edit Mesh.Multi Transform", "Multi Transform", "mel", "if (`exists MultiTransform`) MultiTransform();");
+	}
+}
+MT_CreateRunTimeCommand();
+
+// MultiTransform procedure
+global proc MultiTransform(){
+	python("import GENtools.tools.MultiTransform.MultiTransform as mt");
+	python("mt.MultiTransform()");
+	repeatLast -ac "MultiTransform();" -acl "Multi Transform";
+}

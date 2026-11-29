@@ -398,9 +398,10 @@ body {
   bottom: -60px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(22, 22, 26, 0.95);
+  /* Nền accent (vàng theo theme sáng / tối), chữ màu chữ-trên-accent như các nút vàng */
+  background: var(--gold-primary);
   border: 1px solid var(--gold-primary);
-  color: var(--text-primary);
+  color: var(--text-dark);
   padding: 10px 16px;
   border-radius: 30px;
   display: flex;
@@ -409,8 +410,7 @@ body {
   font-size: 12px;
   font-weight: 700;
   z-index: 9999;
-  box-shadow: 0 4px 15px rgba(229, 193, 88, 0.25);
-  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
   transition: bottom 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
   pointer-events: none;
   white-space: nowrap;
@@ -421,7 +421,7 @@ body {
 }
 
 .toast-icon {
-  color: var(--gold-primary);
+  color: var(--text-dark);
 }
 
 /* Tab Navigation - Khối Thống Nhất & Solid Line Dividers */

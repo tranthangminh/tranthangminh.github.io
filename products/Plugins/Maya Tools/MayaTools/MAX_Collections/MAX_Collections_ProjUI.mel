@@ -1,0 +1,166 @@
+//MAX Collections - Project tab. Part of the library (procedures, plus a run-alone line at the end): MAX_CollectionsLib.mel
+//sources this file, MAXCollectionsUI calls MAX_ProjTabUI() inside the main tab layout.
+//Sub tabs Amazon / EA Respawn / Ghost Story (its UI: GhostStory_Replay_HS_22/_PROJ_Ghost_UI.mel).
+
+global proc MAX_ProjTabUI()
+{
+    global float $gMAX_folder[], $gMAX_bgPrimary[], $gMAX_bgControl[], $gMAX_headerProj[], $gMAX_cCyan[]; //theme colours (MAX_Collections_Theme.mel)
+    columnLayout -w 275 -adj 1 Proj;
+        string $tabStrip5 = `setParent -q`;
+        separator -style "none" -h 13; //room for the color strip
+        catch(maxColumnLayout($tabStrip5, "-topStrip cPurple")); //tab color strip, stays on top while scrolling
+        columnLayout -adj 1;
+            rowLayout -nc 2 -adj 1;
+                iconTextButton -h 40 -l "Choose Server Location:" -c "PROJ_ServerPathCMD"  -st "iconAndTextVertical" -i "SP_DirOpenIcon.png" -bgc $gMAX_folder[0] $gMAX_folder[1] $gMAX_folder[2];
+                    popupMenu; menuItem -l "Open Information file" -c "PROJ_Ghost_LoadCMD; eval(\"launch -dir \\\"\" + `internalVar -uad` + \"scripts/FileInformation/ServerPath_\" + `file -q -ns` + \".txt\\\"\");";
+                button -h 40 -w 70 -l "Refresh" -c "PROJ_Server_LoadCMD; PROJ_Ghost_LoadCMD; PROJ_Ghost_PathExistCMD;";
+                    popupMenu; menuItem -l "Open Information Folder" -c "eval(\"launch -dir \\\"\" + `internalVar -uad` + \"scripts/FileInformation/\\\"\");";
+            setParent ..;
+            text -h 40 -w 273 -l "" -fn "smallPlainLabelFont" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2] -wordWrap 1 ServerText;
+                popupMenu;menuItem -l "Open Location" -c "launch -dir `text -q -l ServerText`;";
+        setParent ..;
+    ////////////////////////////////////////////////////////
+	    //Sub tabs (switch tabs), the last opened one is remembered
+	    separator -h 20 -style "in"; //divider above the sub tabs
+	    tabLayout -sc "MAX_SubTabChangedCMD(\"MAX_ProjSubTabs\")" MAX_ProjSubTabs;
+	    columnLayout -adj 1;
+separator -h 20 -style "in";
+            //iconTextButton -h 60 -w 276 -l "EARespawn_R5_HS Checking Tool" -bgc $gMAX_cCyan[0] $gMAX_cCyan[1] $gMAX_cCyan[2] -i "confirm.png" -st "iconAndTextVertical" -c "python(\"execfile('\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/EARespawn_R5_HS/CheckingTools_Respawn.py')\")";
+            iconTextButton -l "Input Metrics Mesh" -h 50 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -st "iconAndTextVertical" -i "polySoccerBall.png" -ann ""
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/AmazonGames_Irvine-Double Helix_HS_Pilot/AMAZON_InputMetrics.mel\\\"\")" RenderScreenshotButton;
+            frameLayout -bgc $gMAX_headerProj[0] $gMAX_headerProj[1] $gMAX_headerProj[2] -l "Color ID Table";
+                rowLayout -nc 2 -adj 1;
+                    gridLayout -columnsResizable 0 -numberOfColumns 1 -cellWidthHeight 50 25;
+                        text -h 30 -l "Cloth";
+                        text -h 30 -l "Leather";
+                        text -h 30 -l "Metal";
+                        text -h 30 -l "Wood";
+                        text -h 30 -l "tbdA";
+                        text -h 30 -l "tbdB";
+                    setParent ..;
+                    gridLayout -columnsResizable 0 -numberOfColumns 4 -cellWidthHeight 50 25;
+                    //text -h 30 -l "Cloth";
+                        button -l "1" -bgc .498 1 0 -c "AMAZON_AssignID(\"cloth_1\")" -ann "cloth_1";
+                        button -l "2" -bgc .373 .749 0 -c "AMAZON_AssignID(\"cloth_2\")" -ann "cloth_2";
+                        button -l "3" -bgc .247 .498 0 -c "AMAZON_AssignID(\"cloth_3\")" -ann "cloth_3";
+                        button -l "4" -bgc .122 .247 0 -c "AMAZON_AssignID(\"cloth_4\")" -ann "cloth_4";
+                    //text -l "Leather";
+                        button -l "1" -bgc 1 1 0 -c "AMAZON_AssignID(\"leather_1\")" -ann "leather_1";
+                        button -l "2" -bgc .794 .749 0 -c "AMAZON_AssignID(\"leather_2\")" -ann "leather_2";
+                        button -l "3" -bgc .498 .498 0 -c "AMAZON_AssignID(\"leather_3\")" -ann "leather_3";
+                        button -l "4" -bgc .247 .247 0 -c "AMAZON_AssignID(\"leather_4\")" -ann "leather_4";
+                    //text -l "Metal";
+                        button -l "1" -bgc 1 0 0 -c "AMAZON_AssignID(\"metal_1\")" -ann "metal_1";
+                        button -l "2" -bgc 0.794 0 0 -c "AMAZON_AssignID(\"metal_2\")" -ann "metal_2";
+                        button -l "3" -bgc 0.498 0 0 -c "AMAZON_AssignID(\"metal_3\")" -ann "metal_3";
+                        button -l "4" -bgc 0.247 0 0 -c "AMAZON_AssignID(\"metal_4\")" -ann "metal_4";
+                    //text -l "Wood";
+                        button -l "1" -bgc 1 .498 0 -c "AMAZON_AssignID(\"wood_1\")" -ann "wood_1";
+                        button -l "2" -bgc .749 .373 0 -c "AMAZON_AssignID(\"wood_2\")" -ann "wood_2";
+                        button -l "3" -bgc .498 .247 0 -c "AMAZON_AssignID(\"wood_3\")" -ann "wood_3";
+                        button -l "4" -bgc .247 .122 0 -c "AMAZON_AssignID(\"wood_4\")" -ann "wood_4";
+                    //text -l "tbdA";
+                        button -l "1" -bgc 0 1 0 -c "AMAZON_AssignID(\"tbdA_1\")" -ann "tbdA_1";
+                        button -l "2" -bgc 0 0.794 0 -c "AMAZON_AssignID(\"tbdA_2\")" -ann "tbdA_2";
+                        button -l "3" -bgc 0 0.498 0 -c "AMAZON_AssignID(\"tbdA_3\")" -ann "tbdA_3";
+                        button -l "4" -bgc 0 0.247 0 -c "AMAZON_AssignID(\"tbdA_4\")" -ann "tbdA_4";
+                    //text -l "tbdB";
+                        button -l "1" -bgc 0 1 .498 -c "AMAZON_AssignID(\"tbdB_1\")" -ann "tbdB_1";
+                        button -l "2" -bgc 0 .749 .373 -c "AMAZON_AssignID(\"tbdB_2\")" -ann "tbdB_2";
+                        button -l "3" -bgc 0 .498 .247 -c "AMAZON_AssignID(\"tbdB_3\")" -ann "tbdB_3";
+                        button -l "4" -bgc 0 .247 .122 -c "AMAZON_AssignID(\"tbdB_4\")" -ann "tbdB_4";
+                    setParent ..;
+                setParent ..;
+            setParent ..;
+            iconTextButton -l "Screen\nshot" 
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Screenshot.mel\\\"\")"
+                -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/Screenshot.png") -style "iconAndTextHorizontal" -ann "";
+        setParent ..;
+        ////////////////////////////////////////////////////////
+	    columnLayout -adj 1;
+separator -h 20 -style "in";
+    popupMenu;menuItem -l "Open GHOST STORY script" -c "eval(\"launch -dir \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/GhostStory_Replay_HS_22/_PROJ_Ghost_CMD.mel\\\"\");";
+            iconTextButton -h 60 -w 276 -l "EARespawn_R5_HS Checking Tool" -bgc $gMAX_cCyan[0] $gMAX_cCyan[1] $gMAX_cCyan[2] -i "confirm.png" -st "iconAndTextVertical" -c "MAX_RunPythonFileCMD(\"MAX_Collections/EARespawn_R5_HS/CheckingTools_Respawn.py\")";
+            gridLayout -columnsResizable 0 -numberOfColumns 2 -cellWidthHeight 137 50;
+                iconTextButton -h 60 -w 276 -l "LOD Tool" -i "U:/CanhTran/Document/Image/Icon/R5/LOD.png" -st "iconAndTextHorizontal" -c "MAX_RunPythonFileCMD(\"MAX_Collections/EARespawn_R5_HS/Respawn_R5_LODTool.py\")";
+            setParent ..;
+        setParent ..;
+        ////////////////////////////////////////////////////////
+	    columnLayout -adj 1;
+separator -h 20 -style "in";
+    popupMenu;menuItem -l "Open GHOST STORY script" -c "eval(\"launch -dir \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/GhostStory_Replay_HS_22/_PROJ_Ghost_CMD.mel\\\"\");";
+            //the sub tab is built in place by that file; the flag tells it so (alone it opens the tool)
+            global int $gMAX_GhostUIBuilding;
+            $gMAX_GhostUIBuilding = 1;
+            int $ghostFailed = catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/GhostStory_Replay_HS_22/_PROJ_Ghost_UI.mel\""));
+            $gMAX_GhostUIBuilding = 0;
+            if ($ghostFailed) warning "MAX Collections: the Ghost Story sub tab failed to build, see Script Editor.";
+        setParent ..;
+        setParent ..; //end sub tabs
+        MAX_SubTabEndCMD("MAX_ProjSubTabs", {"Amazon", "EA Respawn", "Ghost Story"});
+    setParent ..;
+}
+
+//PROJECT COMMANDS (Amazon colour ID, server path of the scene)
+global proc AMAZON_AssignID(string $shaderName){
+    string $selectingMesh[] = `ls -sl`;
+    if(`objExists $shaderName` == 0){
+        string $colorIDFile = "U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/colorID_Table_obj.fbx";
+        if (`filetest -f $colorIDFile` == 0){
+            warning ("File not found: " + $colorIDFile);
+            return;
+        }
+        if (!`pluginInfo -q -loaded fbxmaya`) loadPlugin fbxmaya;
+        FBXImport -f $colorIDFile -t;
+        select colorID_Table_obj;
+        doDelete;
+    }
+    select $selectingMesh;
+    hyperShade -assign $shaderName;
+}
+global proc PROJ_ServerPathCMD(){
+    global string $gMAX_serverPath;
+    string $scenePath = `ScenePath`;
+    string $currentPath = `text -q -l ServerText`;
+    string $varPath[];
+    
+    $varPath = `fileDialog2 -fm 2 -ds 1 -dir $scenePath`;
+    $varPath[0] = $varPath[0] + "/";
+    if ($varPath[0] != "/"){
+        $gMAX_serverPath = $varPath[0];
+        text -e -l $gMAX_serverPath ServerText;
+    }
+    //SavePathCMD;
+    string $keys[] = {"serverPath"};
+    string $values[] = {$gMAX_serverPath};
+    if (!MAX_WriteDataFileCMD(MAX_InfoFolderCMD() + "ServerPath_" + `file -q -ns` + ".txt", $keys, $values)) return;
+    PROJ_Server_LoadCMD;
+}
+global proc PROJ_Server_LoadCMD(){
+    //Reset by assignment (a global initializer only runs once), so a scene
+    //without its own file doesn't keep the previous scene's server path
+    global string $gMAX_serverPath;
+    $gMAX_serverPath = "";
+
+    string $infoName = MAX_InfoFolderCMD() + "ServerPath_" + `file -q -ns`;
+    string $data[] = MAX_ReadDataFileCMD($infoName + ".txt");
+    if (size($data) == 0){
+        //.mel file of older versions: move it to .txt, once
+        $data = MAX_ReadOldDataFileCMD($infoName + ".mel");
+        if (size($data) > 0){
+            string $keys[] = {"serverPath"};
+            //not {MAX_DataValue(...)}: sourced alone (before the library) MEL cannot tell it returns one string
+            string $values[];
+            $values[0] = MAX_DataValue($data, "serverPath");
+            MAX_WriteDataFileCMD($infoName + ".txt", $keys, $values);
+        }
+    }
+    $gMAX_serverPath = MAX_DataValue($data, "serverPath");
+    text -e -l $gMAX_serverPath ServerText;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_CollectionsLib.mel loads the parts ($gMAX_PartsLoading = 1). The path is written
+//here: the library (and its helpers) may not be loaded yet.
+global int $gMAX_PartsLoading;
+if (!$gMAX_PartsLoading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\"");

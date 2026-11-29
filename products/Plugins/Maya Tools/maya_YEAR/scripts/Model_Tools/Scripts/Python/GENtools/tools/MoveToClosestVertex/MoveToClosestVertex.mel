@@ -1,0 +1,966 @@
+global string $GENtools_Root;
+global string $MTCV_ScriptDirPath;
+$MTCV_ScriptDirPath = $GENtools_Root+"\\tools\\MoveToClosestVertex\\";
+
+// Create MoveToClosestVertex Shelf Button
+global proc MTCV_CreateShelfButton(){
+	if (`exists GENtools_CreateShelfButton`){
+		string $cmd;
+		$cmd += "-stp \"mel\" ";
+		$cmd += "-rpt true ";
+		$cmd += "-i1 \"polyMoveVertex.png\" ";
+		$cmd += "-l \"Move To Closest Vertex\" ";
+		$cmd += "-ann \"Move To Closest Vertex\" ";
+		$cmd += "-c \"if (`exists MTCV_runMoveToClosestVertex`) MTCV_runMoveToClosestVertex();\" ";
+		$cmd += "-dcc \"if (`exists MTCV_window`) MTCV_window();\" ";
+		GENtools_CreateShelfButton($cmd);
+	}
+}
+
+// Create runTimeCommand for hotkey editor
+global proc MTCV_CreateRunTimeCommand(){
+	if (`exists GENtools_CreateRunTimeCommand`){
+		GENtools_CreateRunTimeCommand("MoveToClosestVertex", "GENtools.Edit Mesh.Move To Closest Vertex", "Move To Closest Vertex", "mel", "if (`exists MTCV_runMoveToClosestVertex`) MTCV_runMoveToClosestVertex();");
+		GENtools_CreateRunTimeCommand("MoveToClosestVertexOptions", "GENtools.Edit Mesh.Move To Closest Vertex", "Move To Closest Vertex Options", "mel", "if (`exists MTCV_window`) MTCV_window();");
+	}
+}
+MTCV_CreateRunTimeCommand();
+
+// Deprecated
+global proc string MTCV_checkSelectMode(){
+    int $checkSelectMode = `selectMode -q -co`;
+    int $checkHiliteMode = size(`ls -hl`);
+    if ($checkSelectMode == 0 && $checkHiliteMode >= 1){
+		if (`selectType -q -ocm -v` == 1){
+			SelectVertexMask;
+		}
+		else if (`selectType -q -ocm -eg` == 1){
+			SelectEdgeMask;
+		}
+		else if (`selectType -q -ocm -fc` == 1){
+			SelectFacetMask;
+		}
+		else if (`selectType -q -ocm -puv` == 1){
+			SelectUVMask;
+		}
+		else if (`selectType -q -ocm -msh` == 1){
+			SelectMeshUVShell;
+		}
+		else if (`selectType -q -ocm -pvf` == 1){
+			SelectVertexFaceMask;
+		}
+		else if (`selectType -q -ocm -meshComponents` == 1){
+			SelectMultiComponentMask;
+		}
+		else{
+			SelectToggleMode;
+		}
+        $checkSelectMode = 1;
+    }
+	string $checkSelectType;
+	int $checkSelSize = size(`ls -sl -fl`);
+	if ($checkSelSize > 0 || $checkHiliteMode >= 1){
+		if ($checkSelectMode == 1 || size(`filterExpand -sm 31 -sm 32 -sm 34 -sm 35 -sm 70`) > 0){
+			if (`selectType -q -v` == 1){
+				$checkSelectType = "v";
+			}
+			else if (`selectType -q -eg` == 1){
+				$checkSelectType = "eg";
+			}
+			else if (`selectType -q -fc` == 1){
+				$checkSelectType = "fc";
+			}
+			else if (`selectType -q -puv` == 1){
+				$checkSelectType = "puv";
+			}    
+			else if (`selectType -q -msh` == 1){
+				$checkSelectType = "msh";
+			}
+			else if (`selectType -q -pvf` == 1){
+				$checkSelectType = "pvf";
+			}
+			else if (`selectType -q -meshComponents` == 1){
+				$checkSelectType = "meshComponents";
+			}
+			else{
+				$checkSelectType = "unknown";
+			}
+		}
+		else{
+			$checkSelectType = "object";
+		}
+	}
+	else{
+		$checkSelectType = "none";
+	}
+	return $checkSelectType;
+}
+
+global proc string MTCV_getComponentType(string $objects[]){
+	// If input is empty, try to fetch selection
+	if (!size($objects)){
+		$objects = `ls -sl`;
+	}
+	if (size($objects) > 0){
+		// Create two lists for types and typeNames
+		int $types[] = {31, 32, 34, 35, 70, 28};
+		string $typeNames[] = {"v", "eg", "fc", "puv", "pvf", "cv"};
+		// For each types
+		for ($i=0; $i<size($types); $i++){
+			if (size(`filterExpand -sm $types[$i] $objects`)){
+				return $typeNames[$i];
+			}
+		}
+		//return "object";
+	}
+	return "";
+}
+
+global proc MoveToClosestVertexFromRadius(float $searchRadius, int $mergeVertices, int $preserveUVs, int $includeCurveCVs, int $searchMode, int $suspendRefresh){
+	// Suspend viewport refresh temporarily
+	if ($suspendRefresh == 1){
+		refresh -suspend true;
+	}
+	
+	// Clear global arrays
+	global string $targetVerticesArray[];
+	global string $sourceVerticesArray[];
+	clear $targetVerticesArray;
+	clear $sourceVerticesArray;
+	
+	// Get current selection
+	string $currentSel[] = `ls -sl`;
+	
+	/*// Get selected objects
+    string $currentSelShapes[] = `ls -sl -fl -o -dag -g`;
+	$currentSelShapes = `filterExpand -fp 1 -sm 12 $currentSelShapes`;
+    string $currentSelObjects[] = stringArrayRemoveDuplicates(`listRelatives -f -p $currentSelShapes`);*/
+
+	// Get construction history
+	int $constructionHistory = `constructionHistory -query -toggle`;
+	
+	// Store softSelect current values
+	int $MTCV_softSelectEnabled = `softSelect -q -sse`;
+	int $MTCV_softSelectDistance = `softSelect -q -ssd`;
+	string $MTCV_softSelectColorCurve = `softSelect -q -ssc`;
+	int $MTCV_softSelectFalloff = `softSelect -q -ssf`;
+	float $maxDistance = $searchRadius;
+	
+	// Disable symmetry to avoid warnings
+	int $MTCV_symmetryEnabled = `symmetricModelling -query -symmetry`;
+	if ($MTCV_symmetryEnabled){
+		symmetricModelling -edit -symmetry 0;
+	}
+	
+	// Set softSelect to a flat falloff and custom maxDistance
+	softSelect -e -sse 0 -ssd $maxDistance -ssc "1,0,0,0,1,2";
+	// Set softSelect falloff mode
+	// Surface
+	if ($searchMode == 1){
+		softSelect -e -ssf 1;
+	}
+	// Volume
+	else if ($searchMode == 2){
+		softSelect -e -ssf 0;
+	}
+	// Global
+	else{
+		softSelect -e -ssf 2;
+	}
+	global string $gMainProgressBar;
+	// Import python functions
+	python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+	// Move to closest vertex
+	python("mtcv.MoveToClosestVertex("+$maxDistance+", "+$preserveUVs+", "+$includeCurveCVs+", "+$suspendRefresh+")");
+	
+	// Restore softSelect values
+	softSelect -e -sse $MTCV_softSelectEnabled -ssd $MTCV_softSelectDistance -ssc $MTCV_softSelectColorCurve -ssf $MTCV_softSelectFalloff;
+	
+	// Re-enable symmetry
+	if ($MTCV_symmetryEnabled){
+		symmetricModelling -edit -symmetry 1;
+	}
+	
+	// Restore selection
+	resetPolySelectConstraint;
+	select -r $currentSel;
+	
+	// Merge vertices
+	progressBar -e -s 1 -st "Merging vertices..." $gMainProgressBar;
+	if ($mergeVertices == 1){
+		if (size($sourceVerticesArray) > 0 && size($targetVerticesArray) > 0){
+			//string $selectType = MTCV_checkSelectMode();
+			string $selectType = MTCV_getComponentType($currentSel);
+			string $verticesArray[];
+			appendStringArray($verticesArray, $sourceVerticesArray, size($sourceVerticesArray));
+			appendStringArray($verticesArray, $targetVerticesArray, size($targetVerticesArray));
+			$verticesArray = ls("-fl", "-l", $verticesArray);
+			string $verticesArraySet = `sets -em`;
+			sets -e -add $verticesArraySet $verticesArray;
+			string $objectShapes[] = `ls -fl -o -dag -g $verticesArray`;
+			$objectShapes = `filterExpand -fp 1 -sm 12 $objectShapes`;
+			string $objectSel[] = stringArrayRemoveDuplicates(`listRelatives -f -p $objectShapes`);
+			/*string $objectShapes[] = `ls -fl -o -dag -g $verticesArray`;
+			$objectShapes = `filterExpand -sm 12 $objectShapes`;
+			string $objectSel[] = ls("-fl","-l",$objectShapes);*/
+			for ($i=0; $i<size($objectSel); ++$i){
+				string $objectVertices[];
+				for ($v=0; $v<size($verticesArray); ++$v){
+					string $vertexName[1] = {$verticesArray[$v]};
+					string $matchSet = `match ("^"+$objectSel[$i]+"\\.vtx\\[.*\\]") $verticesArray[$v]`;
+					if ($verticesArray[$v] == $matchSet){
+						appendStringArray($objectVertices, $vertexName, 1);
+					}
+				}			
+				if (size($objectVertices) > 0){
+					polyMergeVertex -ch $constructionHistory -d 0.001 $objectVertices;
+				}
+			}
+			// Restore selection
+			//select -r $currentSelObjects;
+			//if ($selectType != "object" && $selectType != "unknown"){
+			if ($selectType != ""){
+				eval("selectMode -co; selectType -"+$selectType+" 1");
+				select -r $verticesArraySet;
+				delete $verticesArraySet;
+				if ($selectType == "eg"){
+					select -r `polyListComponentConversion -te -in`;
+				}
+				else if ($selectType == "fc"){
+					select -r `polyListComponentConversion -tf -in`;
+				}
+				else if ($selectType == "puv"){
+					select -r `polyListComponentConversion -tuv -in`;
+				}
+				else if ($selectType == "pvf"){
+					select -r `polyListComponentConversion -tvf -in`;
+				}
+			}
+			else{
+				delete $verticesArraySet;
+				selectMode -co;
+				selectMode -o;
+			}
+			//select -r $currentSel;
+		}
+	}
+	progressBar -e -ep $gMainProgressBar;
+	// Re-enable viewport refresh
+	if ($suspendRefresh == 1){
+		refresh -suspend false;
+	}
+	
+	if (size($sourceVerticesArray) > 0){
+		// Print message
+		if (`optionVar -q "MTCV_InViewMessages"`){
+			inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Selected components moved to closest vertices") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("Selected components moved to closest vertices.\n");
+	}
+	else{
+		// Print message
+		if (`optionVar -q "MTCV_InViewMessages"`){
+			inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No components moved, check your distance value") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("No components moved, check your distance value.\n");
+	}
+}
+
+// Load vertices procedure
+global proc loadVertices(){
+	global string $selectedVerticesArray[];
+	global string $selectedArrayType;
+
+	// Query optionVar
+	string $MTCV_Settings[] = MCTV_querySettings();
+
+	python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+	python("mtcv.LoadVertices("+(int)$MTCV_Settings[8]+")");
+
+	if (size($selectedVerticesArray) > 0){
+		iconTextButton -e -bgc 0.43 0.65 0.16 SourceVerticesButton;
+		// Print message
+		if (`optionVar -q "MTCV_InViewMessages"`){
+			inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Current selection loaded as source") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("Current selection loaded as source.\n");
+	}
+	else{
+		iconTextButton -e -bgc 0.35 0.35 0.35 SourceVerticesButton;
+		// Print message
+		if (`optionVar -q "MTCV_InViewMessages"`){
+			inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No components selected, cannot load as source") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("No components selected, cannot load as source.\n");
+	}
+}
+
+// This procedure will move a single vertex to the closest vertices from an array
+global proc MoveToClosestVertexFn(string $sourceVertex, string $targetVertices[], float $nearestVertexPos[], float $tolerance, int $suspendRefresh){
+	global string $targetVerticesArray[];
+	global string $sourceVerticesArray[];
+	global string $gMainProgressBar;
+	float $closestDistance = ($tolerance+1);
+	
+	string $closestVertex;
+	float $closestPosition[];
+	if (`objExists $sourceVertex` && size($nearestVertexPos) < 3){
+		// Find the world space position of the vertex.
+		float $sourceVertexPosition[] = `pointPosition -w $sourceVertex`;
+		// For each target vertex
+		for ($i = 0; $i < size($targetVertices); $i++) {
+			if(`progressBar -q -ic $gMainProgressBar`){
+				break;
+			}
+			if (`objExists $targetVertices[$i]` && $sourceVertex != $targetVertices[$i]){
+				// Find the world space position of the target vertex
+				float $targetVertexPosition[] = `pointPosition -w $targetVertices[$i]`;
+				// Find the difference between the two positions
+				float $xValue = $sourceVertexPosition[0] - $targetVertexPosition[0];
+				float $yValue = $sourceVertexPosition[1] - $targetVertexPosition[1];
+				float $zValue = $sourceVertexPosition[2] - $targetVertexPosition[2];
+				vector $difference = <<$xValue, $yValue, $zValue>>;
+				// Find the distance between the two float values
+				$distance = `mag $difference`;
+				// If the distance between the vertices is the lowest distance found so far
+				if ($distance < $closestDistance){
+					// Store the distance
+					$closestDistance = $distance;
+					// Store the name of the target vertex
+					$closestVertex = ($targetVertices[$i]);
+					// Store the position of the target vertex
+					$closestPosition = $targetVertexPosition;
+				}
+			}
+			progressBar -e -s 1 -st "Moving vertices in progress..."  $gMainProgressBar;
+		}
+	}
+	else{
+		$closestPosition = $nearestVertexPos;
+		$closestVertex = $targetVertices[0];
+	}
+	if ($closestDistance < $tolerance || size($nearestVertexPos) == 3){
+		if (`checkBoxGrp -q -v1 PreserveUVsCheckboxGrp` == 1){
+			move -puv -ws $closestPosition[0] $closestPosition[1] $closestPosition[2] $sourceVertex;
+		}
+		else{
+			move -ws $closestPosition[0] $closestPosition[1] $closestPosition[2] $sourceVertex;
+		}
+		stringArrayInsertAtIndex(size($targetVerticesArray), $targetVerticesArray, $closestVertex);
+		stringArrayInsertAtIndex(size($sourceVerticesArray), $sourceVerticesArray, $sourceVertex);
+		if ($suspendRefresh == 0){
+			refresh -cv;
+		}
+	}
+}
+
+// Move To Selection & Move To Source
+global proc MoveSnapVertex(int $type){
+	// Query optionVar
+	string $MTCV_Settings[] = MCTV_querySettings();
+	
+	global string $selectedArrayType;
+	if ($selectedArrayType == "puv"){
+		// Import python functions
+		python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+		// Match UVs
+		python("mtcv.MatchUVsSourceTarget("+(float)$MTCV_Settings[1]+", "+$type+")");
+		return;
+	}
+
+	// Clear global arrays
+	global string $targetVerticesArray[];
+	global string $sourceVerticesArray[];
+	clear $targetVerticesArray;
+	clear $sourceVerticesArray;
+
+	// Get construction history
+	int $constructionHistory = `constructionHistory -query -toggle`;
+	
+	//global string $selectedVerticesArray[];
+	python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+	string $selectedVerticesArray[] = python("mtcv.getLoadedVertices(includeCurveCVs="+(int)$MTCV_Settings[8]+")");
+	string $targetVertices[];
+	string $sourceVertices[];
+	
+	if (size($selectedVerticesArray) > 0){
+		// Suspend viewport refresh temporarily
+		if ($MTCV_Settings[6] == 1){
+			refresh -suspend true;
+		}
+		
+		if ($type == 0){
+			//$targetVertices = `ls -sl -fl`;
+			//$targetVertices = ls("-fl", polyListComponentConversion("-tv", $targetVertices));
+			python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+			$targetVertices = python("mtcv.getSelectedVertices(includeCurveCVs="+(int)$MTCV_Settings[8]+")");
+			$sourceVertices = $selectedVerticesArray;
+		}
+		else{
+			//$sourceVertices = `ls -sl -fl`;
+			//$sourceVertices = ls("-fl", polyListComponentConversion("-tv", $sourceVertices));
+			python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+			$sourceVertices = python("mtcv.getSelectedVertices(includeCurveCVs="+(int)$MTCV_Settings[8]+")");
+			$targetVertices = $selectedVerticesArray;
+		}
+		// Progress bar
+		int $totalLoopCount = (size($targetVertices) * size($sourceVertices));
+		
+		// Get tolerance
+		float $tolerance = `floatSliderGrp -q -v ThresholdFieldGrp`;
+		python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+		$tolerance = python("mtcv.cmToCurrentUnit("+$tolerance+")");
+		
+		global string $gMainProgressBar;
+		progressBar -e -bp -ii 1 -st "Moving vertex in progress..." -max ($totalLoopCount+1) $gMainProgressBar;
+		for ($each in $sourceVertices){
+			float $nearestVertexPos[];
+			MoveToClosestVertexFn($each, $targetVertices, $nearestVertexPos, $tolerance, $MTCV_Settings[6]);
+		}
+		progressBar -e -s 1 -st "Merging vertices..." $gMainProgressBar;
+		if (`checkBoxGrp -q -v1 MergeVertCheckboxGrp` == 1){
+			if (size($sourceVerticesArray) > 0 && size($targetVerticesArray) > 0){
+				string $currentSel[] = `ls -sl`;
+				//string $selectType = MTCV_checkSelectMode();
+				string $selectType = MTCV_getComponentType($currentSel);			
+				string $objectShapes1[] = `ls -fl -o -dag -g $currentSel`;
+				$objectShapes1 = `filterExpand -fp 1 -sm 12 $objectShapes1`;
+				string $objectSel1[] = stringArrayRemoveDuplicates(`listRelatives -f -p $objectShapes1`);
+				// Merges vertices
+				string $verticesArray[];
+				appendStringArray($verticesArray, $sourceVerticesArray, size($sourceVerticesArray));
+				appendStringArray($verticesArray, $targetVerticesArray, size($targetVerticesArray));
+				$verticesArray = ls("-fl","-l",$verticesArray);			
+				string $objectShapes[] = `ls -fl -o -dag -g $verticesArray`;
+				$objectShapes = `filterExpand -fp 1 -sm 12 $objectShapes`;
+				string $objectSel[] = stringArrayRemoveDuplicates(`listRelatives -f -p $objectShapes`);
+				for ($i=0; $i<size($objectSel); ++$i){
+					string $objectVertices[];
+					for ($v=0; $v<size($verticesArray); ++$v){
+						string $vertexName[1] = {$verticesArray[$v]};
+						string $matchSet = `match ("^"+$objectSel[$i]+"\\.vtx\\[.*\\]") $verticesArray[$v]`;
+						if ($verticesArray[$v] == $matchSet){
+							appendStringArray($objectVertices, $vertexName, 1);
+						}
+					}			
+					if (size($objectVertices) > 0){
+						polyMergeVertex -ch $constructionHistory -d 0.001 $objectVertices;
+					}
+				}
+				// Restore selection
+				select -r $objectSel1;
+				//if ($selectType != "object" && $selectType != "unknown"){
+				if ($selectType != ""){
+					eval("selectMode -co; selectType -"+$selectType+" 1");
+				}
+				else{
+					selectMode -co;
+					selectMode -o;
+				}
+				select -r $currentSel;
+			}
+		}
+
+		progressBar -e -ep $gMainProgressBar;
+		// Re-enable viewport refresh
+		if ($MTCV_Settings[6] == 1){
+			refresh -suspend false;
+		}
+		
+		// Print message
+		if (size($sourceVerticesArray) > 0){
+			if ($type == 0){
+				if ($MTCV_Settings[7] == 1){
+					inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Source moved to selected components") -fade -pos midCenterTop -fontSize 9;
+				}
+				print ("Source moved to selected components.\n");
+			}
+			else{
+				if ($MTCV_Settings[7] == 1){
+					inViewMessage -amg ("<span style=\"color:#bfff00;\"> INFO: </span> Selected components moved to source") -fade -pos midCenterTop -fontSize 9;
+				}
+				print ("Selected components moved to source.\n");
+			}
+		}
+		else{
+			if ($MTCV_Settings[7] == 1){
+				inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No components moved, check your distance value") -fade -pos midCenterTop -fontSize 9;
+			}
+			print ("No components moved, check your distance value.\n");
+		}
+	}
+	else{
+		if ($MTCV_Settings[7] == 1){
+			inViewMessage -amg ("<span style=\"color:#ff5d5d;\"> INFO: </span> No components are loaded as source") -fade -pos midCenterTop -fontSize 9;
+		}
+		print ("No components are loaded as source.\n");
+	}
+}
+
+// Save Settings
+global proc MTCV_saveSettings(int $save){
+	// Method
+	if (!`optionVar -ex MTCV_method_default` || $save == 2){
+		optionVar -iv "MTCV_method_default" 2;
+	}
+	// Threshold
+	if (!`optionVar -ex MTCV_threshold_default` || $save == 2){
+		optionVar -fv "MTCV_threshold_default" 10;
+	}
+	// Threshold max
+	if (!`optionVar -ex MTCV_maxThreshold_default` || $save == 2){
+		optionVar -fv "MTCV_maxThreshold_default" 100;
+	}
+	// Merge vertices
+	if (!`optionVar -ex MTCV_merge_default` || $save == 2){
+		optionVar -iv "MTCV_merge_default" false;
+	}
+	// Preserve UVs
+	if (!`optionVar -ex MTCV_preserveUVs_default` || $save == 2){
+		optionVar -iv "MTCV_preserveUVs_default" false;
+	}
+	// Curve CVs
+	if (!`optionVar -ex MTCV_curveCVs_default` || $save == 2){
+		optionVar -iv "MTCV_curveCVs_default" true;
+	}
+	// Search mode
+	if (!`optionVar -ex MTCV_searchMode_default` || $save == 2){
+		optionVar -iv "MTCV_searchMode_default" 3;
+	}
+	// Suspend viewport refresh
+	if (!`optionVar -ex MTCV_SuspendRefresh` || $save == 2){
+		optionVar -iv "MTCV_SuspendRefresh" 1;
+	}
+	// In-view messages
+	if (!`optionVar -ex MTCV_InViewMessages` || $save == 2){
+		optionVar -iv "MTCV_InViewMessages" 1;
+	}
+	// Save
+	if ($save == 1){
+		// Method
+		if (`radioButtonGrp -q -ex MTCV_MethodRadioGrp` == true){
+			int $MTCV_method_default = `radioButtonGrp -q -sl MTCV_MethodRadioGrp`;
+			optionVar -iv "MTCV_method_default" $MTCV_method_default;
+		}
+		// Threshold
+		if (`floatSliderGrp -q -ex ThresholdFieldGrp` == true){
+			float $MTCV_threshold_default = `floatSliderGrp -q -v ThresholdFieldGrp`;
+			optionVar -fv "MTCV_threshold_default" $MTCV_threshold_default;
+		}
+		// Threshold max
+		if (`floatSliderGrp -q -ex ThresholdFieldGrp` == true){
+			float $MTCV_maxThreshold_default = `floatSliderGrp -q -max ThresholdFieldGrp`;
+			optionVar -fv "MTCV_maxThreshold_default" $MTCV_maxThreshold_default;
+		}
+		// Merge vertices
+		if (`checkBoxGrp -q -ex MergeVertCheckboxGrp` == true){
+			int $MTCV_merge_default = `checkBoxGrp -q -v1 MergeVertCheckboxGrp`;
+			optionVar -iv "MTCV_merge_default" $MTCV_merge_default;
+		}
+		// Preserve UVs
+		if (`checkBoxGrp -q -ex PreserveUVsCheckboxGrp` == true){
+			int $MTCV_preserveUVs_default = `checkBoxGrp -q -v1 PreserveUVsCheckboxGrp`;
+			optionVar -iv "MTCV_preserveUVs_default" $MTCV_preserveUVs_default;
+		}
+		// Curve CVs
+		if (`checkBoxGrp -q -ex CurveCVsCheckboxGrp` == true){
+			int $MTCV_curveCVs_default = `checkBoxGrp -q -v1 CurveCVsCheckboxGrp`;
+			optionVar -iv "MTCV_curveCVs_default" $MTCV_curveCVs_default;
+		}
+		// Search mode
+		if (`optionMenuGrp -q -ex MTCV_SearchMode` == true){
+			int $MTCV_searchMode_default = `optionMenuGrp -q -sl MTCV_SearchMode`;
+			optionVar -iv "MTCV_searchMode_default" $MTCV_searchMode_default;
+		}
+		// Suspend viewport refresh
+		if (`menuItem -q -ex MTCV_SuspendRefresh` == true){
+			int $MTCV_SuspendRefresh = `menuItem -q -cb MTCV_SuspendRefresh`;
+			optionVar -iv "MTCV_SuspendRefresh" $MTCV_SuspendRefresh;
+		}
+		// In-view messages
+		if (`menuItem -q -ex MTCV_InViewMessages` == true){
+			int $MTCV_InViewMessages = `menuItem -q -cb MTCV_InViewMessages`;
+			optionVar -iv "MTCV_InViewMessages" $MTCV_InViewMessages;
+		}
+	}
+	if (`window -ex MTCV_Window`){
+		setFocus MTCV_Window;
+	}
+}
+
+// Query Settings
+global proc string[] MCTV_querySettings(){
+	// Create non-existing optionVar
+	MTCV_saveSettings(0);
+	// Method
+	string $MTCV_method_default = `optionVar -q MTCV_method_default`;
+	// Threshold
+	string $MTCV_threshold_default = `optionVar -q MTCV_threshold_default`;
+	// Threshold max
+	string $MTCV_maxThreshold_default = `optionVar -q MTCV_maxThreshold_default`;
+	// Merge vertices
+	string $MTCV_merge_default = `optionVar -q MTCV_merge_default`;
+	// Preserve UVs
+	string $MTCV_preserveUVs_default = `optionVar -q MTCV_preserveUVs_default`;
+	// Curve CVs
+	string $MTCV_curveCVs_default = `optionVar -q MTCV_curveCVs_default`;
+	// Search mode
+	string $MTCV_searchMode_default = `optionVar -q MTCV_searchMode_default`;
+	// Suspend viewport refresh
+	string $MTCV_SuspendRefresh = `optionVar -q MTCV_SuspendRefresh`;
+	// In-view messages
+	string $MTCV_InViewMessages = `optionVar -q MTCV_InViewMessages`;
+	// Return string array
+	string $MCTV_querySettings[] = {$MTCV_method_default, $MTCV_threshold_default, $MTCV_maxThreshold_default, $MTCV_merge_default, $MTCV_preserveUVs_default, $MTCV_searchMode_default, $MTCV_SuspendRefresh, $MTCV_InViewMessages, $MTCV_curveCVs_default};
+	return $MCTV_querySettings;
+}
+
+global proc MTCV_runMoveToClosestVertex(){
+	// Query optionVar
+	string $MTCV_Settings[] = MCTV_querySettings();
+
+	python("import GENtools.core.general.selections as gsel");
+	string $selType[] = python("gsel.getComponentType(selection=True)");
+
+	// Run MoveToClosestVertex
+	if (stringArrayContains("v", $selType) || !stringArrayContains("puv", $selType)){
+		MoveToClosestVertexFromRadius((float)$MTCV_Settings[1], (int)$MTCV_Settings[3], (int)$MTCV_Settings[4], (int)$MTCV_Settings[8], (int)$MTCV_Settings[5], (int)$MTCV_Settings[6]);
+		repeatLast -ac "MTCV_runMoveToClosestVertex();" -acl "Snap to Closest Vertex";
+	}
+	// Run MatchUVs
+	else{
+		python("import GENtools.tools.MoveToClosestVertex.MoveToClosestVertex as mtcv");
+		python("mtcv.MatchUVs(maxDistance="+(float)$MTCV_Settings[1]/100+")");
+	}
+
+}
+
+global proc MTCV_createUI_sourceTarget(){
+	global string $MTCV_ScriptDirPath;
+	columnLayout -adj true -p MTCV_SettingsForm_Row1 MTCV_SettingsForm_Column1;
+		rowLayout -h 23 -rat 1 "top" 2 -adj 1;
+			text -l "Move sourced vertices to closest selection";
+		setParent ..;
+		//rowLayout -h 27 -nc 2 -cw 1 215;
+		rowLayout -h 27 -nc 2 -cw 1 74 -cat 1 "right" 0 -ct2 "left" "left" -adj 2;
+			text -l "Distance:";
+			floatSliderGrp -l "" -cc "MTCV_saveSettings(1);" -f true -pre 4 -v 10 -min 0 -max 100 -fmx 100000 -cw3 0 60 30 ThresholdFieldGrp;
+		setParent ..;
+		//rowLayout -adj 1 -h 20;
+		rowLayout -h 20 -nc 2 -cw 1 75 -ct2 "left" "left";
+			text -l "";
+			checkBoxGrp -l "" -cc "MTCV_saveSettings(1);" -ncb 1 -l1 "Merge vertices after moving" -v1 false -cw 1 0 MergeVertCheckboxGrp;
+		setParent ..;
+		//rowLayout -adj 1 -h 20;
+		rowLayout -h 20 -nc 2 -cw 1 75 -ct2 "left" "left";
+			text -l "";
+			checkBoxGrp -l "" -cc "MTCV_saveSettings(1);" -ncb 1 -l1 "Preserve UVs" -v1 false -cw 1 0 PreserveUVsCheckboxGrp;
+		setParent ..;
+		rowLayout -h 20 -nc 2 -cw 1 75 -ct2 "left" "left";
+			text -l "";
+			checkBoxGrp -l "" -cc "MTCV_saveSettings(1);" -ncb 1 -l1 "Include curve CVs" -v1 true -cw 1 0 CurveCVsCheckboxGrp;
+		setParent ..;
+	setParent ..;
+	
+	// Buttons Form #1
+	formLayout -p MTCV_ButtonForm MTCV_ButtonForm1;
+	//rowLayout -nc 1 -h 27 -adj 1;
+	iconTextButton -h 23 -l "Load vertices as source" -c "loadVertices();" -fla false -st "textOnly" -rpt true SourceVerticesButton;
+	//setParent ..;
+	//rowLayout -h 40 -nc 2 -cw2 141 141 -ct2 "left" "right" -co2 -1 -1;
+	iconTextButton -l "Move to Selection" -c "MoveSnapVertex(0);" -i ($MTCV_ScriptDirPath+"icons/MTCV_Selection.png") -st "iconOnly" -rpt true MoveToSelectionButton;
+	iconTextButton -l "Move to Source" -c "MoveSnapVertex(1);" -i ($MTCV_ScriptDirPath+"icons/MTCV_Source.png") -st "iconOnly" -rpt true MoveToSourceButton;
+	//setParent ..;
+	setParent ..;
+	
+	// Columns Form Layout
+	formLayout -e
+		-af MTCV_SettingsForm_Column1 "top" 0
+		-af MTCV_SettingsForm_Column1 "left" 0
+		-af MTCV_SettingsForm_Column1 "right" 0
+		-an MTCV_SettingsForm_Column1 "bottom"
+	MTCV_SettingsForm_Row1;
+	
+	// Buttons Form Layout
+	formLayout -e		
+		-af MTCV_ButtonForm1 "top" 0
+		-af MTCV_ButtonForm1 "left" 0
+		-af MTCV_ButtonForm1 "right" 0
+		-af MTCV_ButtonForm1 "bottom" 0
+	MTCV_ButtonForm;
+	formLayout -e
+		-an MoveToSelectionButton "top"
+		-ap MoveToSelectionButton "left" -143 50
+		-an MoveToSelectionButton "right"
+		-af MoveToSelectionButton "bottom" 0
+		
+		-an MoveToSourceButton "top"
+		-ac MoveToSourceButton "left" 1 MoveToSelectionButton
+		-an MoveToSourceButton "right"
+		-af MoveToSourceButton "bottom" 0
+		
+		-an SourceVerticesButton "top"
+		-af SourceVerticesButton "left" 1
+		-af SourceVerticesButton "right" 1
+		-ac SourceVerticesButton "bottom" 3	MoveToSelectionButton
+	MTCV_ButtonForm1;
+}
+
+global proc MTCV_createUI_closestVertices(){
+	columnLayout -adj true -p MTCV_SettingsForm_Row1 MTCV_SettingsForm_Column1;
+		rowLayout -h 23 -rat 1 "top" 2 -adj 1;
+			text -l "Move selected components to closest vertices";
+		setParent ..;
+		//rowLayout -h 27 -nc 2 -cw 1 215;
+		rowLayout -h 27 -nc 2 -cw 1 74 -cat 1 "right" 0 -ct2 "left" "left" -adj 2;
+			text -l "Distance:";
+			floatSliderGrp -l "" -cc "MTCV_saveSettings(1);" -f true -pre 4 -v 10 -min 0 -max 100 -fmx 100000 -cw3 0 60 30 ThresholdFieldGrp;
+		setParent ..;
+		//rowLayout -adj 1 -h 20;
+		rowLayout -h 20 -nc 2 -cw 1 75 -ct2 "left" "left";
+			text -l "";
+			checkBoxGrp -l "" -cc "MTCV_saveSettings(1);" -ncb 1 -l1 "Merge vertices after moving" -v1 false -cw 1 0 MergeVertCheckboxGrp;
+		setParent ..;
+		//rowLayout -adj 1 -h 20;
+		rowLayout -h 20 -nc 2 -cw 1 75 -ct2 "left" "left";
+			text -l "";
+			checkBoxGrp -l "" -cc "MTCV_saveSettings(1);" -ncb 1 -l1 "Preserve UVs" -v1 false -cw 1 0 PreserveUVsCheckboxGrp;
+		setParent ..;
+		rowLayout -h 20 -nc 2 -cw 1 75 -ct2 "left" "left";
+			text -l "";
+			checkBoxGrp -l "" -cc "MTCV_saveSettings(1);" -ncb 1 -l1 "Include curve CVs" -v1 true -cw 1 0 CurveCVsCheckboxGrp;
+		setParent ..;
+		rowLayout -h 27 -nc 2 -cw 1 75 -cat 1 "right" 0 -cat 2 "left" -2 -ct2 "left" "left";
+			text -l "Search mode:";
+			optionMenuGrp -l "" -cc "MTCV_saveSettings(1);" -cw 1 0 MTCV_SearchMode;
+				menuItem -l "Surface";
+				menuItem -l "Volume";
+				menuItem -l "Global";
+			optionMenuGrp -e -sl 3 MTCV_SearchMode;
+		setParent ..;
+	setParent ..;
+	
+	// Buttons Form #1
+	formLayout -p MTCV_ButtonForm MTCV_ButtonForm1;
+	iconTextButton -h 35 -l "Move to Closest Vertex" -c "MTCV_runMoveToClosestVertex();" -fla false -st "textOnly" -rpt true MoveToClosestVertexButton;
+	setParent ..;
+	
+	// Columns Form Layout
+	formLayout -e
+		-af MTCV_SettingsForm_Column1 "top" 0
+		-af MTCV_SettingsForm_Column1 "left" 0
+		-af MTCV_SettingsForm_Column1 "right" 0
+		-an MTCV_SettingsForm_Column1 "bottom"
+	MTCV_SettingsForm_Row1;
+	
+	// Buttons Form Layout
+	formLayout -e		
+		-af MTCV_ButtonForm1 "top" 0
+		-af MTCV_ButtonForm1 "left" 0
+		-af MTCV_ButtonForm1 "right" 0
+		-af MTCV_ButtonForm1 "bottom" 0
+	MTCV_ButtonForm;
+	formLayout -e
+		-an MoveToClosestVertexButton "top"
+		-af MoveToClosestVertexButton "left" 1
+		-af MoveToClosestVertexButton "right" 1
+		-af MoveToClosestVertexButton "bottom" 1
+	MTCV_ButtonForm1;
+}
+
+global proc MTCV_methodChange(){
+	int $MTCV_method_default = `radioButtonGrp -q -sl MTCV_MethodRadioGrp`;
+	int $MTCV_windowHeight = `window -q -h MTCV_Window`;
+	// Delete UI
+	if (`columnLayout -ex MTCV_SettingsForm_Column1`){
+		deleteUI -ctl MTCV_SettingsForm_Column1;
+	}
+	if (`formLayout -ex MTCV_ButtonForm1`){
+		deleteUI -ctl MTCV_ButtonForm1;
+	}
+	// Source/Target
+	if ($MTCV_method_default == 1){
+		MTCV_createUI_sourceTarget();
+	}
+	// Closest vertices
+	else{
+		MTCV_createUI_closestVertices();
+	}
+	evalDeferred("window -e -h "+$MTCV_windowHeight+" MTCV_Window;");
+	// Query optionVar
+	string $MTCV_Settings[] = MCTV_querySettings();
+	// SourceVerticesButton
+	if (`iconTextButton -q -ex SourceVerticesButton` == true){
+		global string $selectedVerticesArray[];
+		if (size($selectedVerticesArray) > 0){
+			iconTextButton -e -bgc 0.43 0.65 0.16 SourceVerticesButton;
+		}
+		else{
+			iconTextButton -e -bgc 0.35 0.35 0.35 SourceVerticesButton;
+		}
+	}
+	// Threshold
+	if (`floatSliderGrp -q -ex ThresholdFieldGrp` == true){
+		floatSliderGrp -e -v ((float)$MTCV_Settings[1]) ThresholdFieldGrp;
+	}
+	// Threshold max
+	if (`floatSliderGrp -q -ex ThresholdFieldGrp` == true){
+		float $MTCV_threshold_default = (float)$MTCV_Settings[1];
+		if ($MTCV_threshold_default > 25){
+			floatSliderGrp -e -max ($MTCV_threshold_default*2) -fmx 100000 ThresholdFieldGrp;
+		}
+		else{
+			floatSliderGrp -e -max 100 -fmx 100000 ThresholdFieldGrp;
+		}
+	}
+	// Merge vertices
+	if (`checkBoxGrp -q -ex MergeVertCheckboxGrp` == true){
+		checkBoxGrp -e -v1 ((int)$MTCV_Settings[3]) MergeVertCheckboxGrp;
+	}
+	// Preserve UVs
+	if (`checkBoxGrp -q -ex PreserveUVsCheckboxGrp` == true){
+		checkBoxGrp -e -v1 ((int)$MTCV_Settings[4]) PreserveUVsCheckboxGrp;
+	}
+	// Curve CVs
+	if (`checkBoxGrp -q -ex CurveCVsCheckboxGrp` == true){
+		checkBoxGrp -e -v1 ((int)$MTCV_Settings[8]) CurveCVsCheckboxGrp;
+	}
+	// Search mode
+	if (`optionMenuGrp -q -ex MTCV_SearchMode` == true){
+		optionMenuGrp -e -sl ((int)$MTCV_Settings[5]) MTCV_SearchMode;
+	}
+	// Save settings
+	MTCV_saveSettings(1);
+}
+
+// Reset Settings
+global proc MTCV_resetSettings(){
+	// Clear global arrays
+	global string $selectedVerticesArray[];
+	global string $targetVerticesArray[];
+	global string $sourceVerticesArray[];
+	clear $selectedVerticesArray;
+	clear $targetVerticesArray;
+	clear $sourceVerticesArray;
+	// Method
+	if (`radioButtonGrp -q -ex MTCV_MethodRadioGrp` == true){
+		radioButtonGrp -e -sl 2 MTCV_MethodRadioGrp;
+	}
+	// Reset Settings
+	MTCV_saveSettings(2);
+	// Create UI
+	MTCV_windowSetup();
+}
+
+global proc MTCV_windowSetup(){
+	// Query optionVar
+	string $MTCV_Settings[] = MCTV_querySettings();
+	// Method
+	if (`radioButtonGrp -q -ex MTCV_MethodRadioGrp` == true){
+		radioButtonGrp -e -sl ((int)$MTCV_Settings[0]) MTCV_MethodRadioGrp;
+	}
+	// Suspend refresh
+	if (`menuItem -q -ex MTCV_SuspendRefresh` == true){
+		menuItem -e -cb ((int)$MTCV_Settings[6]) MTCV_SuspendRefresh;
+	}
+	// In-view messages
+	if (`menuItem -q -ex MTCV_InViewMessages` == true){
+		menuItem -e -cb ((int)$MTCV_Settings[7]) MTCV_InViewMessages;
+	}
+	// Create UI
+	MTCV_methodChange();
+}
+
+// Create window
+global proc MTCV_window(){
+	global string $GENtools_Domain;
+	string $helpUrl = $GENtools_Domain+"/docs/movetoclosestvertex-overview/";
+
+	// Create window
+	if (`window -ex MTCV_Window`){
+		deleteUI -window MTCV_Window;
+	}
+	window -t "Move to Closest Vertex" -mb true -s false -mxb false -tlb true MTCV_Window;
+	
+	// Edit menu
+	menu -l "Edit";
+		menuItem -l "Save Settings" -c "MTCV_saveSettings(1);" -ecr false;
+		menuItem -l "Reset Settings" -c "MTCV_resetSettings();" -ecr false;
+		menuItem -d true;
+		menuItem -l "Suspend viewport refresh" -c "MTCV_saveSettings(1);" -cb true -ecr false MTCV_SuspendRefresh;
+		menuItem -l "In-view messages" -c "MTCV_saveSettings(1);" -cb true -ecr false MTCV_InViewMessages;
+	setParent ..;
+	// Help menu
+	menu -l "Help" -helpMenu true;
+		menuItem -l "Help on Move to Closest Vertex" -i "help.png" -c ("GT_OpenURL(\""+$helpUrl+"\");") -ecr false;
+	setParent ..;
+	
+	// Window Form
+	formLayout MTCV_WindowForm;
+		// Tab Layout #1
+		tabLayout -tv false MTCV_TabLayout;
+		formLayout -w 260 MTCV_TabForm;
+			
+			// Method Row
+			rowLayout -nc 2 -cw 1 62 -cat 1 "right" 0 -ct2 "left" "left" MTCV_MethodRow;
+				text -l "Method:";
+				radioButtonGrp -nrb 2 -cw 1 0 -cw 2 100 -l "" -la2 "Source/Target" "Closest vertices" -onc "MTCV_methodChange();" -sl 2 MTCV_MethodRadioGrp;
+			setParent ..;
+			
+			// Settings Frame
+			frameLayout -l "Settings" -li 5 -cll 0 -bgs 1 -mh 4 -mw 0 -p MTCV_TabForm MTCV_SettingsFrame;
+			formLayout MTCV_SettingsForm;
+				// Settings Form
+				formLayout MTCV_SettingsForm_Row1;
+				setParent ..;
+			setParent ..;
+			setParent ..;
+			
+		setParent ..;
+		setParent ..;
+		// Buttons Form
+		formLayout MTCV_ButtonForm;
+			text -l "";
+		setParent ..;
+	setParent ..;
+	
+	// Window Form Layout
+	formLayout -e
+		-af MTCV_TabLayout "top" 0
+		-af MTCV_TabLayout "left" 0
+		-af MTCV_TabLayout "right" 0
+		-ac MTCV_TabLayout "bottom" 3 MTCV_ButtonForm
+		
+		-an MTCV_ButtonForm "top"
+		-af MTCV_ButtonForm "left" 2
+		-af MTCV_ButtonForm "right" 2
+		-af MTCV_ButtonForm "bottom" 2
+	MTCV_WindowForm;
+	
+	// Tabs Form Layout
+	formLayout -e
+		-af MTCV_MethodRow "top" 2
+		-ap MTCV_MethodRow "left" -139 50
+		-an MTCV_MethodRow "right"
+		-an MTCV_MethodRow "bottom"
+		
+		-ac MTCV_SettingsFrame "top" 2 MTCV_MethodRow
+		-af MTCV_SettingsFrame "left" 2
+		-af MTCV_SettingsFrame "right" 2
+		-an MTCV_SettingsFrame "bottom"
+	MTCV_TabForm;
+	
+	// Settings Form Layout
+	formLayout -e
+		-af MTCV_SettingsForm_Row1 "top" 0
+		-af MTCV_SettingsForm_Row1 "left" 0
+		-af MTCV_SettingsForm_Row1 "right" 0
+		-an MTCV_SettingsForm_Row1 "bottom"
+	MTCV_SettingsForm;
+	
+	window -e -w 292 -h 264 MTCV_Window;
+	MTCV_windowSetup();
+	showWindow MTCV_Window;
+	window -e -rtf 1 -s 0 MTCV_Window;
+	setFocus MTCV_Window;
+}

@@ -1,0 +1,125 @@
+global proc forceCleanUpByCombineResult()
+{
+	confirmDialog -title "Clean Up by Combine" -message "Cleaning is finished."
+    -button "Happy" -defaultButton "Happy";
+}
+
+global proc string forceCleanUpByCombine( string $clnList[] )
+{
+	int $listSize = size($clnList);
+	global string $combineResult = "fault";
+	if ($listSize > 0)
+	{
+		string $parent[] = `listRelatives -fullPath -parent $clnList[0]`;
+		global string $combineResult;
+		string $firstName = `match "[^|]*$" $clnList[0]`;
+		
+		string $proxyCube[] = `polyCube -ch off -o on -w 1 -h 1 -d 1 -cuv 4`;
+		
+		string $group = `group -n "vutGroup#" $clnList $proxyCube`;
+		
+		//string $combined[] = `polyUnite -ch off $group`;
+		string $combined[] = `evalEcho("polyUnite -ch off \""+$group+"\"")`;
+		
+		string $faceToVertex[] = `polyInfo -faceToVertex`;
+		int $sizeFaces = size($faceToVertex);
+		
+		int $start = $sizeFaces - 6;
+		int $end = $sizeFaces - 1;
+		
+		string $deletePart = $combined[0] + ".f[" + $start + ":" + $end + "]";
+		delete $deletePart;
+		
+		$combineResult = `rename $combined[0] $firstName`;
+		delete -ch $combineResult;
+		if($parent[0] != "")
+		{
+			parent $combineResult $parent[0];
+		}
+	}
+	else
+	{
+		error "Nothing to combine.";
+	}
+
+	return $combineResult;
+}
+
+// forceCleanUpByCombine();
+
+global proc ForceCleanUpByCombine_UI()
+{
+	string $selection[] = `ls -sl -l -type "transform"`;
+	string $result = forceCleanUpByCombine( $selection );
+	select $selection;
+}
+
+global proc forceCleanUpSceneByCombineUV(){
+	string $meshes[] = `ls -type "mesh"`;
+	for ($each in $meshes){
+		string $uvSets[] = `polyUVSet -q -allUVSets $each`;
+		for ($uv in $uvSets){
+			int $catch = catchQuiet(`polyUVSet -delete -uvSet $uv $each`);
+		}
+		string $uvSets2[] = `polyUVSet -q -allUVSets $each`;
+		for ($uv in $uvSets2){
+			catchQuiet(`polyUVSet -rename -uvSet $uv -newUVSet "map1" $each`);
+		}
+	}
+	select -cl;
+	forceCleanUpSceneByCombine();
+}
+
+global proc forceCleanUpSceneByCombine()
+{
+	string $meshes[] = `ls -l -type "mesh"`;
+	print("\n");
+	string $transformList[] = { "1", "2" };
+	clear($transformList);
+	int $transformID = 0;
+	
+	for ($each in $meshes){
+		string $transform[] = `listRelatives -fullPath -parent $each`;
+		string $parent[] = `listRelatives -parent $transform[0]`;
+		if (size($transform) > 0){
+			print ($each + " - " + $transform[0] + " - " + $parent[0] + "\n");
+			$transformList[$transformID] = $transform[0];
+			$transformID ++;
+		}
+	}
+	string $transformShortList[] = stringArrayRemoveDuplicates($transformList);
+	
+	print ("\nUnique transforms:\n");
+	for ($each in $transformShortList){	
+		print ($each + "\n");
+		string $selection[];
+		clear($selection);
+		$selection[0] = $each;
+		if(forceCleanUpIsObject($selection[0]) == 0){
+			string $result = forceCleanUpByCombine( $selection );
+		} else {
+			delete $selection;
+		}
+	}
+	forceCleanUpByCombineResult();
+	select $transformShortList;
+}
+
+global proc int forceCleanUpIsObject(string $possibleGroupNode){
+	int $onlyTransforms = true;
+	
+	string $groupChildren[] = `listRelatives -children -path $possibleGroupNode`;
+	
+	if ( size( $groupChildren ) == 0 ) {
+	  print ( "Empty transform.\n" );
+	} else {
+	  // iterate children and see if they're all transforms themselves...
+	  for ( $child in $groupChildren ) {
+	    if ( `nodeType $child` != "transform" ) {
+	      $onlyTransforms = false;
+	      break;
+	    }
+	  }
+	}
+	return $onlyTransforms;
+}

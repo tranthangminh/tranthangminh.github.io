@@ -1,0 +1,4 @@
+//MAX Collections launcher: shelf buttons and the installer source this file.
+//All procedures are in MAX_CollectionsLib.mel; sourcing it loads them and opens the tool (with the
+//update check, once per Maya session). Every part of the tool also opens it when run on its own.
+eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\"");

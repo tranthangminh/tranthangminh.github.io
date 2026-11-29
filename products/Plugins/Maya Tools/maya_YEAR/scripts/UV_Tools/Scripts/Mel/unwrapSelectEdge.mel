@@ -1,0 +1,49 @@
+global proc lbUVUnwarp()
+{
+	// select edge for UV border
+	//
+	string $lbSel0[] = `ls -sl`;
+	// convert to Vertices 31 Edges 32 Face 34 UVs 35;
+	string $lbSelEdge0[] = `filterExpand -ex 1 -sm 32`;
+	// print($lbSelEdge0);
+
+	// get select object;
+	//
+	string $lbSel1[] = `ls -hl`;
+	// print($lbSel1);
+
+	// create UVs -- Automatic Mapping;
+	//
+	string $lbTemp0 = $lbSel1[0] + ".f[*]";
+	select -r $lbTemp0;
+    polyProjection -ch 1 -type Planar -ibd on -kir  -md b $lbTemp0;
+	//polyAutoProjection -lm 0 -pb 0 -ibd 1 -cm 0 -l 2 -sc 1 -o 1 -p 6 -ps 0.2 -ws 0 $lbTemp0;
+
+	// polyMapCut -- cut selected edge;
+	// polyMapSewMove -- sew uselected edge;
+	//
+	select -r $lbSelEdge0;
+	polyMapCut;
+    	//InvertSelection;
+    //polyMapSewMove -nf 10 -lps 0 -ch 1;
+
+	//polyMapSewMove -lps 0;
+
+	// select all UVs
+	//
+	string $lbTemp1 = $lbSel1[0] + ".map[*]";
+	select -r $lbTemp1;
+	string $lbSelUVs0[] = `filterExpand -ex 1 -sm 35`;
+
+
+	u3dUnfold -ite 1 -p 0 -bi 1 -tf 1 -ms 1024 -rs 0;
+
+	// keep ratio;
+	//
+	// polyLayoutUV -fr 1 -l 2 -lm 1 -ps 1 -sc 1 -se 0 -rbf 2;
+	polyMultiLayoutUV -l 2 -psc 2 -rbf 2;
+	polyNormalizeUV;
+
+	select -r $lbSelEdge0;
+}
+lbUVUnwarp;

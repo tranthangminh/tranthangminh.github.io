@@ -1,0 +1,204 @@
+// ===========================================================================
+// Copyright 2021 GENtools. All rights reserved.
+// ===========================================================================
+//
+//	Procedure Name:
+//	AEgtBevelPreviewTemplate
+//
+//	Description Name;
+//	Creates the attribute editor controls for the mesh node
+//
+//	Input Value:
+//	nodeName
+//
+//	Output Value:
+//	None
+//
+
+global proc checkMeshAllowTopologyMod( string $nodeName )
+{
+	int $isLocked[] = `lockNode -q $nodeName`;
+	editorTemplate -dimControl $nodeName "allowTopologyMod" $isLocked[0];
+}
+
+proc setDisplayColorChannelOptionMenu( string $attrName )
+{
+	string $channel = `getAttr $attrName`;
+	int $option = 4; // Diffuse
+	if ( $channel == "color" || $channel == "Diffuse" ) $option = 4;
+	else if ( $channel == "None" ) $option = 1;
+	else if ( $channel == "Ambient" ) $option = 2;
+	else if ( $channel == "Ambient+Diffuse" ) $option = 3;
+	else if ( $channel == "Specular" ) $option = 5;
+	else if ( $channel == "Emission" ) $option = 6;
+
+	if ( `optionMenuGrp -q -exists displayColorChannelOptionMenu` )
+	{
+		optionMenuGrp -e
+			-select $option
+			displayColorChannelOptionMenu;
+	}
+}
+
+global proc setDisplayColorChannelAttribute( string $attrName )
+{
+	string $channel = "Diffuse";
+	int $option = `optionMenuGrp -q -select displayColorChannelOptionMenu`;
+
+	if ( $option == 4 ) $channel = "Diffuse";
+	else if ( $option == 1 ) $channel = "None";
+	else if ( $option == 2 ) $channel = "Ambient";
+	else if ( $option == 3 ) $channel = "Ambient+Diffuse";
+	else if ( $option == 5 ) $channel = "Specular";
+	else if ( $option == 6 ) $channel = "Emission";
+	
+	setAttr -type "string" $attrName $channel;
+}
+
+global proc AEdisplayColorChannelNew ( string $attrName )
+{
+	setUITemplate -pushTemplate attributeEditorTemplate;
+	string $parent = `setParent -q`;
+
+	optionMenuGrp 
+		-label (uiRes("m_AEmeshTemplate.kDisplayColorChannel"))
+		displayColorChannelOptionMenu;
+	menuItem -label (uiRes("m_AEmeshTemplate.kNone")) ;
+	menuItem -label (uiRes("m_AEmeshTemplate.kAmbient"));
+	menuItem -label (uiRes("m_AEmeshTemplate.kAmbientPlusDiffuse"));
+	menuItem -label (uiRes("m_AEmeshTemplate.kDiffuse"));
+	menuItem -label (uiRes("m_AEmeshTemplate.kSpecular"));
+	menuItem -label (uiRes("m_AEmeshTemplate.kEmission"));
+	setDisplayColorChannelOptionMenu( $attrName );
+
+	optionMenuGrp -e
+		-changeCommand ( "setDisplayColorChannelAttribute " + $attrName )
+		displayColorChannelOptionMenu;
+
+	setUITemplate -popTemplate;
+}
+
+global proc AEdisplayColorChannelReplace( string $attrName )
+{
+	optionMenuGrp -e
+		-changeCommand ""
+		displayColorChannelOptionMenu;
+
+	setDisplayColorChannelOptionMenu( $attrName );
+
+	optionMenuGrp -e
+		-changeCommand ( "setDisplayColorChannelAttribute " + $attrName )
+		displayColorChannelOptionMenu;
+}
+
+global proc checkMeshReuseTrianglesAE( string $nodeName )
+{
+	int $val = `getAttr ($nodeName+".reuseTriangles")`;	
+	polyOptions -reuseTriangles $val $nodeName;
+}
+
+global proc AEgtBevelPreviewTemplate( string $nodeName )
+{
+	editorTemplate -beginScrollLayout;
+
+		editorTemplate -beginLayout "Bevel Preview" -collapse false;
+			editorTemplate -beginNoOptimize;
+			editorTemplate -label "Compute in Real-Time" -addControl "realTime";
+			editorTemplate -label "Enable Weighted Normals" -addControl "weightedNormals";
+			editorTemplate -label "Wireframe Color" -addControl "wireColorRGB";
+			editorTemplate -label "Wireframe Opacity" -addControl "wireframeOpacity";
+			editorTemplate -endNoOptimize;
+		editorTemplate -endLayout;
+
+		editorTemplate -beginLayout (uiRes("m_AEmeshTemplate.kMeshComponentDisplay"));
+			/*editorTemplate -beginNoOptimize;
+			editorTemplate -addControl "displayImmediate";
+			editorTemplate -addControl "vertexSize";
+			editorTemplate -addControl "vertexBackfaceCulling";
+			editorTemplate -addControl "backfaceCulling";
+
+			editorTemplate -endNoOptimize;
+	
+			editorTemplate -addSeparator;
+			editorTemplate -addControl "displayEdges";	
+			editorTemplate -addControl "borderWidth";
+	
+			editorTemplate -addSeparator;
+			editorTemplate -beginNoOptimize;
+			editorTemplate -suppress "displayItemNumbers";			
+			editorTemplate -addControl "displayCenter";
+			editorTemplate -addControl "displayTriangles";
+			editorTemplate -addControl "uvSize";
+			editorTemplate -addControl "displayNonPlanar";
+			editorTemplate -label (uiRes("m_AEmeshTemplate.kDisplayInvisibleFaces")) -addControl "displayInvisibleFaces";
+			
+			editorTemplate -addSeparator;*/
+					
+			editorTemplate -addControl "displayColors";
+			editorTemplate -callCustom  "AEdisplayColorChannelNew" "AEdisplayColorChannelReplace" "displayColorChannel";
+			editorTemplate -addControl "materialBlend";				
+			
+			/*editorTemplate -addSeparator;
+			editorTemplate -addControl "normalType";*/
+			editorTemplate -endNoOptimize;
+	
+		editorTemplate -endLayout;
+
+		/*editorTemplate -beginLayout (uiRes("m_AEmeshTemplate.kMeshControls"));
+			editorTemplate -addControl "currentUVSet";
+			editorTemplate -addControl "currentColorSet";
+			editorTemplate -addControl "motionVectorColorSet";
+			editorTemplate -addControl "vertexColorSource";
+			editorTemplate -addControl "allowTopologyMod" "checkMeshAllowTopologyMod";
+			editorTemplate -addControl "quadSplit";
+			editorTemplate -addControl "vertexNormalMethod";
+			editorTemplate -addSeparator;
+			editorTemplate -addControl "displayAlphaAsGreyScale";
+			editorTemplate -addSeparator;
+			if (isLegacyViewportEnabled())
+				editorTemplate -addControl "reuseTriangles" "checkMeshReuseTrianglesAE";
+		editorTemplate -endLayout;*/
+		
+		// include/call base class/node attributes
+		AEsurfaceShapeTemplate $nodeName;
+
+		// supressed attributes
+		editorTemplate -suppress "inMesh";
+		editorTemplate -suppress "outMesh";
+		editorTemplate -suppress "outSmoothMesh";
+		editorTemplate -suppress "cachedInMesh";
+		editorTemplate -suppress "useNumTriangles";
+		editorTemplate -suppress "numTriangles";
+		editorTemplate -suppress "pnts";
+		editorTemplate -suppress "colors";
+		editorTemplate -suppress "colorPerVertex";
+		editorTemplate -suppress "normalPerVertex";
+		editorTemplate -suppress "uvSet";
+		editorTemplate -suppress "normals";
+		editorTemplate -suppress "displayFacesWithGroupId";
+		editorTemplate -suppress "userTrg";
+		editorTemplate -suppress "collisionOffsetVelocityIncrement";
+		editorTemplate -suppress "collisionDepthVelocityIncrement";
+		editorTemplate -suppress "perInstanceIndex";
+		editorTemplate -suppress "perInstanceTag";
+		editorTemplate -suppress "useMeshSculptCache";
+		editorTemplate -suppress "computeFromSculptCache";
+		editorTemplate -suppress "useMeshTexSculptCache";
+		editorTemplate -suppress "freeze";
+
+
+	//editorTemplate -addExtraControls;
+
+	editorTemplate -addDynamicControl "collisionEnable";
+	editorTemplate -addDynamicControl "collisionOffset";
+	editorTemplate -addDynamicControl "collisionDepth";
+	editorTemplate -addDynamicControl "collisionPriority";
+	editorTemplate -addDynamicControl "depthMapEnable";
+	editorTemplate -addDynamicControl "depthMapWeight";
+	editorTemplate -addDynamicControl "displayCollision";
+	AEaddDynRampClothCollision "collisionOffsetVelocityMultiplier";
+	AEaddDynRampClothCollision "collisionDepthVelocityMultiplier";
+
+	editorTemplate -endScrollLayout;
+
+}
