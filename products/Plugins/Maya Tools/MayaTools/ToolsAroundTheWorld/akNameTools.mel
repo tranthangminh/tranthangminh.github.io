@@ -585,12 +585,17 @@ global proc string akRenameGetValueFromPreviewB()
 global proc akNameToolsWindow()
 {
  string $result;
+ //MayaTools colours (MAX_Collections_Theme.mel): frames in the Model tab colour
+ eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+ global float $gMAX_headerModel[], $gMAX_bgControl[];
 //If the window are already exists then delete it.  
  if ((`window -ex akNameToolsWindow`) == true){
      	       deleteUI akNameToolsWindow;
  		}
+ //a size saved by Maya could cut the bottom frames off (the window is not sizeable): always fit the contents
+ if (`windowPref -exists akNameToolsWindow`) windowPref -remove akNameToolsWindow;
   //Name the title of the window also the name we can call it out. 
-     window -title "ak Name Tools Window " -w 484 -sizeable 0 -maximizeButton 0 akNameToolsWindow;
+     window -title "ak Name Tools Window " -w 484 -rtf 1 -sizeable 0 -maximizeButton 0 akNameToolsWindow;
          //=================  
           columnLayout -adjustableColumn true -h 1 -w 1 -columnAttach "both" 1 -columnWidth 1 -columnAlign "center" akRenameColumnLayout1;
            
@@ -602,7 +607,7 @@ global proc akNameToolsWindow()
                  rowColumnLayout -numberOfRows 1 -rowHeight 1 25 -rowAttach 1 "both" 1 -parent akRenameOutFrame0 akRenameRowLayout2; 
                  radioButtonGrp -numberOfRadioButtons 3 -columnAlign3 "left" "left" "left" -labelArray3 "Selected" "Hierarchy" "All" -select 1 -parent akRenameRowLayout2 akRenameRadioGrp1;
                  //====== Renames ===========
-           frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label " Rename option " -parent akRenameOutFrame0 akRenameOutFrame1;
+           frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -collapsable false -label " Rename option " -parent akRenameOutFrame0 akRenameOutFrame1;
            columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1 -columnAlign "center" -parent akRenameOutFrame1 akRenameColumnLayout2;
                  rowColumnLayout -width 1  -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout2 akRenameRowLayout1; 
                  textFieldGrp   -columnWidth 1 80 -label " preview : " -text $result -editable false  -parent akRenameRowLayout1 akRenamePreviewText1; 
@@ -617,7 +622,7 @@ global proc akNameToolsWindow()
 
                  
                 //====== Replace Names ===========
-          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label "Search Replace option" -parent akRenameOutFrame0 akRenameOutFrame2;                  
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -collapsable false -label "Search Replace option" -parent akRenameOutFrame0 akRenameOutFrame2;                  
           columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1  -columnAlign "center" -parent akRenameOutFrame2 akRenameColumnLayout3;       
                  //=================
                  rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout3 akReplaceRowLayout3;  
@@ -629,7 +634,7 @@ global proc akNameToolsWindow()
                  button -label "   Remove   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(2,2);" -parent akReplaceRowLayout4;
                                  
                   //====== Prefix and Suffix Names ===========
-          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label "Prefix Suffix option" -parent akRenameOutFrame0 akRenameOutFrame3;                  
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -collapsable false -label "Prefix Suffix option" -parent akRenameOutFrame0 akRenameOutFrame3;                  
           columnLayout -adjustableColumn true -columnAttach "both" 1 -columnWidth 1  -columnAlign "center" -parent akRenameOutFrame3 akRenameColumnLayout4;       
                  //=================
                  rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 25 -parent akRenameColumnLayout4 akPrefixRowLayout1;  
@@ -649,13 +654,13 @@ global proc akNameToolsWindow()
                  intFieldGrp    -numberOfFields 1 -columnWidth 1 72  -label "   Digit : " -value1 1 -changeCommand "akRenameGetValueFromPreviewB();" -parent akPrefixRowLayout4 akPrefixIntField2;
                  button -label "   Add Digit To Suffix   " -w 120 -h 25 -align "left"  -command "akRenameFuntion(1,5);" -parent akPrefixRowLayout4;
                  //======= Close ==========
-          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor 0.1 0.1 0.2 -collapsable false -label " Remove Name Space " -parent akRenameOutFrame0 akRenameOutFrame4;
+          frameLayout -marginWidth 4 -marginHeight 4 -enable true  -borderStyle "out" -backgroundColor $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -collapsable false -label " Remove Name Space " -parent akRenameOutFrame0 akRenameOutFrame4;
           columnLayout -adjustableColumn true -columnWidth 1 -columnAttach "both" 1 -columnAlign "center" -parent akRenameOutFrame4 akRenameColumnLayout5;       
                  //=================
                  rowColumnLayout -width 1 -numberOfRows 1 -rowHeight 1 32 -parent akRenameColumnLayout5 akRemoveRowLayout1;  
                  button -label " Remove Name Space : " -w 150 -h 32 -align "left"  -command "akClearUpNameSpaces();" -parent akRemoveRowLayout1;
-                 button -label "Undo" -w 150 -h 32 -bgc 0.25 0.25 0.25 -align "left" -command "Undo;" -parent akRemoveRowLayout1;
-                 button -label "Redo" -w 150 -h 32 -bgc 0.2 0.2 0.2 -align "left" -command "Redo;" -parent akRemoveRowLayout1;
+                 button -label "Undo" -w 150 -h 32 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -align "left" -command "Undo;" -parent akRemoveRowLayout1;
+                 button -label "Redo" -w 150 -h 32 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -align "left" -command "Redo;" -parent akRemoveRowLayout1;
                  //button -label "   Close  " -w 150 -h 32 -align "left" -command "deleteUI akNameToolsWindow;" -parent akRemoveRowLayout1;
                  
     //Display the window.            

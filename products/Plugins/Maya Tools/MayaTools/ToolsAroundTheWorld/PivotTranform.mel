@@ -2,22 +2,26 @@ PivotTranformTool;
 global proc PivotTranformTool(){
     if (`window -exists PivotTranformTool`){
         deleteUI PivotTranformTool;}
+    //MayaTools colours (MAX_Collections_Theme.mel): frames in the Model tab colour, X / Y / Z red / green / blue
+    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\""));
+    global float $gMAX_headerModel[], $gMAX_cRedBg[], $gMAX_cGreenBg[], $gMAX_cBlueBg[], $gMAX_cYellowBg[], $gMAX_bgControl[], $gMAX_repeatLast[];
     window -title "Pivot & Tranform" PivotTranformTool;
     
     float $tempPiv[]; 
     
     columnLayout -adj 1;
-        text -h 36 -l "Note: Last selected Object\nwill be used for MATCH and COPY" -bgc .3 .1 .1 -fn "fixedWidthFont";
-        frameLayout -l "Pivot";
+        text -h 36 -l "Note: Last selected Object\nwill be used for MATCH and COPY" -bgc $gMAX_cYellowBg[0] $gMAX_cYellowBg[1] $gMAX_cYellowBg[2] -fn "fixedWidthFont";
+        frameLayout -l "Pivot" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2];
             columnLayout -adj 1;
                 rowLayout -nc 2 -adj 1;
-                    iconTextButton -l "Match Pivot" -h 36 -bgc .2 .2 .2 -i1 "menuIconModify.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"pivot\")";
-                    iconTextButton -l "Set Object's Pivot to\ncurrent showing Pivot"  -w 153 -h 36 -bgc .2 .2 .2 -i1 "menuIconModify.png" -st "iconAndTextHorizontal"
+                    iconTextButton -l "Match Pivot" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "menuIconModify.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"pivot\")";
+                    iconTextButton -l "Set Object's Pivot to\ncurrent showing Pivot"  -w 153 -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "menuIconModify.png" -st "iconAndTextHorizontal"
                         -c "$tempPiv = `manipMoveContext -q -p Move`; for ($i in `ls -sl -o`) maintainActiveChangeSelectMode $i 1; PastePivotPosCMD($tempPiv);";
                 setParent ..;
                 rowLayout -nc 2 -adj 1;
-                    iconTextButton -l "GET\nPivot Position" -w 150 -h 36 -bgc .2 .2 .2 -i1 "copySkinWeight.png" -st "iconAndTextHorizontal" -c "$tempPiv = `manipMoveContext -q -p Move`; SelectNone; print $tempPiv;";
-                    iconTextButton -l "PASTE\nPivot Position" -w 153 -h 36 -bgc .2 .2 .2 -i1 "copySkinWeight.png" -st "iconAndTextHorizontal" -c "PastePivotPosCMD($tempPiv);";
+                    iconTextButton -l "GET\nPivot Position" -w 150 -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "copySkinWeight.png" -st "iconAndTextHorizontal" -c "$tempPiv = `manipMoveContext -q -p Move`; SelectNone; print $tempPiv;";
+                    iconTextButton -l "PASTE\nPivot Position" -w 153 -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "copySkinWeight.png" -st "iconAndTextHorizontal" -c "PastePivotPosCMD($tempPiv);";
                 setParent ..;
 separator -style "in";
                 rowLayout -nc 2;
@@ -25,36 +29,36 @@ separator -style "in";
                     checkBox -h 24 -v 1 -l "Move Pivot to Center" MoveCenterPivotCheckBox;
                 setParent ..;
                 gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 103 36;
-                    iconTextButton -bgc .4 .1 .1 -l "Xmax" -c "minMax(0,1)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc .1 .4 .1 -l "Ymax" -c "minMax(1,1)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc .1 .1 .4 -l "Zmax" -c "minMax(2,1)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc .3 .1 .1 -l "Xmin" -c "minMax(0,0)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc .1 .3 .1 -l "Ymin" -c "minMax(1,0)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc .1 .1 .3 -l "Zmin" -c "minMax(2,0)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -l "Xmax" -c "minMax(0,1)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -l "Ymax" -c "minMax(1,1)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -l "Zmax" -c "minMax(2,1)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -l "Xmin" -c "minMax(0,0)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -l "Ymin" -c "minMax(1,0)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -l "Zmin" -c "minMax(2,0)" -st "textOnly" -rpt 1 ;
                 setParent ..;
                 rowLayout -nc 2 -adj 1;
-                    iconTextButton -l "Center Pivot" -w 150 -bgc .2 .2 .2 -c "xform -ws -p true -cp" -i1 "FreezeTransform" -st "iconAndTextHorizontal" -rpt 1 ;
-                    iconTextButton -l "World Origin" -w 153 -bgc .2 .2 .2 -c "xform -ws -piv 0 0 0"  -i1 "FreezeTransform" -st "iconAndTextHorizontal" -rpt 1 ;
+                    iconTextButton -l "Center Pivot" -w 150 -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] -c "xform -ws -p true -cp" -i1 "FreezeTransform" -st "iconAndTextHorizontal" -rpt 1 ;
+                    iconTextButton -l "World Origin" -w 153 -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] -c "xform -ws -piv 0 0 0"  -i1 "FreezeTransform" -st "iconAndTextHorizontal" -rpt 1 ;
                 setParent ..;
             setParent..;
         setParent..;
         //button -l "Advance Setting >>" -c "gridLayout -e -w 150 Setting1GridLayout";
-        frameLayout -l "Tranform";
+        frameLayout -l "Tranform" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2];
         rowLayout -nc 4 -adj 1;
         columnLayout -adj 1 -w 150;
-            iconTextButton -l "MATCH ALL" -h 36 -bgc .2 .2 .2 -i1 "CreativeMarket.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"all\")";
+            iconTextButton -l "MATCH ALL" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "CreativeMarket.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"all\")";
             separator -style "in";
-            iconTextButton -l "MATCH Position" -h 36 -bgc .2 .2 .2 -i1 "move_M.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"position\")";
-            iconTextButton -l "MATCH Rotate" -h 36 -bgc .2 .2 .2 -i1 "rotate_M.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"rotate\")";
-            iconTextButton -l "MATCH Scale" -h 36 -bgc .2 .2 .2 -i1 "scale_M.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"scale\")";
+            iconTextButton -l "MATCH Position" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "move_M.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"position\")";
+            iconTextButton -l "MATCH Rotate" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "rotate_M.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"rotate\")";
+            iconTextButton -l "MATCH Scale" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "scale_M.png" -st "iconAndTextHorizontal" -c "MatchTranformCMD(\"scale\")";
         setParent ..;
 separator -style "single" -h 144;
         columnLayout -adj 1 -w 150;
-            iconTextButton -l "COPY ALL" -h 36 -bgc .2 .2 .2 -i1 "CreativeMarket.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"all\")";
+            iconTextButton -l "COPY ALL" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "CreativeMarket.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"all\")";
             separator -style "in";
-            iconTextButton -l "COPY Translate" -h 36 -bgc .2 .2 .2 -i1 "move_M.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"translate\")";
-            iconTextButton -l "COPY Rotate" -h 36 -bgc .2 .2 .2 -i1 "rotate_M.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"rotate\")";
-            iconTextButton -l "COPY Scale" -h 36 -bgc .2 .2 .2 -i1 "scale_M.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"scale\")";
+            iconTextButton -l "COPY Translate" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "move_M.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"translate\")";
+            iconTextButton -l "COPY Rotate" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "rotate_M.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"rotate\")";
+            iconTextButton -l "COPY Scale" -h 36 -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -i1 "scale_M.png" -st "iconAndTextHorizontal" -c "CopyTranformCMD(\"scale\")";
         setParent ..;
         /*gridLayout -w 1 -numberOfColumns 3 -cellWidthHeight 50 36 Setting1GridLayout;
             text -l ""; text -l ""; text -l "";
@@ -72,6 +76,8 @@ separator -style "single" -h 144;
         setParent ..;
     setParent ..;
     showWindow PivotTranformTool;
+    //repeat corner (icon bottom left) on every -rpt button, their colours kept
+    if (`exists maxMarkRepeatCorners`) catch(maxMarkRepeatCorners("PivotTranformTool"));
 }
 global proc PivotUpCMD(){
     string $currentCamera = `getPanel -withFocus`;

@@ -2,14 +2,14 @@ RenderScreenshot;
 global proc RenderScreenshot(){
     global float $gMAX_repeatLast[];
     eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
-    global float $gMAX_cCyan[], $gMAX_folder[], $gMAX_bgPrimary[], $gMAX_bgSecondary[], $gMAX_cGreen[], $gMAX_cActive[], $gMAX_cRedBg[], $gMAX_cRed[];
+    global float $gMAX_cCyan[], $gMAX_folder[], $gMAX_bgPrimary[], $gMAX_bgSecondary[], $gMAX_cGreen[], $gMAX_cActive[], $gMAX_cRedBg[], $gMAX_cRed[], $gMAX_headerSetup[];
     if (`window -exists RenderScreenshot`){
         deleteUI RenderScreenshot;}
     window -rtf 1 -title "Screenshot" RenderScreenshot;
     
     
     columnLayout -adj 1;
-    frameLayout -l "Setup Mesh" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2] -cll 0;
+    frameLayout -l "Setup Mesh" -bgc $gMAX_headerSetup[0] $gMAX_headerSetup[1] $gMAX_headerSetup[2] -cll 0;
         columnLayout -adj 1 -bgc $gMAX_bgSecondary[0] $gMAX_bgSecondary[1] $gMAX_bgSecondary[2];
         rowLayout -nc 3 -adj 3;
             columnLayout -adj 1;
@@ -47,7 +47,7 @@ global proc RenderScreenshot(){
         iconTextButton -l "Delete all Screenshot Meshes" -i1 "deleteActive.png" -st "iconAndTextHorizontal" -c "RENDER_DeleteScreenshotMeshses" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2];
         setParent ..;
     setParent ..;
-    frameLayout -l "Screenshot" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+    frameLayout -l "Screenshot" -bgc $gMAX_headerSetup[0] $gMAX_headerSetup[1] $gMAX_headerSetup[2];
         columnLayout -adj 1;
             optionMenu -l "Render Mode:" -h 30 -changeCommand "RENDER_ModeCMD" RenderModeOptionMenu;
                 menuItem -l "Default Material";

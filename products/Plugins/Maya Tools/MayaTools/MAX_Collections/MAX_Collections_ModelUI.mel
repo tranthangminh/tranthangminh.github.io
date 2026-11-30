@@ -72,6 +72,9 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "Assign\nTextures" 
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.png") -style "iconAndTextVertical" -ann "";
+            iconTextButton -h 70 -l "UV Max\nPower"
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/UV_MaxPower/MAX_UVGroups.mel\\\"\")"
+                -i "polyLayoutUV.png" -style "iconAndTextVertical" -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
             /*iconTextButton -l "NitroPoly\nv2.0" 
                 -c "python(\"execfile('\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/NitroPoly.py')\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/NitroPoly.png") -style "iconAndTextVertical" -ann "";
@@ -86,10 +89,21 @@ separator -h 20 -style "in";
         setParent ..; maxFormLayout($toolsGrid1, "-columns 3 -responsive 72"); //columns follow the width
 separator -h 20 -style "in";
         string $toolsGrid2 = `formLayout`;
-            iconTextButton -h 70 -l "unBevel\n1.12"
-                -c "MAX_RunPythonFileCMD(\"Im3dJoe/unBevel1.12.py\")"
+            //unBevel 1.54 (Joe Wu, ToolsAroundTheWorld/unBevel1.54.py) kept but not used: the HS Tool one below
+            /*iconTextButton -h 70 -l "unBevel\n1.54"
+                -c "MAX_RunPythonFileCMD(\"ToolsAroundTheWorld/unBevel1.54.py\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/unBevel.png") -rpt 1 -style "iconAndTextVertical" -ann "";
-                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/unBevel\"";
+                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/unBevel\"";*/
+            //Unbevel, Edge Length, Average: taken out of the HS Tool (ToolsAroundTheWorld/HS_ModelTools)
+            iconTextButton -h 70 -l "Unbevel"
+                -c "MAX_RunPythonModuleCMD(\"ToolsAroundTheWorld/HS_ModelTools\", \"hs_unbevel\", \"open_unbevel_tool()\")"
+                -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/HS_ModelTools/unbevel.png") -style "iconAndTextVertical" -ann "Unbevel Tool (from HS Tool)";
+            iconTextButton -h 70 -l "Edge\nLength"
+                -c "MAX_RunPythonModuleCMD(\"ToolsAroundTheWorld/HS_ModelTools\", \"hs_edge_length\", \"open_edge_length_tool()\")"
+                -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/HS_ModelTools/edge_length.png") -style "iconAndTextVertical" -ann "Edge Length Tool (from HS Tool)";
+            iconTextButton -h 70 -l "Average"
+                -c "MAX_RunPythonModuleCMD(\"ToolsAroundTheWorld/HS_ModelTools\", \"hs_average_line\", \"open_average_line_tool()\")"
+                -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/HS_ModelTools/average_line.png") -style "iconAndTextVertical" -ann "Average Line Tool (from HS Tool)";
             iconTextButton -h 70 -l "Flatten\nModel\nby UV" 
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Im3dJoe/flattenModelbyUV.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png") -style "iconAndTextVertical" -ann "";

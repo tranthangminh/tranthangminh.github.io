@@ -13,6 +13,8 @@ rem  <year> = every Maya version: the year folders already in <maya> and the May
 rem  installed in Program Files. scripts / prefs are merged (same name replaced, others stay);
 rem  the part that gets replaced is first copied to <maya>\<year>\_install_backup\<date_time>\.
 rem  <maya> = MAYA_APP_DIR when set, else <Documents>\maya (OneDrive Documents too).
+rem  prefs / shelves: Maya saves full paths (shelf icons: C:/Users/Max/OneDrive/Documents/maya/...);
+rem  after copying, _install_paths.ps1 sets them to this PC's maya folder and Maya version.
 rem  Only prefs needs Maya closed (Maya writes its prefs again when it quits): MayaTools and scripts
 rem  install while Maya runs (/all then installs them and skips prefs, with a note).
 rem  "Install maya tools by max.bat" runs Install.bat /tools, "Install all scripts.bat" /allscripts.
@@ -180,5 +182,10 @@ if errorlevel 8 (
     set "FAILED=1"
     exit /b 0
 )
-echo   %~1 %~2  done%NOTE%
+rem prefs saved by Maya hold full paths of the PC that saved them (shelf icons...): set them to this PC
+set "PATHNOTE="
+if /I not "%~2"=="scripts" (
+    for /f "usebackq delims=" %%N in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%SRC%_install_paths.ps1" -Src "%SRC%maya_YEAR\%~2" -Dst "%DST%" -Maya "%MAYA%" -Year "%~1"`) do set "PATHNOTE=%%N"
+)
+echo   %~1 %~2  done%NOTE%%PATHNOTE%
 exit /b 0

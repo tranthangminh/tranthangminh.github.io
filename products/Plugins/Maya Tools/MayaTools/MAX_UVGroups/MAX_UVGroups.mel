@@ -1,4 +1,0 @@
-//MAX UV Groups launcher: sources the library, which loads the whole tool and opens the dockable panel.
-//Shelf buttons and MAX Collections source this file. Any other file of the tool also opens it when
-//run on its own (pasted in the Script Editor).
-eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_UVGroups/MAX_UVGroupsLib.mel\"");

@@ -227,6 +227,16 @@ global proc string maxTabLayout(string $tab, string $opts){
 //Returns how many buttons got the corner. lsUI also lists layouts, and objectTypeUI fails on some
 //long layout paths, so the type is checked with "iconTextButton -exists" (false, never an error).
 global proc int maxMarkRepeatButtons(string $root){
+    return maxMarkRepeat($root, "-repeatCorner 1 -bgColor repeatLast");
+}
+
+//The same, corner only: the buttons keep their own background (e.g. X / Y / Z colours of
+//Mirror Helper, Pivot & Transform)
+global proc int maxMarkRepeatCorners(string $root){
+    return maxMarkRepeat($root, "-repeatCorner 1");
+}
+
+global proc int maxMarkRepeat(string $root, string $opts){
     int $count = 0;
     string $controls[] = `lsUI -controls -long`;
     for ($c in $controls){
@@ -235,7 +245,7 @@ global proc int maxMarkRepeatButtons(string $root){
         int $repeat = 0;
         if (!catchQuiet(`iconTextButton -q -rpt $c`)) $repeat = `iconTextButton -q -rpt $c`;
         if ($repeat){
-            maxIconTextButton($c, "-repeatCorner 1 -bgColor repeatLast");
+            maxIconTextButton($c, $opts);
             $count++;
         }
     }

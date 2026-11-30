@@ -34,7 +34,11 @@ global proc MAX_BakeupReminderCheckCMD(){
     int $stepSeconds = 600;
     //level 0 = fine, 1 = 10 min, 2 = 20 min...
     int $level = 0;
-    if ($gMAX_lastBakeupTime > 0) $level = trunc(`timerX -startTime $gMAX_lastBakeupTime` / $stepSeconds);
+    if ($gMAX_lastBakeupTime > 0){
+        //Maya 2019 MEL: a `backtick` result can't go straight into trunc ("Invalid call"), use a typed variable
+        float $elapsed = `timerX -startTime $gMAX_lastBakeupTime`;
+        $level = trunc($elapsed / $stepSeconds);
+    }
     if ($level == $gMAX_bakeupReminderOn) return;                         //touch the UI only when the level changes
     $gMAX_bakeupReminderOn = $level;
     if (!`iconTextButton -exists SaveBakeupButton`) return;

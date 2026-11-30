@@ -22,25 +22,25 @@ global proc MyToolUI(){
 |---|---|---|---|---|
 | `bgPrimary` | #191919 | 0.098 0.098 0.098 | theme.css | Ô path, text box, helpLine |
 | `bgSecondary` | #222222 | 0.133 0.133 0.133 | theme.css | Nền vùng phụ (Setup Mesh, Settings...) |
-| `bgTertiary` | #343434 | 0.204 0.204 0.204 | theme.css | Header nhóm (Working Unit, Camera...), header frame SwapTool / HowToUse / Screenshot Set Up |
+| `bgTertiary` | #343434 | 0.204 0.204 0.204 | theme.css | Header nhóm (Working Unit, Camera...), header frame HowToUse / Screenshot Set Up, nhãn Maps / Prefix / Suffix của Assign Textures |
 | `bgControl` | #5d5d5d | 0.365 0.365 0.365 | MayaTools | Nút thường (màu nút mặc định của Maya, nên nút không set `-bgc` cũng cùng màu) |
 | `repeatLast` | #505050 | 0.314 0.314 0.314 | MayaTools | Nền nút có `-rpt 1` (sáng hơn nền panel, tối hơn nút thường), kèm icon repeat-last góc dưới trái. Trong panel do `maxMarkRepeatButtons` tô |
 | `cRed` | #e9595c | 0.914 0.349 0.361 | MayaTools | Lỗi, OFF, xoá (Auto Save OFF, Undo OFF, Errors found, Delete), nút Save & Bakeup khi quá 10 phút chưa bakeup |
 | `cRedOrange` | #d6806d | 0.839 0.502 0.427 | MayaTools | Tool FX (để sẵn, chưa có nút nào dùng) |
 | `cOrange` | #db9456 | 0.859 0.580 0.337 | MayaTools | Tool Model (nút Store/Get của SwapTool) |
 | `cYellow` | #bfb23a | 0.749 0.698 0.227 | MayaTools | Cảnh báo |
-| `cGreen` | #5fad88 | 0.373 0.678 0.533 | MayaTools | Tool UV (UV Toolkit, Get/Scale texel), trạng thái OK/ON, **trục Y** (nút Axis) |
-| `cCyan` | #48aab5 | 0.282 0.667 0.710 | MayaTools | Tool chung: HS Tool, Checking Tool, Assign Textures |
+| `cGreen` | #5fad88 | 0.373 0.678 0.533 | MayaTools | Tool UV (UV Toolkit, UV Max Power, Get/Scale texel, nút Assign Textures), trạng thái OK/ON, **trục Y** (nút Axis) |
+| `cCyan` | #48aab5 | 0.282 0.667 0.710 | MayaTools | Tool chung: HS Tool, Checking Tool |
 | `cBlue` | #7895cf | 0.471 0.584 0.812 | MayaTools | Thông tin, nút Capture, suffix (AssignTexture), **trục Z** (nút Axis) |
 | `cPurple` | #ae9dd9 | 0.682 0.616 0.851 | MayaTools | Màu phụ |
 | `cActive` | #43ffa3 | 0.263 1.000 0.639 | MayaTools | Đang chọn / đang bật: Working Unit đang dùng, toggle ON ở Attribute Editor, Main Obj, view đang chọn |
-| `c*Bg` | | xem `MAX_Collections_Theme.mel` | MayaTools | Màu trộn 20% vào nền panel #464646 (giống `--c-*-bg`): `cRedBg` OFF / path không tìm thấy, `cGreenBg` / `cBlueBg` radio Y / Z của Bake Pivot, `cCyanBg` toggle tuỳ chọn, `cYellowBg` ô gợi ý |
-| `headerSetup` | #343434 | = `bgTertiary` | MayaTools | Header nhóm tab Setup |
-| `headerModel` | | = `cOrangeBg` | MayaTools | Header nhóm tab Model (Advance Setting) |
+| `c*Bg` | | xem `MAX_Collections_Theme.mel` | MayaTools | Màu trộn 20% vào nền panel #464646 (giống `--c-*-bg`): `cRedBg` OFF / path không tìm thấy, `cGreenBg` / `cBlueBg` radio Y / Z của Bake Pivot, `cCyanBg` toggle tuỳ chọn, `cYellowBg` ô gợi ý (ghi chú Pivot & Transform); `cRedBg` / `cGreenBg` / `cBlueBg` cũng là nút trục X / Y / Z của Mirror Helper, Pivot & Transform; `cGreenBg` / `cBlueBg` ô prefix / suffix của Assign Textures |
+| `headerSetup` | #343434 | = `bgTertiary` | MayaTools | Header nhóm tab Setup; khung cửa sổ Screenshot |
+| `headerModel` | | = `cOrangeBg` | MayaTools | Header nhóm tab Model (Advance Setting); khung cửa sổ Rename, Mirror Helper, Pivot & Transform, Swap Tool |
 | `headerBake` | | = `cRedOrangeBg` | MayaTools | Header nhóm tab Bake (Tools, LNB) |
-| `headerUV` | | = `cGreenBg` | MayaTools | Header nhóm tab UV (Tools, Select by Type, Unfold, Align and Snap) |
+| `headerUV` | | = `cGreenBg` | MayaTools | Header nhóm tab UV (Tools, Select by Type, Unfold, Align and Snap); khung cửa sổ Assign Textures |
 | `headerProj` | | = `cPurpleBg` | MayaTools | Header nhóm tab Proj (Color ID Table) |
-| `repeatCorner` | #999999 | 0.6 0.6 0.6 | MayaTools | Tam giác góc **dưới trái** của nút Repeat Last (`maxIconTextButton -repeatCorner`) |
+| `repeatCorner` | #999999 | 0.6 0.6 0.6 | MayaTools | Tam giác góc **dưới trái** của nút Repeat Last (`maxIconTextButton -repeatCorner`). Nút lặp có màu riêng (trục X / Y / Z) giữ màu, chỉ thêm icon góc: `maxMarkRepeatCorners($window)` |
 | `folder` | #9e7c2e | 0.620 0.486 0.180 | giữ nguyên | Nút mở thư mục |
 | `colorMgmtOn` / `colorMgmtOff` | | 0.282 0.667 0.710 / 0.741 ×3 | giữ nguyên | Nút Color Management |
 

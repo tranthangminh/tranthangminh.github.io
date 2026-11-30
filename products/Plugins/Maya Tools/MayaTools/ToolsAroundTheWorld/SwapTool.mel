@@ -23,7 +23,7 @@ global proc SWAPTOOL_ShowLayer (){
 global proc SwapToolUI(){
     global float $gMAX_repeatLast[];
     eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
-    global float $gMAX_cOrange[], $gMAX_bgTertiary[];
+    global float $gMAX_cOrange[], $gMAX_bgTertiary[], $gMAX_headerModel[];
     
     global string $object01;
     global string $object02;
@@ -33,7 +33,7 @@ global proc SwapToolUI(){
     
     columnLayout -adj 1;
         ////////////////////////////////////////////////////////
-	    frameLayout -l "Layers Management" -cll 1 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -cc "workspaceControl -e -rsh 100 SwapTool";
+	    frameLayout -l "Layers Management" -cll 1 -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -cc "workspaceControl -e -rsh 100 SwapTool";
 	        columnLayout -adj 1;
         	    rowLayout -nc 2 -adj 2;
         	        button -w 120 -h 35 -l "Update" -c "textScrollList -e -ra LayersList; SWAPTOOL_ReadLayers";
@@ -63,7 +63,7 @@ global proc SwapToolUI(){
         	setParent ..;
 	    setParent ..;
         ////////////////////////////////////////////////////////
-	    frameLayout -l "Swap 2 Objects" -cll 1 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -cc "workspaceControl -e -rsh 100 SwapTool";
+	    frameLayout -l "Swap 2 Objects" -cll 1 -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -cc "workspaceControl -e -rsh 100 SwapTool";
 	        columnLayout -adj 1;
         	    rowLayout -nc 2 -adj 2;
         	        button -w 120 -h 35 -l "Store 2 Objects" -c "SWAPTOOL_StoreCMD();" -ann "Guide: Choose 2 Objects" -bgc $gMAX_cOrange[0] $gMAX_cOrange[1] $gMAX_cOrange[2] Store2ObjsButtton;
@@ -77,7 +77,7 @@ global proc SwapToolUI(){
         	setParent ..;
 	    setParent ..;
     	////////////////////////////////////////////////////////
-    	frameLayout -l "Swap Tool" -cll 1  -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -cc "workspaceControl -e -rsh 100 SwapTool";
+    	frameLayout -l "Swap Tool" -cll 1  -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -cc "workspaceControl -e -rsh 100 SwapTool";
         	columnLayout -adj 1;
             	rowLayout -nc 3 -adj 2;
                     button -w 120 -h 40 -l "Get" -c "SWAPTOOL_GetSelectedObjFN(); workspaceControl -e -rsh 100 SwapTool;" -ann "Guide: Choose more than 2 Objects" -bgc $gMAX_cOrange[0] $gMAX_cOrange[1] $gMAX_cOrange[2];

@@ -29,23 +29,42 @@ function Fix-Paths([string]$t) {
     })
 }
 
-function Get-Ask([string]$ind, [string]$unit, [string]$var) {
-    # with the server helper in the file: ask it first (cached answer, no 20 s wait every time)
+function Get-Ask([string]$ind, [string]$unit, [string]$var, [string]$tag) {
+    # with the server helper in the file: ask it first (quick check, cached answer, no 40 s wait)
     if (-not $script:hasHelper) { return '' }
-    return $ind + $unit + 'if not _maxfix_server_ok(' + $var + ', quiet=True): raise IOError("no server")' + "`n"
+    return $ind + $unit + 'if not _maxfix_server_ok(' + $var + ', quiet=True): raise IOError("no server")  # MAXFIX: quick server check (' + $tag + ')' + "`n"
 }
 
 function Get-Unit([string]$indent) { if ($indent.Contains("`t") -or $indent -eq '') { "`t" } else { "    " } }
 
 $serverHelper = @'
-# MAXFIX: the server can't be reached (other network, working from home...): say so, skip the action.
-# Windows waits ~20 s on a missing network path: the answer is kept for the Maya session.
-_MAXFIX_SERVER = {}
+# MAXFIX helper v2: the server can't be reached (other network, working from home...): say so, skip.
+# Windows waits 20-40 s before it gives up on a missing network path, so the server's file-sharing
+# port (445) is knocked first, 2 s at most in all (outside the office the name points to several
+# public web addresses, each tried in turn: the knock runs in a thread and is not waited for longer).
+# The answer is kept for the whole Maya session, in sys: HSTool_Run reloads this module every time,
+# which would forget a module-level cache.
 def _maxfix_server_ok(path=None, quiet=False):
+	import sys, socket, threading
 	path = path or SERVER_SOURCE_PATH
-	if path not in _MAXFIX_SERVER:
-		_MAXFIX_SERVER[path] = os.path.exists(path)
-	if _MAXFIX_SERVER[path]:
+	cache = sys.__dict__.setdefault("_maxfix_hs_server", {})
+	if path not in cache:
+		host = path.replace("\\", "/").lstrip("/").split("/")[0]
+		if host not in cache:
+			answer = []
+			def knock():
+				try:
+					socket.create_connection((host, 445), 1.5).close()
+					answer.append(True)
+				except Exception:
+					answer.append(False)
+			th = threading.Thread(target=knock)
+			th.daemon = True
+			th.start()
+			th.join(2.0)
+			cache[host] = bool(answer and answer[0])
+		cache[path] = cache[host] and os.path.exists(path)
+	if cache[path]:
 		return True
 	msg = "HardSurface Tool: can't reach the server, skipped.\n" + path
 	print(msg)
@@ -60,16 +79,29 @@ $rules = @(
     @{ n = "paths (OneDrive)"; f = "*"; mark = 'MAXFIX: Maya''s own user folder'; fix = { param($t) Fix-Paths $t } },
     @{ n = "user name"; f = "Model_Tools\ModelTool.py"; mark = 'MAXFIX: Windows user name'; fix = { param($t)
         [regex]::Replace($t, '(?m)^(?<i>[ \t]*)current_user = os\.path\.expanduser\("~"\)\.rsplit\("/", 2\)\[-2\][ \t]*$', { param($x) $i = $x.Groups['i'].Value; "$i# MAXFIX: Windows user name (the home path splits differently on Python 3 and with OneDrive)`n${i}import getpass`n${i}current_user = getpass.getuser()" }) } },
-    @{ n = "server helper"; f = "HardSurface_Tool\HardSurfaceTool.py"; mark = 'def _maxfix_server_ok'; fix = { param($t)
-        [regex]::Replace($t, '(?m)^(SERVER_DATABASE_PATH = [^\n]*\n)', { param($x) $x.Groups[1].Value + "`n" + $serverHelper.Replace("`r`n", "`n") }, 'None') } },
+    @{ n = "server helper"; f = "HardSurface_Tool\HardSurfaceTool.py"; mark = 'MAXFIX helper v2'; fix = { param($t)
+        $helper = $serverHelper.Replace("`r`n", "`n")
+        $old = [regex]::Match($t, "(?ms)^# MAXFIX: the server can't be reached.*?^\treturn False\n\n")
+        if ($old.Success) { return $t.Remove($old.Index, $old.Length).Insert($old.Index, $helper) }     # v1 -> v2
+        [regex]::Replace($t, '(?m)^(SERVER_DATABASE_PATH = [^\n]*\n)', { param($x) $x.Groups[1].Value + "`n" + $helper }, 'None') } },
+    # (not when the open() is already inside a try:, or right after the quick check line)
     @{ n = "version check"; f = "HardSurface_Tool\HardSurfaceTool.py"; mark = 'MAXFIX: no server, update check skipped'; fix = { param($t)
-        [regex]::Replace($t, '(?m)^(?<i>[ \t]*)f = open\((?<p>[^\n]*HS_TOOL_VERSION\.txt[^\n]*)\)[ \t]*\n\k<i>hs_tool_version = f\.read\(\)[ \t]*\n\k<i>f\.close\(\)[ \t]*$', { param($x)
+        [regex]::Replace($t, '(?m)(?<!(?:try:|\(version\))[ \t]*\n)^(?<i>[ \t]*)f = open\((?<p>[^\n]*HS_TOOL_VERSION\.txt[^\n]*)\)[ \t]*\n\k<i>hs_tool_version = f\.read\(\)[ \t]*\n\k<i>f\.close\(\)[ \t]*$', { param($x)
             $i = $x.Groups['i'].Value; $u = Get-Unit $i
-            "$i# MAXFIX: no server, update check skipped (the tool still opens)`n${i}hs_tool_version = TOOL_VERSION`n${i}try:`n$(Get-Ask $i $u "SERVER_SOURCE_PATH")$i${u}f = open($($x.Groups['p'].Value))`n$i${u}hs_tool_version = f.read()`n$i${u}f.close()`n${i}except (IOError, OSError):`n$i${u}print(`"HardSurface Tool: can't reach the server, update check skipped.`")" }) } },
+            "$i# MAXFIX: no server, update check skipped (the tool still opens)`n${i}hs_tool_version = TOOL_VERSION`n${i}try:`n$(Get-Ask $i $u "SERVER_SOURCE_PATH" "version")$i${u}f = open($($x.Groups['p'].Value))`n$i${u}hs_tool_version = f.read()`n$i${u}f.close()`n${i}except (IOError, OSError):`n$i${u}print(`"HardSurface Tool: can't reach the server, update check skipped.`")" }) } },
     @{ n = "setting file"; f = "HardSurface_Tool\HardSurfaceTool.py"; mark = 'MAXFIX: no server, default colors'; fix = { param($t)
         [regex]::Replace($t, '(?m)^(?<i>[ \t]*)if not os\.path\.exists\(LOCAL_SETTING_PATH\):[ \t]*\n(?<j>[ \t]+)shutil\.copy\(SERVER_SETTING_PATH, LOCAL_SETTING_PATH\)[ \t]*$', { param($x)
             $i = $x.Groups['i'].Value; $j = $x.Groups['j'].Value; $u = Get-Unit $j
-            "${i}if not os.path.exists(LOCAL_SETTING_PATH):`n${j}# MAXFIX: no server, default colors`n${j}try:`n$(Get-Ask $j $u "SERVER_DATABASE_PATH")$j${u}shutil.copy(SERVER_SETTING_PATH, LOCAL_SETTING_PATH)`n${j}except (IOError, OSError):`n$j${u}default_setting = {'ui': {'frame_color': [0.7, 0.3, 0.0], 'button_color': [0.4, 0.4, 0.4], 'window_color': [0.25, 0.25, 0.25]}}`n$j${u}with open(LOCAL_SETTING_PATH, 'w') as json_file:`n$j$u${u}json.dump(default_setting, json_file)" }) } },
+            "${i}if not os.path.exists(LOCAL_SETTING_PATH):`n${j}# MAXFIX: no server, default colors`n${j}try:`n$(Get-Ask $j $u "SERVER_DATABASE_PATH" "setting")$j${u}shutil.copy(SERVER_SETTING_PATH, LOCAL_SETTING_PATH)`n${j}except (IOError, OSError):`n$j${u}default_setting = {'ui': {'frame_color': [0.7, 0.3, 0.0], 'button_color': [0.4, 0.4, 0.4], 'window_color': [0.25, 0.25, 0.25]}}`n$j${u}with open(LOCAL_SETTING_PATH, 'w') as json_file:`n$j$u${u}json.dump(default_setting, json_file)" }) } },
+    # tool already edited by hand (try / except around the server files, no helper): ask the helper first
+    @{ n = "quick check (version)"; f = "HardSurface_Tool\HardSurfaceTool.py"; needsHelper = $true; mark = 'MAXFIX: quick server check (version)'; fix = { param($t)
+        [regex]::Replace($t, '(?m)^(?<i>[ \t]*)try:[ \t]*\n(?<j>[ \t]+)(?<open>f = open\([^\n]*HS_TOOL_VERSION\.txt)', { param($x)
+            $j = $x.Groups['j'].Value
+            $x.Groups['i'].Value + "try:`n" + $j + 'if not _maxfix_server_ok(SERVER_SOURCE_PATH, quiet=True): raise IOError("no server")  # MAXFIX: quick server check (version)' + "`n" + $j + $x.Groups['open'].Value }) } },
+    @{ n = "quick check (setting)"; f = "HardSurface_Tool\HardSurfaceTool.py"; needsHelper = $true; mark = 'MAXFIX: quick server check (setting)'; fix = { param($t)
+        [regex]::Replace($t, '(?m)^(?<i>[ \t]*)try:[ \t]*\n(?<j>[ \t]+)(?<cp>shutil\.copy\(SERVER_SETTING_PATH, LOCAL_SETTING_PATH\))[ \t]*\n(?<k>\k<i>except \(IOError, OSError\):)', { param($x)
+            $j = $x.Groups['j'].Value
+            $x.Groups['i'].Value + "try:`n" + $j + 'if not _maxfix_server_ok(SERVER_DATABASE_PATH, quiet=True): raise IOError("no server")  # MAXFIX: quick server check (setting)' + "`n" + $j + $x.Groups['cp'].Value + "`n" + $x.Groups['k'].Value }) } },
     @{ n = "update all Maya (folders)"; f = "HardSurface_Tool\HardSurfaceTool.py"; mark = 'MAXFIX: every Maya version folder'; fix = { param($t)
         [regex]::Replace($t, '(?m)^(?<i>[ \t]*)robocopy\(SOURCE_PATH_LIST, os\.path\.expanduser\("~"\) \+ "/maya/20\d\d/scripts"\)[ \t]*\n(?:\k<i>robocopy\(SOURCE_PATH_LIST, os\.path\.expanduser\("~"\) \+ "/maya/20\d\d/scripts"\)[ \t]*\n)*', { param($x)
             $i = $x.Groups['i'].Value; $u = Get-Unit $i

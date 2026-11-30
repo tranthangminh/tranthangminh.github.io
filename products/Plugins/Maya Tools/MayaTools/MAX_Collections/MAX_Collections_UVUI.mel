@@ -11,7 +11,13 @@ global proc MAX_UVTabUI()
         separator -style "none" -h 13; //room for the color strip
         catch(maxColumnLayout($tabStrip4, "-topStrip cGreen")); //tab color strip, stays on top while scrolling
     ////////////////////////////////////////////////////////
-    iconTextButton -h 35 -l "UV Toolkit" -c "toggleUVToolkit;" -i "UVtoolKit.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal";
+    //UV Toolkit + UV Max Power: half the width each, they stretch with the panel
+    string $uvTopRow = `formLayout`;
+        iconTextButton -h 35 -l "UV Toolkit" -c "toggleUVToolkit;" -i "UVtoolKit.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal";
+        iconTextButton -h 35 -l "UV Max Power" -i "polyLayoutUV.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal"
+            -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/UV_MaxPower/MAX_UVGroups.mel\\\"\")"
+            -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
+    setParent ..; maxFormLayout($uvTopRow, "-columns 2");
     //Sub tabs (switch tabs), the last opened one is remembered
     separator -h 20 -style "in"; //divider above the sub tabs
     tabLayout -sc "MAX_SubTabChangedCMD(\"MAX_UVSubTabs\")" MAX_UVSubTabs;
@@ -27,9 +33,6 @@ global proc MAX_UVTabUI()
                 -rpt 1 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriDeleteEdgePreserveBorder.mel\\\"\")"
                 -style "iconAndTextHorizontal" -ann "Delete Edge without touching UV";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-254.html\"";
-            iconTextButton -l "UV\nGroups" -i "polyLayoutUV.png"
-                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_UVGroups/MAX_UVGroups.mel\\\"\")"
-                -style "iconAndTextHorizontal" -ann "MAX UV Groups: group UV shells, layout without breaking groups / stacks";
         setParent ..;
 separator -h 20 -style "in";
         gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 92 50;

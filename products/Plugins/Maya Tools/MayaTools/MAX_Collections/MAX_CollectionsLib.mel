@@ -24,9 +24,13 @@ $gMAX_HadMainUI = `exists MAXCollectionsUI`;
 global proc StartToolCMD(){
     if (`workspaceControl -exists MAX_Collections`){
         deleteUI MAX_Collections;}
-    workspaceControl -minimumWidth 330 -minimumHeight 600 -initialWidth 330 -initialHeight 600 -retain false -floating 1
-        -uiScript "if (!`exists MAXCollectionsUI`) eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\\\"\"); MAXCollectionsUI();"
-        MAX_Collections;
+    string $ui = "if (!`exists MAXCollectionsUI`) eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\\\"\"); MAXCollectionsUI();";
+    //Maya 2018's workspaceControl has no -minimumHeight (asked from Maya, not by version number)
+    string $flags = `help workspaceControl`;
+    if (`gmatch $flags "*-minimumHeight*"`)
+        workspaceControl -minimumWidth 330 -minimumHeight 600 -initialWidth 330 -initialHeight 600 -retain false -floating 1 -uiScript $ui MAX_Collections;
+    else
+        workspaceControl -minimumWidth 330 -initialWidth 330 -initialHeight 600 -retain false -floating 1 -uiScript $ui MAX_Collections;
 }
 
 //CHECKING UPDATE TOOL
@@ -83,6 +87,20 @@ global proc MAX_RunPythonFileCMD(string $relPath){
         return;
     }
     python("exec(compile(open(r'" + $pyPath + "', 'rb').read(), r'" + $pyPath + "', 'exec'))");
+}
+
+//Import a Python module of MayaTools (reloaded, so an edited file works without restarting Maya)
+//and call one of its functions. Unlike MAX_RunPythonFileCMD, the module keeps its own names, so
+//its buttons never pick up a same-named function of another script run in __main__.
+//e.g. MAX_RunPythonModuleCMD("ToolsAroundTheWorld/HS_ModelTools", "hs_unbevel", "open_unbevel_tool()")
+global proc MAX_RunPythonModuleCMD(string $folder, string $module, string $call){
+    string $dir = `internalVar -uad` + "scripts/MayaTools/" + $folder;
+    if (`filetest -f ($dir + "/" + $module + ".py")` == 0){
+        warning ("File not found: " + $dir + "/" + $module + ".py");
+        return;
+    }
+    python("import sys, importlib; _p = r'" + $dir + "'; _p in sys.path or sys.path.insert(0, _p); "
+        + "import " + $module + " as _maxm; _maxm = (getattr(importlib, 'reload', None) or reload)(_maxm); _maxm." + $call);
 }
 
 //DATA FILES (FileInformation/*.txt): one "key=value" per line. They are read as plain text,
