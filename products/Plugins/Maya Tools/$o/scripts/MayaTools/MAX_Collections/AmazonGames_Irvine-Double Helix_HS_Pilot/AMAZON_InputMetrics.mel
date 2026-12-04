@@ -1,0 +1,61 @@
+AMAZON_InputMetrics;
+global proc AMAZON_InputFBXMetrics(){
+    string $nameInput = `iconTextButton -q -l MainViewIconTextButton`;
+    print $nameInput;
+    if(`objExists $nameInput` == 0){
+        string $metricsFile = "U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/" + $nameInput + ".FBX";
+        if (`filetest -f $metricsFile` == 0){
+            warning ("File not found: " + $metricsFile);
+            return;
+        }
+        if (!`pluginInfo -q -loaded fbxmaya`) loadPlugin fbxmaya;
+        FBXImport -f $metricsFile -t;
+    }
+}
+global proc AMAZON_InputMetrics(){
+    global float $gMAX_bgPrimary[];
+    if (`window -exists AMAZON_InputMetrics`){
+        deleteUI AMAZON_InputMetrics;}
+    window -title "Input Metrics Meshes" AMAZON_InputMetrics;
+    
+    string $metrics[] = {"Blunderbuss_2H", "Bow_2H", "Gauntlets_1H", "GreatAxe_2H", "Greatsword_2H",
+                                    "KiteShield_1H", "Longsword_1H", "Musket_2H", "Rapier_1H", "RoundShield_1H",
+                                    "Spear_2H", "Staffs_2H", "ThrowingAxe_1H", "TowerShield_1H", "Warhammer_2H",
+                                    //15
+                                    "AzothScepter_1H", "FishingPole_2H", "LoggingAxe_2H", "Pickaxe_2H", "Sickle_1H", "SkinningKnife_1H",
+                                    //21
+                                    "AzothFlute_2H", "Drums_2H", "Guitar_2H", "Mandolin_2H", "URBass_2H"};
+                                    //25
+    rowLayout -nc 2 -adj 2;
+        columnLayout -adj 1;
+            iconTextButton -w 450 -h 460 -l "Blunderbuss_2H" -st "iconAndTextVertical" -i1 "U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/Blunderbuss_2H" MainViewIconTextButton;
+            button -h 60 -l "Import Mesh" -c "AMAZON_InputFBXMetrics";
+        setParent ..;
+        columnLayout -adj 1;
+        frameLayout -l "Weapon" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+            gridLayout -columnsResizable 1 -numberOfColumns 8 -cellWidthHeight 100 115;
+                for ($i = 0; $i < 15; $i++){
+                    iconTextButton -l $metrics[$i] -st "iconAndTextVertical" -i1 ("U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/100" + $metrics[$i])
+                        -c ("iconTextButton -e -l \"" + $metrics[$i] + "\" -i1 \"U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/" + $metrics[$i] + "\" MainViewIconTextButton");
+                }
+            setParent ..;
+        setParent ..;
+        frameLayout -l "Harvesting_Tools" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+            gridLayout -columnsResizable 1 -numberOfColumns 8 -cellWidthHeight 100 115;
+                for ($i = 15; $i < 21; $i++){
+                    iconTextButton -l $metrics[$i] -st "iconAndTextVertical" -i1 ("U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/100" + $metrics[$i])
+                        -c ("iconTextButton -e -l \"" + $metrics[$i] + "\" -i1 \"U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/" + $metrics[$i] + "\" MainViewIconTextButton");
+                }
+            setParent ..;
+        setParent ..;
+        frameLayout -l "Musical_Instruments" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+            gridLayout -columnsResizable 1 -numberOfColumns 8 -cellWidthHeight 100 115;
+                for ($i = 21; $i < 25; $i++){
+                    iconTextButton -l $metrics[$i] -st "iconAndTextVertical" -i1 ("U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/100" + $metrics[$i])
+                        -c ("iconTextButton -e -l \"" + $metrics[$i] + "\" -i1 \"U:/minhtran/MAX_Collections/Projects/AmazonGames_Irvine-Double Helix_HS_Pilot/Metrics/" + $metrics[$i] + "\" MainViewIconTextButton");
+                }
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    showWindow AMAZON_InputMetrics;
+}

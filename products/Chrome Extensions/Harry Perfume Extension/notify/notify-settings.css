@@ -1,0 +1,275 @@
+/* Báo tin nhắn - trang cài đặt (màu lấy từ ../theme.css của Harry Perfume, data-theme trên <html>) */
+body {
+  margin: 0;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+  font-size: 13px;
+}
+
+.ns-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 40px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ns-header {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.ns-logo {
+  width: 40px;
+  height: 40px;
+}
+
+h1 {
+  margin: 0 0 4px 0;
+  font-size: 20px;
+}
+
+h2 {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+}
+
+.ns-sub {
+  margin: 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.ns-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.ns-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.ns-check {
+  display: grid;
+  grid-template-columns: 10px 170px 1fr;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.ns-check-label {
+  font-weight: 700;
+}
+
+.ns-check-detail {
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.ns-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  flex: none;
+}
+
+.ns-ok .ns-dot { background: var(--c-green); }
+.ns-warn .ns-dot { background: var(--c-orange); }
+.ns-off .ns-dot { background: var(--c-red); }
+
+.ns-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.ns-row:first-of-type {
+  border-top: none;
+}
+
+.ns-row small {
+  color: var(--text-secondary);
+}
+
+.ns-row input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold-primary);
+}
+
+select {
+  background: var(--bg-input);
+  color: var(--text-primary);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 4px 6px;
+  font: inherit;
+}
+
+.ns-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ns-btn:hover:not(:disabled) {
+  border-color: var(--gold-primary);
+}
+
+.ns-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.ns-btn-primary {
+  background: var(--gold-primary);
+  border-color: var(--gold-primary);
+  color: var(--text-dark);
+}
+
+.ns-volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ns-volume input[type="range"] {
+  width: 140px;
+  accent-color: var(--gold-primary);
+}
+
+.ns-volume-val {
+  min-width: 36px;
+  text-align: right;
+  color: var(--text-secondary);
+}
+
+.ns-snooze {
+  margin: 8px 0 0 0;
+  color: var(--gold-primary);
+  font-weight: 600;
+}
+
+.ns-sources {
+  display: flex;
+  flex-direction: column;
+}
+
+.ns-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.ns-source:first-child {
+  border-top: none;
+}
+
+.ns-src-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex: none;
+}
+
+.ns-src-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ns-src-name {
+  font-weight: 700;
+}
+
+.ns-src-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.ns-src-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: var(--c-red);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ns-src-count:empty {
+  display: none;
+}
+
+.ns-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  flex: none;
+  cursor: pointer;
+}
+
+.ns-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.ns-switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
+  background: var(--border-color);
+  transition: background 0.2s ease;
+}
+
+.ns-switch span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s ease;
+}
+
+.ns-switch input:checked + span {
+  background: var(--gold-primary);
+}
+
+.ns-switch input:checked + span::after {
+  transform: translateX(14px);
+}
+
+@media (max-width: 600px) {
+  .ns-check { grid-template-columns: 10px 1fr; }
+  .ns-check-detail { grid-column: 2; }
+  .ns-source { flex-wrap: wrap; }
+}

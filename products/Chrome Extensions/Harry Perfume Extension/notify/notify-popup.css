@@ -1,0 +1,201 @@
+/* Báo tin nhắn - popup giữa trang (trong shadow root, xem notify-popup.js). Màu theo theme.css của Harry Perfume:
+   hộp nền tối / sáng, viền + nút "Mở" màu accent vàng, chữ trên nút màu chữ-trên-accent.
+   Chữ và nút to, dễ bấm: tiêu đề 20px, tên nguồn 17px, số tin 15px, nút Mở / Hẹn cao ~42px */
+.overlay {
+  --bg: #1c1c1c;
+  --border: #555555;
+  --text: #f8f8f8;
+  --muted: #cccccc;
+  --accent: #e5c158;
+  --on-accent: #121214;
+  --hover: rgba(255, 255, 255, 0.08);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.55);
+  font-family: 'Segoe UI', Roboto, -apple-system, sans-serif;
+  animation: fade 0.18s ease-out;
+  transition: opacity 0.18s ease;
+}
+
+.overlay.light {
+  --bg: #ffffff;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #b8860b;
+  --on-accent: #0f172a;
+  --hover: rgba(0, 0, 0, 0.05);
+}
+
+.overlay.out {
+  opacity: 0;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Chuông lắc nhẹ mỗi 4 giây, cùng nhịp tiếng chuông */
+@keyframes ring {
+  0%, 12%, 100% { transform: rotate(0); }
+  2% { transform: rotate(14deg); }
+  5% { transform: rotate(-12deg); }
+  8% { transform: rotate(8deg); }
+  10% { transform: rotate(-4deg); }
+}
+
+.box {
+  width: 420px;
+  max-width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: pop 0.2s ease-out;
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 12px 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.bell {
+  font-size: 24px;
+  line-height: 1;
+  transform-origin: 50% 10%;
+  animation: ring 4s ease-in-out infinite;
+}
+
+.head-title {
+  flex: 1;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.list {
+  overflow-y: auto;
+  padding: 4px 18px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.row:first-child {
+  border-top: none;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  object-fit: contain;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.title {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text {
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 14px 18px 18px 18px;
+  border-top: 1px solid var(--border);
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  transition: filter 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+.open {
+  min-height: 42px;
+  padding: 0 24px;
+  font-size: 16px;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--on-accent);
+  flex: none;
+}
+
+.open:hover {
+  filter: brightness(1.08);
+}
+
+.snooze {
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--border);
+}
+
+.snooze:hover {
+  background: var(--hover);
+  border-color: var(--accent);
+}
+
+.gear {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 34px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.gear:hover {
+  background: var(--hover);
+  color: var(--text);
+}

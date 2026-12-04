@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Báo tin nhắn - Harry Perfume</title>
+  <script src="../theme-init.js"></script>
+  <link rel="stylesheet" href="../theme.css">
+  <link rel="stylesheet" href="notify-settings.css">
+</head>
+<body>
+  <main class="ns-page">
+    <header class="ns-header">
+      <img src="../img/icon48.png" alt="" class="ns-logo">
+      <div>
+        <h1>Báo tin nhắn</h1>
+        <p class="ns-sub">Hiện popup giữa trang (ở mọi trang) khi Messenger, Fanpage, Zalo, Shopee Người bán hoặc TikTok Shop Người bán có tin nhắn mới. Các trang chat phải đang mở trong 1 tab Chrome (ghim tab hoặc để chạy nền đều được).</p>
+      </div>
+    </header>
+
+    <!-- Tính năng có đang dùng được không -->
+    <section class="ns-card">
+      <h2>Kiểm tra khả dụng</h2>
+      <div id="nsChecks" class="ns-checks"></div>
+      <button type="button" id="nsTest" class="ns-btn ns-btn-primary">Gửi thông báo thử</button>
+    </section>
+
+    <section class="ns-card">
+      <h2>Cách báo</h2>
+      <label class="ns-row"><span>Popup giữa trang (ở mọi trang)</span><input type="checkbox" id="nsPopup"></label>
+      <label class="ns-row"><span>Thông báo Windows</span><input type="checkbox" id="nsSystem"></label>
+      <label class="ns-row"><span>Giữ tab chat không ngủ đông <small>(chỉ các tab chat bên dưới)</small></span><input type="checkbox" id="nsAwake"></label>
+      <label class="ns-row"><span>Âm thanh <small>(kêu nhẹ mỗi 4 giây tới khi bấm Mở hoặc Hẹn)</small></span><input type="checkbox" id="nsSound"></label>
+      <div class="ns-row">
+        <span>Âm lượng</span>
+        <span class="ns-volume">
+          <input type="range" id="nsVolume" min="5" max="100" step="5">
+          <span id="nsVolumeVal" class="ns-volume-val"></span>
+          <button type="button" id="nsSoundTest" class="ns-btn">Nghe thử</button>
+        </span>
+      </div>
+      <label class="ns-row">
+        <span>Đang mở đúng trang chat có tin mới thì không báo; không động đậy chuột / bàn phím bao lâu thì báo <small>(thu nhỏ Chrome hoặc đang ở phần mềm khác thì báo ngay)</small></span>
+        <select id="nsIdle" class="ns-select">
+          <option value="30">30 giây</option>
+          <option value="60">1 phút</option>
+          <option value="120">2 phút</option>
+          <option value="300">5 phút</option>
+        </select>
+      </label>
+      <p id="nsSnoozeInfo" class="ns-snooze" hidden></p>
+    </section>
+
+    <section class="ns-card">
+      <h2>Trang chat</h2>
+      <div id="nsSources" class="ns-sources"></div>
+    </section>
+  </main>
+
+  <script src="notify-sources.js"></script>
+  <script src="notify-settings.js"></script>
+</body>
+</html>

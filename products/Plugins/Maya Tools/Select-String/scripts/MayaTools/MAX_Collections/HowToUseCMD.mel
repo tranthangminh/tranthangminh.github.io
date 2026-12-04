@@ -1,0 +1,134 @@
+HowToUseCMD;
+global proc HowToUseCMD(){
+    global float $gMAX_repeatLast[];
+    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    global float $gMAX_cGreen[], $gMAX_bgTertiary[], $gMAX_bgPrimary[], $gMAX_bgControl[], $gMAX_cCyan[], $gMAX_bgSecondary[], $gMAX_cPurple[], $gMAX_cOrange[];
+    global string $gMAX_HowToUseWindow = "HowToUseWindow";
+    if (`window -exists $gMAX_HowToUseWindow`){
+        deleteUI $gMAX_HowToUseWindow;}
+    string $myWindow = `window  -mnb 0 -mxb 0 -title "Guide" $gMAX_HowToUseWindow`;
+    global int $gMAX_TEMPCount;
+    global string $gMAX_TEMPString;
+    global int $gMAX_TEMPCount2;
+    global string $gMAX_TEMPString2;
+    
+    $gMAX_TEMPCount = 0;
+    $gMAX_TEMPCount2 = 0;
+    $gMAX_TEMPString = "This button can NOT do\n'Repeat Last' action\n\nCount: " + $gMAX_TEMPCount;
+    $gMAX_TEMPString2 = "This button CAN do\n'Repeat Last' action\n\nCount: " + $gMAX_TEMPCount2;
+    columnLayout -adj 1 -co "both" 20;
+        rowLayout -nc 4 -adj 1;
+            columnLayout -adj 1 -w 300;
+                text -h 80 -l "---------\nYou can see this again in \"Help - Quick Help\"\n---------";
+                frameLayout -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -l "Helpline";
+                    text -h 50 -l "Below this text is Helpline.\nThis will show tips or instructions\nwhen you hover your mouse on" -ann "This is explain text";
+                    helpLine -w 300 -h 30 -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2] -ann "This is Helpline";
+                setParent ..;
+                frameLayout -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -l "Buttons";
+                    text -h 25 -l "Repeat Last buttons: lighter gray + repeat icon (bottom left)";
+                    rowLayout -nc 4;
+                        iconTextButton -w 150 -h 90 -label $gMAX_TEMPString -image "teMuteTimeEditor.png"
+                            -c "CountCMD"
+                            -style "iconAndTextVertical" -ann "Pressing 'G' will NOT do Repeat Last" TempButtonRepeat;
+                        iconTextButton -w 150 -h 90 -label $gMAX_TEMPString2 -image "teKeyRefresh.png"
+                            -rpt 1 -c "Count2CMD"
+                            -style "iconAndTextVertical" -ann "Pressing 'G' will do Repeat Last" TempButton2Repeat;
+                    setParent ..;
+                    //Same corner mark as in MAX Collections (looks only, never stops this window)
+                    if (!catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\""))) catch(maxIconTextButton("TempButton2Repeat", "-repeatCorner 1 -bgColor repeatLast"));
+                setParent ..;
+            setParent ..;
+            separator -h 330 -style "single";
+            separator -h 330 -style "single";
+            columnLayout -adj 1;
+                frameLayout -cll 0 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -l "PopupMenu";
+                    rowLayout -nc 2 -adj 1 -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+                        text -l "If your mouse change to this icon.\nRight click for more options.\nTry these examples below.";
+                        image -i "rmbMenu.png";
+                    setParent ..;
+                    rowLayout -nc 2 -adj 1;
+                        iconTextButton -w 100 -l "Circle\nVertex" -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriCircleVertex.png")
+                            -style "iconAndTextHorizontal" -ann "Try Right Click here";
+                            popupMenu;menuItem -l "How to use (this is just a TEST)" -c "";
+                        textScrollList -h 50 -w 150 -allowMultiSelection 1 -ann "Right click to change size" ScrollTest;
+                            popupMenu;
+                                menuItem -l "Reset" -c "textScrollList -e -h 50 -w 150 ScrollTest";
+                                menuItem -l "More width" -c "textScrollList -e -w 190 ScrollTest;";
+                                menuItem -l "More rows" -c "textScrollList -e -h 70 ScrollTest";
+                    setParent ..;
+                setParent ..;
+                frameLayout -cll 0 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -l "Setup";
+                    text -h 20 -l "Location of Bakeup, FBX Export and Screenshot is:";
+                    columnLayout -adj 1;
+                    rowLayout -nc 4 -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+                        text -w 80 -al "right" -l "Bakeup:     ";
+                        text -l "%File Location%" -fn "smallPlainLabelFont";
+                        text -l "/_mayaBakeup/" -fn "boldLabelFont";
+                        text -l "file.ma" -fn "obliqueLabelFont";
+                    setParent ..;
+                    rowLayout -nc 4 -bgc $gMAX_bgSecondary[0] $gMAX_bgSecondary[1] $gMAX_bgSecondary[2];
+                        text -w 80 -al "right" -l "FBX Export:     ";
+                        text -l "%File Location%" -fn "smallPlainLabelFont";
+                        text -l "/" -fn "boldLabelFont";
+                        text -l "file.fbx" -fn "obliqueLabelFont";
+                    setParent ..;
+                    rowLayout -nc 4 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+                        text -w 80 -al "right" -l "Screenshot:     ";
+                        text -l "%File Location%" -fn "smallPlainLabelFont";
+                        text -l "/_screenshot/" -fn "boldLabelFont";
+                        text -l "file.jpg" -fn "obliqueLabelFont";
+                    setParent ..;
+                    setParent ..;
+                setParent ..;
+                frameLayout -cll 0 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2] -l "Swap";
+                    text -h 30 -l "In \"Swap Tool\" tab,\nthere are TWO ways to use these button";
+                    columnLayout;
+                        rowLayout -nc 5;
+                            text -w 75 -h 30 -l "";
+                            separator -h 30 -style "single";
+                            text -w 105 -h 30 -l "NO OBJECT\nSelected";
+                            separator -h 30 -style "single";
+                            text -w 105 -h 30 -l "OBJECT(s)\nSelected";
+                        setParent ..;
+                        separator -w 300 -h 5;
+                        rowLayout -nc 5;
+                            button -w 75 -h 40 -bgc $gMAX_cPurple[0] $gMAX_cPurple[1] $gMAX_cPurple[2] -l "Get Group";
+                            separator -h 40 -style "single";
+                            text -w 105 -h 40 -l "Get FIRST\nVisible object" -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+                            separator -h 40 -style "single";
+                            text -w 105 -h 40 -l "Get ALL objects\nin selected GROUP" -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
+                        setParent ..;
+                        separator -w 300 -h 5;
+                        rowLayout -nc 5;
+                            button -w 75 -h 40 -bgc $gMAX_cOrange[0] $gMAX_cOrange[1] $gMAX_cOrange[2] -l "Get Selected\nObjects";
+                            separator -h 40 -style "single";
+                            text -w 105 -h 40 -l "Get ALL\nVisible objects" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+                            separator -h 40 -style "single";
+                            text -w 105 -h 40 -l "Get ALL\nselected Objects" -bgc $gMAX_bgPrimary[0] $gMAX_bgPrimary[1] $gMAX_bgPrimary[2];
+                        setParent ..;
+                    setParent ..;
+                setParent ..;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+    
+    showWindow $gMAX_HowToUseWindow;
+    window -e -w 50 -h 50 $gMAX_HowToUseWindow;
+}
+
+global proc CountCMD(){
+    global int $gMAX_TEMPCount;
+    global string $gMAX_TEMPString;
+    
+    $gMAX_TEMPCount++;
+    $gMAX_TEMPString = "This button can NOT do\n'Repeat Last' action\n\nCount: " + $gMAX_TEMPCount;
+    iconTextButton -e -l $gMAX_TEMPString TempButtonRepeat;
+}
+global proc Count2CMD(){
+    global int $gMAX_TEMPCount2;
+    global string $gMAX_TEMPString2;
+    
+    $gMAX_TEMPCount2++;
+    $gMAX_TEMPString2 = "This button CAN do\n'Repeat Last' action\n\nCount: " + $gMAX_TEMPCount2;
+    iconTextButton -e -l $gMAX_TEMPString2 TempButton2Repeat;
+}

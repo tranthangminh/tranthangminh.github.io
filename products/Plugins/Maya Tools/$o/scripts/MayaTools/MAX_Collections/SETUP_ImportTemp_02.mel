@@ -1,0 +1,6 @@
+proc importfromMAX(){
+	FBXImportUnlockNormals -v true;
+	FBXImportMode -v add;
+	FBXImport -f (`internalVar -uad` + "scripts/TempFBX/MayaMAXTemp_02.FBX") -t ;
+}
+importfromMAX();

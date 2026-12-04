@@ -1,0 +1,437 @@
+/*
+'Maya Icons' MEL script
+
+Author: Carlos Rico Adega - carlos.rico.3d@gmail.com
+First Release Date: October 22, 2014
+
+Copyright (c) 2016 Carlos Rico Adega
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+SCRIPT NAME:
+	craIcons.mel
+
+	Main procedure:
+	    craIcons;
+
+DESCRIPTION:
+		Show Maya icons. Search by name, filter by group, copy the icon name.
+		
+LAUNCH SCRIPT:
+       craIcons; //loads default icons
+       source craIcons;craAllIcons; //loads all icons in Maya
+
+CHANGE LOG:
+
+    Version: 1.0.0
+    Date: October 22, 2014
+        - First release
+        
+    Version: 1.1.0
+    Date: February 5, 2016
+        - Slight UI size change to fit Maya 2016 better
+    Version: 1.2.0 (MAX Collections edit)
+    Date: November 27, 2026
+        - Search box: filters while typing, several words = all must match
+        - Groups (guessed from the icon name, rules in craIconsGroupRules)
+        - Icons are loaded once; searching only rebuilds the grid (all shown, dark background)
+        - Clicked icon name goes to a text field for copying
+        - Resizable window, the grid is rebuilt when the number of columns that fit changes
+*/
+
+//GROUP RULES: "Group name|keyword,keyword,...". A keyword matches anywhere in the lowercase icon
+//name; "^word" matches only at the start. An icon can be in several groups; none = "Other".
+global proc string[] craIconsGroupRules()
+{
+    return {
+        "Node types (Outliner)|^out_",
+        "Polygon / Modeling|poly,mesh,bevel,extrude,bridge,bool,smooth",
+        "UV & Texture|uv,tex,file,place2d,bake",
+        "NURBS & Curves|nurbs,curve,surface,loft,revolve",
+        "Rigging|joint,ik,skin,bind,blendshape,cluster,lattice,wire",
+        "Animation|anim,key,graph,dopesheet,time,motion,play",
+        "Rendering & Shading|render,light,shader,hyper,^ai,camera,material",
+        "FX / Dynamics|nparticle,particle,fluid,ncloth,nucleus,bullet,bifrost,mash,fx",
+        "Selection / Transform|select,move,rotate,scale,snap,pivot,align",
+        "Menus & UI|^menuicon,^sp_,^ae_,tool,toggle,options"
+    };
+}
+
+//Most icons drawn at once (lower it if the grid gets slow). All icons are shown by default.
+global proc int craIconsShowLimit()
+{
+    return 100000;
+}
+
+//Dark background behind the icons: bgSecondary of MAX Collections when its theme is there
+global proc float[] craIconsBgColor()
+{
+    global float $gMAX_bgSecondary[];
+    if (size($gMAX_bgSecondary) < 3 && !`exists MAX_ThemeInitCMD`)
+        catchQuiet(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""));
+    if (size($gMAX_bgSecondary) < 3 && `exists MAX_ThemeInitCMD`) MAX_ThemeInitCMD();
+    if (size($gMAX_bgSecondary) >= 3) return $gMAX_bgSecondary;
+    return {0.133, 0.133, 0.133};
+}
+
+//Lowercase names + group numbers (" 1 5 ") of every loaded icon, computed once per load
+global proc craIconsClassify()
+{
+    global string $gCRA_icons[];
+    global string $gCRA_lower[];
+    global string $gCRA_groups[];
+    global int $gCRA_groupCounts[];
+    clear $gCRA_lower;
+    clear $gCRA_groups;
+    clear $gCRA_groupCounts;
+
+    string $rules[] = craIconsGroupRules();
+    int $ruleCount = size($rules);
+    string $patterns[];     //all patterns, flat
+    int $patternGroup[];    //group number (1..) of each pattern
+    for ($r = 0; $r < $ruleCount; $r++)
+    {
+        string $parts[];
+        tokenize $rules[$r] "|" $parts;
+        string $keywords[];
+        tokenize $parts[1] "," $keywords;
+        for ($k in $keywords)
+        {
+            string $pattern = (`gmatch $k "^*"`) ? (`substring $k 2 (size($k))` + "*") : ("*" + $k + "*");
+            $patterns[size($patterns)] = $pattern;
+            $patternGroup[size($patternGroup)] = $r + 1;
+        }
+    }
+    for ($g = 0; $g <= $ruleCount + 1; $g++) $gCRA_groupCounts[$g] = 0;
+
+    for ($i = 0; $i < size($gCRA_icons); $i++)
+    {
+        string $name = tolower($gCRA_icons[$i]);
+        $gCRA_lower[$i] = $name;
+        string $groups = " ";
+        int $last = 0;
+        for ($p = 0; $p < size($patterns); $p++)
+        {
+            if ($patternGroup[$p] == $last) continue;           //already in this group
+            if (`gmatch $name $patterns[$p]`)
+            {
+                $last = $patternGroup[$p];
+                $groups += $last + " ";
+                $gCRA_groupCounts[$last] += 1;
+            }
+        }
+        if ($groups == " ")
+        {
+            $groups = " " + ($ruleCount + 1) + " ";
+            $gCRA_groupCounts[$ruleCount + 1] += 1;
+        }
+        $gCRA_groups[$i] = $groups;
+    }
+    $gCRA_groupCounts[0] = size($gCRA_icons);
+}
+
+global proc craIconsCmd( int $mode )
+{
+	string $mayaVersion = `about -version`;
+ 	string $craIconsArray[] = `resourceManager -nameFilter "*"`;
+    string $iconPaths[];
+	string $iconpmPaths[];
+
+ 	string $iconPathsStr = `getenv "MAYA_FILE_ICON_PATH"`;
+ 	string $iconpmPathsStr = `getenv "XBMLANGPATH"`;
+ 	if(`about -win`)
+    {
+	    tokenize $iconPathsStr ";" $iconPaths;
+	    tokenize $iconpmPathsStr ";" $iconpmPaths;
+	}
+    else
+    {
+        tokenize $iconPathsStr ":" $iconPaths;
+        tokenize $iconpmPathsStr ":" $iconpmPaths;
+    }
+
+	string $craIconsPaths[] = stringArrayCatenate($iconPaths, $iconpmPaths);
+	$craIconsPaths = stringArrayRemoveDuplicates($craIconsPaths);
+
+	if($mode)
+	{
+        for($i in $craIconsPaths)
+        {
+            $craIconsArray = stringArrayCatenate($craIconsArray, getFileList("-folder",($i + "/"),"-filespec", "*.bmp"));
+            $craIconsArray = stringArrayCatenate($craIconsArray, getFileList("-folder",($i + "/"),"-filespec", "*.png"));
+            $craIconsArray = stringArrayCatenate($craIconsArray, getFileList("-folder",($i + "/"),"-filespec", "*.xpm"));
+        }
+	}
+    $craIconsArray = stringArrayRemoveDuplicates($craIconsArray);
+    $craIconsArray = sort($craIconsArray);
+	print ("\n" + size($craIconsArray) + " icons loaded...\n");
+
+    global string $gCRA_icons[];
+    $gCRA_icons = $craIconsArray;
+    craIconsClassify();
+
+	if(`window -exists craIconsWin`)
+        deleteUI craIconsWin;
+
+	int $craIconsNum = size($craIconsArray);
+	string $title = ($mode ? "All" : "Default") + " Icons in Maya " + $mayaVersion + " - " + $craIconsNum + " icons loaded";
+    window -t $title -mnb 1 -mxb 1 -tlb 1 -w 720 -h 650 -s 1 craIconsWin;
+
+    string $form = `formLayout craIconsMainForm`;
+        string $top = `columnLayout -adj 1 -rowSpacing 3`;
+            rowLayout -nc 4 -adj 1;
+                button -w 150 -h 22 -l "Load Default Maya icons" -c "craIcons";
+                button -w 150 -h 22 -ann "Loads icons from XBMLANGPATH and MAYA_FILE_ICON_PATH environment variables folders" -l "Load All Maya icons" -c "craAllIcons";
+                button -w 150 -h 22 -l "Show icon folders " -c "craShowIconFolders";
+                nodeIconButton -h 22 -w 22 -i "pickOtherObj.png" -ann "About this tool" -c "craAboutIconsTool";
+            setParent ..;
+            rowLayout -nc 4 -adj 2;
+                text -w 45 -l "Search";
+                textField -h 24 -ann "Type part of the name. Several words: all must match" -tcc "craIconsFilter" craIconsSearchTF;
+                button -w 24 -h 24 -l "x" -ann "Clear the search" -c "textField -e -tx \"\" craIconsSearchTF; craIconsFilter";
+                optionMenu -h 24 -cc "craIconsFilter" craIconsGroupOM;
+            setParent ..;
+            rowLayout -nc 3 -adj 3;
+                text -w 170 -l "" -align "left" craIconsCountTX;
+                text -w 60 -l "Selected:";
+                textField -h 22 -ed 1 -ann "Name of the last clicked icon, ready to copy" craIconsNameTF;
+            setParent ..;
+        setParent ..;
+        float $bg[] = craIconsBgColor();
+        scrollLayout -cr 1 -bgc $bg[0] $bg[1] $bg[2] -resizeCommand "craIconsResized" craIconsSL;
+        setParent ..;
+    setParent ..;
+    formLayout -e
+        -attachForm $top "top" 4 -attachForm $top "left" 4 -attachForm $top "right" 4
+        -attachControl craIconsSL "top" 4 $top
+        -attachForm craIconsSL "left" 4 -attachForm craIconsSL "right" 4 -attachForm craIconsSL "bottom" 4
+        $form;
+
+    //Group menu with the number of icons in each group
+    global int $gCRA_groupCounts[];
+    string $rules[] = craIconsGroupRules();
+    menuItem -p craIconsGroupOM -l ("All (" + $gCRA_groupCounts[0] + ")");
+    for ($r = 0; $r < size($rules); $r++)
+    {
+        string $parts[];
+        tokenize $rules[$r] "|" $parts;
+        menuItem -p craIconsGroupOM -l ($parts[0] + " (" + $gCRA_groupCounts[$r + 1] + ")");
+    }
+    menuItem -p craIconsGroupOM -l ("Other (" + $gCRA_groupCounts[size($rules) + 1] + ")");
+
+    showWindow craIconsWin;
+    craIconsFilter();
+}
+
+//Rebuild the grid with the icons matching the search box and the group menu
+global proc craIconsFilter()
+{
+    global string $gCRA_icons[];
+    global string $gCRA_lower[];
+    global string $gCRA_groups[];
+    if (!`window -exists craIconsWin`) return;
+
+    string $words[];
+    //One step per line: tolower() on a backtick query inside tokenize's command syntax failed in Maya
+    string $search = `textField -q -tx craIconsSearchTF`;
+    $search = tolower($search);
+    tokenize $search " " $words;
+    int $group = `optionMenu -q -sl craIconsGroupOM` - 1;   //0 = All
+    int $limit = craIconsShowLimit();
+
+    string $found[];
+    int $total = 0;
+    for ($i = 0; $i < size($gCRA_icons); $i++)
+    {
+        if ($group > 0 && !`gmatch $gCRA_groups[$i] ("* " + $group + " *")`) continue;
+        int $ok = 1;
+        for ($w in $words)
+        {
+            if (!`gmatch $gCRA_lower[$i] ("*" + $w + "*")`)
+            {
+                $ok = 0;
+                break;
+            }
+        }
+        if (!$ok) continue;
+        if ($total < $limit) $found[size($found)] = $gCRA_icons[$i];
+        $total++;
+    }
+
+    string $count = $total + " icons";
+    if ($total > $limit) $count = "Showing " + $limit + " / " + $total + ", type more to narrow";
+    text -e -l $count craIconsCountTX;
+
+    global string $gCRA_shown[];
+    $gCRA_shown = $found;
+    craIconsBuildGrid();
+}
+
+//Column count that fits the scroll area (42 px per icon)
+global proc int craIconsColumnsFit()
+{
+    int $width = `scrollLayout -q -w craIconsSL` - 20;     //minus the scroll bar
+    int $columns = $width / 42;
+    return ($columns < 1) ? 1 : $columns;
+}
+
+//(Re)build the icon grid from $gCRA_shown. A plain gridLayout with a fixed column count:
+//a formLayout with hundreds of attached children was far too slow (every edit relays the form).
+global proc craIconsBuildGrid()
+{
+    global string $gCRA_shown[];
+    global int $gCRA_columns;
+    if (!`scrollLayout -exists craIconsSL`) return;
+    $gCRA_columns = craIconsColumnsFit();
+    waitCursor -state on;
+    if (`layout -exists craIconsGrid`) deleteUI craIconsGrid;
+    setParent craIconsSL;
+    float $bg[] = craIconsBgColor();
+    gridLayout -nc $gCRA_columns -cellWidthHeight 42 42 -bgc $bg[0] $bg[1] $bg[2] craIconsGrid;
+    for ($icon in $gCRA_shown)
+    {
+        string $cmd = "craIconsPick \"" + $icon + "\"";
+        catchQuiet(`nodeIconButton -w 40 -h 40 -image $icon -ann $icon -c $cmd`);
+    }
+    setParent ..;
+    waitCursor -state off;
+}
+
+//Window resized: rebuild only when the number of columns that fit changes
+global proc craIconsResized()
+{
+    global int $gCRA_columns;
+    if (!`scrollLayout -exists craIconsSL`) return;
+    if (craIconsColumnsFit() != $gCRA_columns) craIconsBuildGrid();
+}
+
+//Click on an icon: print its name and put it in the "Selected" field
+global proc craIconsPick(string $icon)
+{
+    print ($icon + "\n");
+    if (`textField -exists craIconsNameTF`) textField -e -tx $icon craIconsNameTF;
+}
+
+global proc craShowIconFolders()        
+{
+        string $iconPaths[];
+        string $iconpmPaths[];
+        
+        string $iconPathsStr = `getenv "MAYA_FILE_ICON_PATH"`;
+        string $iconpmPathsStr = `getenv "XBMLANGPATH"`;
+        
+    if(`about -win`)
+    {
+        tokenize $iconPathsStr ";" $iconPaths;
+        tokenize $iconpmPathsStr ";" $iconpmPaths;
+	}
+    	else
+    	{    
+        tokenize $iconPathsStr ":" $iconPaths;
+        tokenize $iconpmPathsStr ":" $iconpmPaths;
+    }
+            
+    string $craIconsPaths[] = sort(stringArrayCatenate($iconPaths, $iconpmPaths));
+    $craIconsPaths = stringArrayRemoveDuplicates($craIconsPaths);
+    
+    print $craIconsPaths;
+    if (`window -exists craIconPathsWin`)
+        deleteUI craIconPathsWin;
+    
+    window -t "Icon Paths" -s 0 -tlb 1 -wh 500 505 craIconPathsWin;
+    columnLayout -w 500 -h 500 -adj 1;
+        textScrollList -dcc "craIconsOpenPath" -sc "print `textScrollList -q -si craIconsPathsTSL`" -w 500 -h 500 craIconsPathsTSL;
+        popupMenu;
+            menuItem -l "Open path" -c "craIconsOpenPath";
+        setParent -m ..;
+    setParent ..;
+
+    for($crai in $craIconsPaths)
+    {
+        $crai = `substituteAllString $crai "/%B" ""`;
+        if( `filetest -d $crai` )
+            textScrollList -e -a $crai craIconsPathsTSL;
+    }
+
+    showWindow craIconPathsWin;
+    
+    window -e -t ("Icon Paths (" + size(`textScrollList -q -ai craIconsPathsTSL`) + " folders)") -s 0 -tlb 1 -wh 502 502 craIconPathsWin;
+    print (size(`textScrollList -q -ai craIconsPathsTSL`) + " folders. See Script Editor");
+}
+
+global proc craIconsOpenPath()
+{
+	string $craGetCurrentPaths[] = `textScrollList -q -si craIconsPathsTSL`;
+	string $craGetCurrentPath = $craGetCurrentPaths[0];
+	
+    if(`about -linux`)
+        system ("xdg-open " + `toNativePath $craGetCurrentPath` + "&");
+    else if(`about -macOS`)
+        system ("open " + `toNativePath $craGetCurrentPath`);
+    else if(`about -win`)
+        system ("start explorer \"" + `toNativePath $craGetCurrentPath` + "\"");
+}
+
+global proc craIcons()
+{
+    craIconsCmd 0;
+}
+
+global proc craAllIcons()
+{
+    craIconsCmd 1;
+}
+
+global proc craAboutIconsTool()
+{
+	if (`window -exists craAboutIconsToolWin`)
+		deleteUI craAboutIconsToolWin;
+	
+	window -t  "About this Tool" -s 0 -tlb 1 craAboutIconsToolWin;
+	frameLayout -mw 5 -mh 5 -lv 0;
+	frameLayout -mw 5 -mh 5 -lv 0;
+        columnLayout -adj 1;
+            text -l "<font color=gold><h3>Maya Icons</h3></font>";
+            text -l "<font color=steelblue><h3>v1.1.0</h3></font>";
+            text -l "\nShow Maya icons";
+            text -l "";
+            textField -ed 0 -text "   carlos.rico.3d@gmail.com";
+            text -l "";
+            text -l "<font color=indianred><h4>Carlos Rico Adega &copy; 2016</h4></font>";
+            text -l "";
+            rowLayout -nc 2 -adj 1;
+                button -w 70 -l "Downloads" -ann "Free downloads from CreativeCrash.com" -c "showHelp -absolute \"http://www.creativecrash.com/users/charliewales/contributions?tab=free_downloads\"";
+                button -w 70 -ann "Linked[In] profile"-l "Linked[In]" -c "showHelp -absolute \"http://www.linkedin.com/pub/carlos-rico/6/58/325\"";
+            setParent ..;
+            rowLayout -nc 2 -adj 1;
+                button -l "Vimeo" -ann "Vimeo Channel" -c "showHelp -absolute \"https://vimeo.com/channels/749131\"";
+                button -w 70 -l "YouTube" -ann "Youtube Channel" -c "showHelp -absolute \"https://www.youtube.com/channel/UCXnSX8PHpQtwJR-uN-atO3Q\"";
+            setParent ..;      
+        setParent ..;
+        window -e -wh 176 205 craAboutIconsToolWin;
+	showWindow craAboutIconsToolWin;
+}
+
+craIcons;

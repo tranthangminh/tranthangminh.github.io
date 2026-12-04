@@ -6,7 +6,52 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-04
+
+#### Shortcut Master: giao diện tiếng Anh, nút ON / OFF, bảng không giãn ngang, tên gọn
+- Chữ cửa sổ sang tiếng Anh; nút ON / OFF tắt phím tạm thời mà cửa sổ vẫn mở; số phím + tên tab đậm cam; ghi chú 2 dòng. Cột Key hẹp, chỉ cột Command co giãn, không còn thanh cuộn ngang, ghi thao tác dài không làm cửa sổ rộng ra.
+- Nút không có tên riêng tự rút tên gọn (`Combine.mel` → "Combine"). Sửa lỗi bấm phím báo `Invalid use of Maya object "r"`: hotkey chạy nameCommand như MEL, nên lệnh phím giờ là `python("...")`.
+
+#### Tool mới Shortcut Master (nút "Hotkey Memory", Model > Tools)
+- Lưu thao tác Maya vào phím tắt tuỳ ý: nhiều tab, mỗi tab bảng Phím / Tên / Lệnh (mặc định 1–5); "Cài phím tắt" ghi thao tác cuối (live) rồi Set / Huỷ; đổi phím kèm Ctrl / Shift / Alt. Phím chỉ chạy khi cửa sổ mở và chỉ của tab đang mở (bộ hotkey tạm `MAX_ShortcutMaster`, đóng cửa sổ / thoát Maya / sau crash đều trả lại bộ cũ).
+- 27 file `max_sm_*` trong `MAX_Collections/ShortcutMaster/`, dữ liệu ở `Data/shortcuts.json` cạnh tool; `Install.bat` loại folder `Data` khỏi mirror nên cài lại không mất.
+
+### 2026-12-03
+
+#### Loop Count đổi tên Loop Rebuild, tách 6 file vào `MAX_Collections/LoopRebuild/`
+- Tên mới theo Rebuild Curve của Maya (số cạnh, Keep Shape, Even Spacing cho edge loop): nút, cửa sổ, undo chunk `MAX Loop Rebuild`, `open_loop_rebuild()`, `rebuild_loops()` (tên `apply_count` cũ vẫn gọi được). Control và optionVar đổi prefix `MAXLC_` → `MAXLR_`: cài đặt cũ (Keep, Even, góc) về mặc định một lần.
+- `max_loop_count.py` (1 file 1700 dòng) tách thành `max_loop_rebuild.py` (cửa sổ) + `_apply` / `_mesh` / `_shape` / `_loops` / `_base`; file chính tự reload các phần, paste riêng vẫn chạy.
+
+#### Loop Count: chia shape theo kín / hở, cung tròn hở, Freeform đủ cài đặt
+- Circle = loop kín tròn hoặc loop hở nằm trên cung tròn (≥ 45°, 2 đầu giữ, Even rải đều trên cung); Corners = mọi loop kín còn lại (kể cả elip, hình trứng); Freeform = mọi loop hở còn lại. Corner angle không quyết định loại nữa, chỉ quyết định góc nào giữ nhọn.
+- Bảng Freeform có đủ như Corners: Corner angle riêng (`MAXLR_cornerDegFreeform`), Keep Shape, Even Spacing (`MAXLR_evenFreeform`); góc 179 = cong trơn cả góc, 65 = giữ góc vuông.
+
+#### Loop Count: gọn lại, bỏ xem trước, nút shape = cài đặt riêng
+- Bỏ xem trước và các nút Apply, Offset, Commit, Revert: bấm số (hoặc gõ Edges + Enter) là sửa luôn, 1 undo; chỉ giữ Shift (làm lại lần vừa rồi lệch 1 đỉnh).
+- 3 nút Circle / Corners / Freeform không đổi loại nữa: sáng theo shape có trong selection (không có thì tối, không bấm được), bấm để xem cài đặt riêng của shape đó (Circle: Even Spacing; Corners: Corner angle, Keep Shape, Even Spacing; Freeform: Keep Shape); mỗi loop dùng cài đặt của shape của nó. Shape ghi cuối dòng info: `1 loop x 20 edges (Circle)`.
+- Reduce | Increase cách nhau 20px, giữa có vạch dọc; nút gợi ý 12 / 16 / 24 / 32 chữ cam thay vì nền cam. 6 nút số và 3 nút shape rộng bằng nhau (trước đó cột cạnh vạch giữa hẹp hơn).
+
+#### Loop Count: xem trước rồi chốt (đã bỏ phần xem trước, xem mục trên), cửa sổ dựng sẵn 2 cột, góc 65°
+- Bấm số / Apply / Shift / đổi Shape, Even, góc khi lệnh cuối vẫn là của tool thì undo bản xem trước rồi làm lại từ loop gốc (20 → 6 → 24 = 20 → 24, không mất hình tròn). Chốt khi bấm Commit, làm lệnh khác hoặc đổi selection; Revert về loop gốc; sau khi chốt 1 Ctrl+Z vẫn về gốc.
+- Cửa sổ dựng sẵn 6 nút mỗi cột Reduce | Increase (lưới 3 cột, chia theo phần trăm, giãn theo bề ngang) nên không còn mất Even Spacing / Apply ở dưới; dòng info chữ 13px, số cạnh đậm màu cam, mỗi cỡ loop một dòng, cửa sổ cao theo số dòng. Nút 12 / 16 / 24 / 32 màu cam.
+- Chọn nhiều loop khác số cạnh vẫn đề xuất số (tính theo số cạnh nhiều loop có nhất). Góc Corner mặc định 65° (lục giác 60° vẫn là Circle), ai đang lưu 60 tự đổi 65 một lần.
+
+### 2026-12-02
+
+#### Loop Count: nhận diện shape, Even Spacing, mirror, số 2^x / 3·2^x / 9·2^x
+- 3 nút Circle / Corners / Freeform: tự nhận diện (góc > 60°, chỉnh được), bấm để đổi. Even Spacing: Circle rải đều quanh tròn, Corners rải đều từng đoạn giữa các góc, Freeform không rải. Ép Circle cho loop không tròn thì uốn tròn (kiểu Ari Circle Vertex). Apply giữ số cạnh = chỉ rải đều.
+- Đỉnh cố định: đỉnh đang chọn, không thì đỉnh trên đường mirror qua tâm của loop (mặt YZ → XY/XZ theo trục up → mặt còn lại); bỏ / thêm đỉnh đối xứng nên giữ được 2 đỉnh đối diện, trải UV mirror được.
+- Nút số chỉ còn 2^x, 3·2^x, 9·2^x (N/4 → 4N); quá nửa / gấp đôi tự chạy 2 lần trong 1 undo. Sửa ngũ giác khi Giảm / Tăng lần 2 trên lưới đã có tam giác chuyển tiếp, và loop chọn lại sai khi `polyDelEdge -cv` xoá thêm đỉnh.
+
+#### Loop Count: Keep Shape, sửa lỗi mở cửa sổ
+- Checkbox Keep Shape (mặc định bật): khi Tăng, đỉnh mới nằm trên đường cong của loop thay vì giữa cạnh thẳng: tròn vẫn tròn (đúng tuyệt đối), elip sai ~0.2% (giữa cạnh: 3.4%), đoạn thẳng và góc giữ nguyên.
+- Bấm nút Loop Count báo `Value must be greater than or equal to minimum value`: ô Edges đặt 0 mà `min=2`. Bỏ min, nhập < 2 thì cảnh báo.
+- Cylinder nắp n-gon (mặc định Maya): Tăng cắt từ đỉnh mới sang đỉnh kề trong n-gon (tam giác mỏng), nhận nhầm 1 đỉnh nên Keep Shape bỏ sót; chọn cả nắp trên + dưới thì thiếu đỉnh. Giờ n-gon ≥ 6 cạnh không bị cắt (chỉ thêm đỉnh), ngũ giác cắt sang góc đối diện (2 quad), đỉnh mới tìm theo trung điểm.
+
 ### 2026-12-01
+
+#### Loop Count (tool mới, Model > Tools sau Average)
+- Đổi số cạnh của edge loop đang chọn (VD 20 → 10, 24 → 16 / 18 / 20, hoặc tăng 10 → 20) và nối lại lưới: loop song song thành quad, phía còn lại thành tam giác chuyển tiếp; Giảm rồi Tăng về đúng lưới cũ. Nút số "đẹp", Offset / Shift, 1 undo. `MAX_Collections/max_loop_count.py`.
 
 #### MAX UV Groups thành UV Max Power
 - Thư mục `MAX_UVGroups/` đổi thành `UV_MaxPower/` (21 file sửa đường dẫn); tên hiển thị UV Max Power (nút, panel, thông báo, undo). Tên file, proc `MAXUVG_*`, optionVar, set gốc trong scene giữ nguyên.

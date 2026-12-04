@@ -1,0 +1,339 @@
+//MAX Collections procedure library. Procedures, plus the top-level lines at the start and the end:
+//sourcing this file loads the parts (MAX_LoadPartsCMD) and opens the tool (update check once per
+//session, then the panel), like the launcher. Every part also runs on its own (pasted in the
+//Script Editor, or sourced alone): it sources this file. The tool is NOT opened while the parts
+//load, in batch mode, nor during the workspace restore at Maya startup (the panel's uiScript sources
+//this file to build the panel it is restoring) - see MAX_ShouldOpenCMD. Parts (next to this one):
+//  MAX_Collections_UI.mel        the panel frame: menu bar, main tabs, Save & Bakeup bar (MAXCollectionsUI)
+//  MAX_Collections_<Tab>UI.mel   one per tab (Setup, Model, Bake, UV, Proj): builds the tab
+//  MAX_Collections_<Tab>Cmd.mel  the tab's button commands (Setup, Model, Bake, UV)
+//  MAX_Collections_UVMaya2018Fix.mel   Maya 2018 only, after UVCmd
+//  GhostStory_Replay_HS_22/_PROJ_Ghost_CMD.mel   commands of the Ghost Story sub tab
+//Shared with other tools, sourced when a UI is built: MAX_Collections_Theme.mel (colours),
+//MAX_Collections_Widgets.mel (+ .py).
+
+//Was the panel's UI already defined before this file was sourced? No = first load; with the panel
+//already there, that is Maya's startup restore, which must not open it again (MAX_ShouldOpenCMD).
+global int $gMAX_PartsLoading;          //1 while MAX_LoadPartsCMD sources the parts
+global int $gMAX_HadMainUI;
+$gMAX_HadMainUI = `exists MAXCollectionsUI`;
+
+//START TOOL
+//uiScript also runs when Maya restores a saved workspace at startup. This library isn't
+//loaded yet at that time, so the uiScript sources it first.
+global proc StartToolCMD(){
+    if (`workspaceControl -exists MAX_Collections`){
+        deleteUI MAX_Collections;}
+    string $ui = "if (!`exists MAXCollectionsUI`) eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/MAX_CollectionsLib.mel\\\"\"); MAXCollectionsUI();";
+    //Maya 2018's workspaceControl has no -minimumHeight (asked from Maya, not by version number)
+    string $flags = `help workspaceControl`;
+    if (`gmatch $flags "*-minimumHeight*"`)
+        workspaceControl -minimumWidth 330 -minimumHeight 600 -initialWidth 330 -initialHeight 600 -retain false -floating 1 -uiScript $ui MAX_Collections;
+    else
+        workspaceControl -minimumWidth 330 -initialWidth 330 -initialHeight 600 -retain false -floating 1 -uiScript $ui MAX_Collections;
+}
+
+//CHECKING UPDATE TOOL
+//SYS_Version.mel is read as data (its "= <number>;" line) instead of being sourced, so no
+//server code runs on launch. Its format stays the same: older versions still source it.
+global proc float MAX_ReadVersionCMD(string $versionFile){
+    float $version = 0;
+    if (`filetest -f $versionFile` == 0) return $version;
+    int $fileId = `fopen $versionFile "r"`;
+    if ($fileId == 0) return $version;
+    string $line = `fgetline $fileId`;
+    while (size($line) > 0){
+        string $assign = `match "= *[0-9.]+" $line`;
+        if ($assign != ""){
+            string $numberText = `match "[0-9.]+" $assign`;
+            $version = $numberText;
+            break;
+        }
+        $line = `fgetline $fileId`;
+    }
+    fclose $fileId;
+    return $version;
+}
+//Check the server once per Maya session (a missing U: drive can freeze Maya for a while),
+//then open the tool
+global proc MAX_CheckUpdateAndStartCMD(){
+    global int $gMAX_UpdateChecked;
+    string $localVersionFile = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/SYS_Version.mel";
+    string $serverVersionFile = "U:/minhtran/MAX_Collections/MayaTools/MAX_Collections/SYS_Version.mel";
+    if ($gMAX_UpdateChecked == 0){
+        $gMAX_UpdateChecked = 1;
+        float $versionServer = MAX_ReadVersionCMD($serverVersionFile);
+        if (MAX_ReadVersionCMD($localVersionFile) < $versionServer){
+            string $confirmUpdate = `confirmDialog -title "Update Available" -message "New version available!\nDo you want to update now?" -button "Yes" -button "Later" -defaultButton "Yes"`;
+            if ($confirmUpdate == "Yes"){
+                UpdateMaxCollectionCMD(1);
+                //Open the updated version after this procedure ends: re-sourcing the
+                //library while one of its procedures is running isn't safe
+                if (MAX_ReadVersionCMD($localVersionFile) >= $versionServer){
+                    evalDeferred("eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Max_Collections.mel\\\"\")");
+                    return;
+                }
+            }
+        }
+    }
+    StartToolCMD();
+}
+
+//Run a .py file in MayaTools (replaces execfile, works on Python 2 and 3)
+global proc MAX_RunPythonFileCMD(string $relPath){
+    string $pyPath = `internalVar -uad` + "scripts/MayaTools/" + $relPath;
+    if (`filetest -f $pyPath` == 0){
+        warning ("File not found: " + $pyPath);
+        return;
+    }
+    python("exec(compile(open(r'" + $pyPath + "', 'rb').read(), r'" + $pyPath + "', 'exec'))");
+}
+
+//Import a Python module of MayaTools (reloaded, so an edited file works without restarting Maya)
+//and call one of its functions. Unlike MAX_RunPythonFileCMD, the module keeps its own names, so
+//its buttons never pick up a same-named function of another script run in __main__.
+//e.g. MAX_RunPythonModuleCMD("ToolsAroundTheWorld/HS_ModelTools", "hs_unbevel", "open_unbevel_tool()")
+global proc MAX_RunPythonModuleCMD(string $folder, string $module, string $call){
+    string $dir = `internalVar -uad` + "scripts/MayaTools/" + $folder;
+    if (`filetest -f ($dir + "/" + $module + ".py")` == 0){
+        warning ("File not found: " + $dir + "/" + $module + ".py");
+        return;
+    }
+    python("import sys, importlib; _p = r'" + $dir + "'; _p in sys.path or sys.path.insert(0, _p); "
+        + "import " + $module + " as _maxm; _maxm = (getattr(importlib, 'reload', None) or reload)(_maxm); _maxm." + $call);
+}
+
+//DATA FILES (FileInformation/*.txt): one "key=value" per line. They are read as plain text,
+//never run as code, so a value with " or \ can't break the tool.
+global proc string MAX_InfoFolderCMD(){
+    string $folder = `internalVar -uad` + "scripts/FileInformation/";
+    sysFile -makeDir $folder;
+    return $folder;
+}
+global proc int MAX_WriteDataFileCMD(string $path, string $keys[], string $values[]){
+    int $fileId = `fopen $path "w"`;
+    if ($fileId == 0){
+        warning ("Can't write file: " + $path);
+        return 0;
+    }
+    for ($i = 0; $i < size($keys); $i++) fprint $fileId ($keys[$i] + "=" + $values[$i] + "\n");
+    fclose $fileId;
+    return 1;
+}
+//Returns {key0, value0, key1, value1...}, empty when the file doesn't exist
+global proc string[] MAX_ReadDataFileCMD(string $path){
+    string $data[];
+    if (`filetest -f $path` == 0) return $data;
+    int $fileId = `fopen $path "r"`;
+    if ($fileId == 0){
+        warning ("Can't read file: " + $path);
+        return $data;
+    }
+    string $line = `fgetline $fileId`;
+    while (size($line) > 0){
+        $line = substitute("[\r\n]+$", $line, "");
+        string $key = `match "^[^=]+" $line`;
+        //key is everything before the first "=", so a longer line has the "="
+        if ($key != "" && size($line) > size($key)){
+            string $value = "";
+            if (size($line) > size($key) + 1) $value = substring($line, size($key) + 2, size($line));
+            $data[size($data)] = $key;
+            $data[size($data)] = $value;
+        }
+        $line = `fgetline $fileId`;
+    }
+    fclose $fileId;
+    return $data;
+}
+//Old FileInformation/*.mel files (MEL code written by older versions) read the same way,
+//without running them: 'global string $name = "value";' gives key "name" and
+//'$name[0] = "value";' gives key "name[0]". Used once to move them to the .txt files.
+global proc string[] MAX_ReadOldDataFileCMD(string $path){
+    string $data[];
+    if (`filetest -f $path` == 0) return $data;
+    int $fileId = `fopen $path "r"`;
+    if ($fileId == 0) return $data;
+    string $line = `fgetline $fileId`;
+    while (size($line) > 0){
+        string $assign = `match "\\$[A-Za-z0-9_]+(\\[[0-9]+\\])? = [^;]*;" $line`;
+        if ($assign != ""){
+            string $name = `match "^\\$[A-Za-z0-9_]+(\\[[0-9]+\\])?" $assign`;
+            //value: after " = ", before ";"
+            string $value = "";
+            if (size($assign) - 1 >= size($name) + 4) $value = substring($assign, size($name) + 4, size($assign) - 1);
+            if (size($value) >= 2 && startsWith($value, "\"") && endsWith($value, "\"")){
+                if (size($value) == 2) $value = "";
+                else $value = substring($value, 2, size($value) - 1);
+            }
+            $data[size($data)] = substring($name, 2, size($name));
+            $data[size($data)] = $value;
+        }
+        $line = `fgetline $fileId`;
+    }
+    fclose $fileId;
+    return $data;
+}
+global proc string MAX_DataValue(string $data[], string $key){
+    for ($i = 0; $i < size($data) - 1; $i += 2){
+        if ($data[$i] == $key) return $data[$i + 1];
+    }
+    return "";
+}
+
+global proc StackTraceCheck(){
+    if (`stackTrace -q -state` == 0) menuItem -e -label "Stack Trace: OFF" StackTraceMenuItem;
+    else menuItem -e -label "Stack Trace: ON" StackTraceMenuItem;
+}
+
+
+//LOAD IMPORTANT VARIABLES
+//Each step runs on its own: if one fails (missing panel, broken data file...)
+//the other steps still load
+global proc MAXCollectionsLoadCMD() {
+    string $steps[] = {"MAX_LoadUVValuesCMD", "StackTraceCheck",
+        "PROJ_Server_LoadCMD", "PROJ_Ghost_PreviewShaderCMD", "PROJ_Ghost_LoadCMD", "PROJ_Ghost_PathExistCMD",
+        "MAX_LoadCheckButtonsCMD", "MAX_LoadSceneSetupCMD", "MAX_LoadViewSetupCMD", "MAX_LoadHUDStateCMD",
+        "UV_RatioScalePercentCMD", "MAX_BakeupReminderStartCMD"};
+    for ($step in $steps) MAX_TryStepCMD($step);
+}
+//EQUAL COLUMNS / RESPONSIVE GRID: moved to MAX_Collections_Widgets.mel (maxFormLayout). These two names stay so
+//older code keeps working.
+global proc MAX_EqualColumnsCMD(string $form, int $columns){
+    MAX_WidgetsLoadCMD();
+    maxFormLayout($form, "-columns " + $columns);
+}
+global proc MAX_ResponsiveGridCMD(string $form, int $cell, int $columns){
+    MAX_WidgetsLoadCMD();
+    maxFormLayout($form, "-columns " + $columns + " -responsive " + $cell);
+}
+//Source MAX_Collections_Widgets.mel (max widgets) once per session
+global proc MAX_WidgetsLoadCMD(){
+    if (`exists maxFormLayout`) return;
+    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\"");
+}
+//SUB TABS (switch tabs inside a main tab): label the tabs and reopen the last used one
+global proc MAX_SubTabChangedCMD(string $tabLayoutName){
+    optionVar -intValue ("MAX_SubTab_" + $tabLayoutName) `tabLayout -q -selectTabIndex $tabLayoutName`;
+}
+global proc MAX_SubTabEndCMD(string $tabLayoutName, string $labels[]){
+    string $tabs[] = `tabLayout -q -childArray $tabLayoutName`;
+    for ($i = 0; $i < size($tabs) && $i < size($labels); $i++) tabLayout -e -tabLabel $tabs[$i] $labels[$i] $tabLayoutName;
+    int $index = 1;
+    if (`optionVar -exists ("MAX_SubTab_" + $tabLayoutName)`) $index = `optionVar -q ("MAX_SubTab_" + $tabLayoutName)`;
+    if ($index >= 1 && $index <= size($tabs)) tabLayout -e -selectTabIndex $index $tabLayoutName;
+    catch(maxTabLayout($tabLayoutName, "-tabHeight 24")); //taller tabs (looks only)
+}
+global proc MAX_TryStepCMD(string $stepName){
+    if (catch(eval($stepName))) warning ("MAX Collections: " + $stepName + " failed, the other parts still loaded. See Script Editor.");
+}
+
+global proc UpdateMaxCollectionCMD(int $inputValue){
+    string $path = `internalVar -uad`;
+    string $buffer[];
+    tokenize $path "/" $buffer;
+    if($buffer[2] != "minhtran"){
+        global int $gSysCopyResult;
+        int $updated = 0;
+        string $serverSysCopy = "U:/minhtran/MAX_Collections/MayaTools/MAX_Collections/SYS_Copy.mel";
+        if ($inputValue == 1 && `filetest -f $serverSysCopy` == 1){
+            eval("source \"" + $serverSysCopy + "\"");
+            $updated = $gSysCopyResult;
+        }
+        rehash;
+        //eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/Max_Collections.mel\"");
+        if ($updated) confirmDialog -icn "information" -t "Update Completed" -m "Congratulations!\nTool Updated! Let's use <3" -b "OK" -defaultButton "OK";
+        else confirmDialog -icn "warning" -t "Update Failed" -m "Can't copy from U:/minhtran/MAX_Collections/MayaTools.\nYour current tool is unchanged. See Script Editor for details." -b "OK" -defaultButton "OK";
+    }else confirmDialog -icn "information" -t "Can't copy" -m "You are minhtran,\nyou can't do this action =P" -b "OK" -defaultButton "OK";
+}
+
+//PATH / NAME HELPERS (used by the _*_CMD.mel files too)
+global proc string ScenePath(){
+    string $scenePath;
+    string $scenePathFull = `file -q -sn`;
+    string $dirArr[] = stringToStringArray($scenePathFull, "/");
+    stringArrayRemoveAtIndex(size($dirArr)-1, $dirArr);
+    $scenePath = stringArrayToString($dirArr, "/");
+    return ($scenePath + "/");
+}
+//Next number for files named <prefix><number><suffix> in $folder (biggest number + 1).
+//Reads the folder once instead of testing 1, 2, 3... so it stays fast in full folders.
+global proc int MAX_NextFileNumber(string $folder, string $prefix, string $suffix){
+    int $maxNumber = 0;
+    string $files[] = `getFileList -folder $folder -filespec ($prefix + "*" + $suffix)`;
+    for ($f in $files){
+        if (size($f) <= size($prefix) + size($suffix)) continue;
+        if (!startsWith($f, $prefix) || !endsWith($f, $suffix)) continue;
+        string $numberText = substring($f, size($prefix) + 1, size($f) - size($suffix));
+        if (`match "^[0-9]+$" $numberText` == "") continue;
+        int $number = $numberText;
+        if ($number > $maxNumber) $maxNumber = $number;
+    }
+    return $maxNumber + 1;
+}
+//Number as text with leading zeros, e.g. MAX_PadNumber(7, 4) = "0007"
+global proc string MAX_PadNumber(int $number, int $digits){
+    string $text = $number;
+    while (size($text) < $digits) $text = "0" + $text;
+    return $text;
+}
+global proc string ShortName(string $inputString){
+    string $buffer[];
+    tokenize $inputString "|" $buffer;
+    $inputString = $buffer[size($buffer) - 1];
+    return $inputString;
+}
+global proc string FileNameMa(){
+    string $fileName;
+    string $scenePathFull = `file -q -sn`;
+    string $dirArr[] = stringToStringArray($scenePathFull, "/");
+    $fileName = $dirArr[size($dirArr)-1];
+    return $fileName;
+}
+global proc string FileExtention(string $fileName){
+    string $fileExtention;
+    string $dirArr[] = stringToStringArray($fileName, ".");
+    $fileExtention = $dirArr[size($dirArr)-1];
+    return $fileExtention;
+}
+
+//PARTS: source one file next to this one; a missing file is reported, the others still load
+global proc MAX_SourcePartCMD(string $file){
+    string $path = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/" + $file;
+    if (`filetest -f $path` == 0){
+        warning ("MAX Collections: missing " + $path);
+        return;
+    }
+    eval("source \"" + $path + "\"");
+}
+//Every part, commands before the tab that uses them; the Maya 2018 fix right after UVCmd (it
+//replaces procedures of Maya that UVCmd relies on).
+global proc MAX_LoadPartsCMD(){
+    string $parts[] = {"MAX_Collections_UI.mel",
+        "MAX_Collections_SetupCmd.mel", "MAX_Collections_SetupUI.mel",
+        "MAX_Collections_ModelCmd.mel", "MAX_Collections_ModelUI.mel",
+        "MAX_Collections_BakeCmd.mel", "MAX_Collections_BakeUI.mel",
+        "MAX_Collections_UVCmd.mel"};
+    if (getApplicationVersionAsFloat() < 2019) $parts[size($parts)] = "MAX_Collections_UVMaya2018Fix.mel";
+    $parts[size($parts)] = "MAX_Collections_UVUI.mel";
+    $parts[size($parts)] = "MAX_Collections_ProjUI.mel";
+    $parts[size($parts)] = "GhostStory_Replay_HS_22/_PROJ_Ghost_CMD.mel";
+    //while they load, a part does not source this file again (its run-alone line, at its end)
+    global int $gMAX_PartsLoading;
+    int $was = $gMAX_PartsLoading;
+    $gMAX_PartsLoading = 1;
+    for ($p in $parts)
+        if (catch(MAX_SourcePartCMD($p))) warning ("MAX Collections: could not load " + $p);
+    $gMAX_PartsLoading = $was;
+}
+//Open the tool after sourcing this file? Not in batch mode (mayapy), not while the parts load, and
+//not during Maya's startup restore: the panel exists already but its UI was not defined yet (the
+//panel's uiScript is sourcing this file and builds the panel itself right after).
+global proc int MAX_ShouldOpenCMD(){
+    global int $gMAX_PartsLoading, $gMAX_HadMainUI;
+    if (`about -batch` || $gMAX_PartsLoading) return 0;
+    if (`workspaceControl -exists MAX_Collections` && !$gMAX_HadMainUI) return 0;
+    return 1;
+}
+//Top-level (see the top of the file): define the parts, then open the tool like the launcher
+MAX_LoadPartsCMD();
+if (MAX_ShouldOpenCMD()) MAX_CheckUpdateAndStartCMD();

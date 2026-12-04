@@ -1,0 +1,198 @@
+//MAX UV Groups - commands of the Unwrap tab (the tab itself: MAX_UVGroups_UnwrapUI.mel).
+//Part of the library (procedures, plus a run-alone line at the end), sourced by MAX_UVGroupsLib.mel (MAXUVG_LoadParts).
+//Add new commands here as global procs named MAXUVG_Unwrap<Name> and call them from the tab.
+
+//Mesh transforms (long names) of the selection: objects, their children, or the objects of
+//selected components. Each mesh once, in selection order.
+global proc string[] MAXUVG_UnwrapMeshes(){
+    string $out[];
+    string $nodes[] = `ls -sl -o -l`;
+    for ($n in $nodes){
+        string $shapes[] = `listRelatives -ad -type "mesh" -f -ni $n`;
+        if (`nodeType $n` == "mesh") $shapes[size($shapes)] = $n;
+        for ($s in $shapes){
+            if (`getAttr ($s + ".intermediateObject")`) continue;
+            string $parent[] = `listRelatives -p -f $s`;
+            if (size($parent) && stringArrayFind($parent[0], 0, $out) < 0) $out[size($out)] = $parent[0];
+        }
+    }
+    return $out;
+}
+
+//AUTO UNWRAP (one undo step), on the selected meshes:
+// 1. Automatic Mapping (polyAutoProjection, Maya's default options)
+// 2. select the hard edges and cut the UVs there
+// 3. sew the soft edges back as a tree (no tube / closed ball), then Unfold (u3dUnfold)
+// 4. close the slits left inside a piece: the edges that must stay cut are found first (hard edges,
+//    seams between pieces, what keeps a piece flat), the other cut edges of each piece are sewn,
+//    then the mesh is unfolded again (close_slits)
+// 5. straighten grid shells: straight, Unfold along one direction, straight again (check box)
+// 6. the same texel density on every shell (texSetTexelDensity 10 2048, only to even them out)
+// 7. orient the shells: Maya's Orient Shells, then tightest angle and up = +V (orient_shells)
+// 8. unstack the shells (UVUnstackShells)
+// 9. mirror: a symmetric mesh's negative half takes the UVs of the positive half (stacked)
+// 10-12 (check box Stack similar; off = none of them), each mesh on its own:
+// 10. stack similar shells, moved only (stack_similar)
+// 11. orient again, only the stacked shells (orient_shells stacked_only)
+// 12. pack the mesh's pieces (a stack = one piece) into the smallest square, MaxRects (pack_shells)
+// 13-14. one scale for all, each mesh into the smallest block it fits, packed big first; the block of
+//    the biggest mesh starts from the mesh count (100 -> 1x1, 25 -> 2x2, 9 -> 3x3, 4 -> 5x5 cells of
+//    10 per tile) and grows while every mesh still fits in 0-1 (max_uvgroups_unwrap.py grid_layout)
+//The meshes stay selected at the end; the texel reached is printed (px per scene unit at 2048).
+//Keep the list in the Unwrap tab (MAX_UVGroups_UnwrapUI.mel) in step with these steps.
+global proc MAXUVG_AutoUnwrap(){
+    string $meshes[] = MAXUVG_UnwrapMeshes();
+    if (size($meshes) == 0){
+        warning "UV Max Power: Unwrap: select one or more meshes.";
+        return;
+    }
+    global int $gMAXUVG_Quiet;
+    global float $gMAXUVG_UnwrapScale;
+    global string $gMAXUVG_UnwrapSewn, $gMAXUVG_UnwrapMirror, $gMAXUVG_UnwrapBlock, $gMAXUVG_UnwrapOrient;
+    $gMAXUVG_UnwrapScale = 1.0;
+    $gMAXUVG_UnwrapSewn = "";
+    $gMAXUVG_UnwrapMirror = "";
+    $gMAXUVG_UnwrapBlock = "";
+    $gMAXUVG_UnwrapOrient = "";
+    $gMAXUVG_Quiet = 1;                                     //the panel's selection follower keeps still
+    undoInfo -openChunk -chunkName "MAX Auto Unwrap";
+    int $failed = catch(MAXUVG_AutoUnwrapSteps($meshes));
+    polySelectConstraint -m 0;                              //never leave the constraint on
+    undoInfo -closeChunk;
+    selectMode -object;
+    select -r $meshes;
+    $gMAXUVG_Quiet = 0;
+    if ($failed) warning "UV Max Power: Unwrap: a step failed, see Script Editor (Ctrl+Z undoes all of it).";
+    else {
+        string $s[];
+        tokenize $gMAXUVG_UnwrapSewn " " $s;
+        string $sew = (size($s) >= 2) ? (", " + $s[0] + " soft edges sewn, " + $s[1] + " seams kept cut") : "";
+        global string $gMAXUVG_UnwrapSlits;
+        if ($gMAXUVG_UnwrapSlits != "" && $gMAXUVG_UnwrapSlits != "0") $sew += ", " + $gMAXUVG_UnwrapSlits + " slit edges sewn";
+        global string $gMAXUVG_UnwrapStraight;
+        if ($gMAXUVG_UnwrapStraight != "") $sew += ", " + $gMAXUVG_UnwrapStraight + " grid shells straightened";
+        if ($gMAXUVG_UnwrapOrient != "") $sew += ", " + $gMAXUVG_UnwrapOrient + " shells turned";
+        global string $gMAXUVG_UnwrapStacked;
+        if ($gMAXUVG_UnwrapStacked != "") $sew += ", " + $gMAXUVG_UnwrapStacked + " shells stacked";
+        string $mi[];
+        tokenize $gMAXUVG_UnwrapMirror " " $mi;
+        if (size($mi) == 2) $sew += ", " + $mi[0] + " mirrored";
+        string $bl[];
+        tokenize $gMAXUVG_UnwrapBlock " " $bl;
+        if (size($bl) == 3) $sew += ", biggest mesh " + $bl[1] + "x" + $bl[1] + " of " + $bl[2] + " cells per tile";
+        print ("UV Max Power: Unwrap: " + size($meshes) + " mesh(es)" + $sew + ", texel " + (10.0 * $gMAXUVG_UnwrapScale) + " px per unit at 2048.\n");
+    }
+}
+
+//STRAIGHTEN GRID SHELLS (Unwrap frame, one undo step): the grid shells of the selected meshes, or
+//only the shells of the selected faces / UVs, laid as straight grids (max_uvgroups_unwrap.py
+//straighten_selected). $anyShape 0 = full rectangles only (like step 5 of Auto Unwrap), 1 = a
+//square grid of any shape. The selection stays.
+global proc MAXUVG_UnwrapStraighten(int $anyShape){
+    string $keep[] = `ls -sl -l`;
+    undoInfo -openChunk -chunkName "MAX Straighten Grid Shells";
+    string $msg = MAXUVG_Python("straighten_selected(" + ($anyShape ? "True" : "False") + ")");
+    undoInfo -closeChunk;
+    if (size($keep)) select -r $keep;
+    if ($msg == "") $msg = "Straighten grid shells failed, see Script Editor.";
+    MAXUVG_Status($msg);
+}
+
+//The steps of MAXUVG_AutoUnwrap (kept apart so an error still closes the undo chunk)
+global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
+    //1. Automatic Mapping. polyAutoProjection on the faces of each mesh (one mesh per call, it
+    //   refuses several; Maya's default options: 6 planes, layout packed). The menu command
+    //   UVAutomaticProjection depends on the option box and the viewport manip, and made no
+    //   projection when run from a script.
+    for ($m in $meshes) polyAutoProjection -lm 0 -pb 0 -ibd 1 -cm 0 -l 2 -sc 1 -o 1 -p 6 -ps 0.2 -ws 0 ($m + ".f[*]");
+    //2. hard edges -> cut UVs. All edges of the meshes, kept only where hard (-m 2 = filter the
+    //   current selection, -sm 1 = hard). Same result as SelectEdgeMask + constraint -m 3, without
+    //   switching the selection mode of the UI (SelectEdgeMask fails when run from a script).
+    string $edges[];
+    for ($m in $meshes) $edges[size($edges)] = $m + ".e[*]";
+    select -r $edges;
+    polySelectConstraint -m 2 -t 0x8000 -sm 1;
+    polySelectConstraint -m 0;
+    string $hard[] = `filterExpand -sm 32`;
+    if (size($hard)) CutUVs;              //several meshes at once (polyMapCut takes one)
+    //3. sew the soft edges back as a tree: a seam that would close a loop (tube, ball) stays cut
+    //   (max_uvgroups_unwrap.py sew_soft, answer "sewn kept"). Then Unfold flattens the pieces.
+    selectMode -object;
+    global string $gMAXUVG_UnwrapSewn;
+    $gMAXUVG_UnwrapSewn = MAXUVG_Python("sew_soft(" + MAXUVG_PyList($meshes) + ")");
+    if ($gMAXUVG_UnwrapSewn == "") error "Unwrap: sewing the soft edges failed, see Script Editor.";
+    if (!`pluginInfo -q -loaded Unfold3D`) loadPlugin -quiet Unfold3D;
+    for ($m in $meshes) u3dUnfold -ite 1 -p 0 -bi 1 -tf 1 -ms 1024 -rs 0 $m;
+    //4. close the slits left inside a piece (a seam of step 3 that dead-ends inside one piece): the
+    //   edges to keep cut are found first (hard edges, seams between pieces, inside a piece what keeps
+    //   it a flat sheet), every other cut edge of a piece is sewn (= UV shell > contained edges > sew,
+    //   then cut the kept edges again), and those meshes are unfolded again (max_uvgroups_unwrap.py
+    //   close_slits, answer "slit edges sewn")
+    global string $gMAXUVG_UnwrapSlits;
+    $gMAXUVG_UnwrapSlits = MAXUVG_Python("close_slits(" + MAXUVG_PyList($meshes) + ")");
+    if ($gMAXUVG_UnwrapSlits == "") error "Unwrap: closing the slits failed, see Script Editor.";
+    //5. straighten the grid shells (a full rectangle of quads / split quads): straight grid,
+    //   Unfold along one direction, straight again (max_uvgroups_unwrap.py straighten_grids,
+    //   answer "straightened"). Before the texel density, which evens out the new sizes.
+    global string $gMAXUVG_UnwrapStraight;
+    $gMAXUVG_UnwrapStraight = "";
+    if (MAXUVG_OptInt("UnwrapStraight", 1)){                //check box "Straighten grid shells"
+        selectMode -object;
+        $gMAXUVG_UnwrapStraight = MAXUVG_Python("straighten_grids(" + MAXUVG_PyList($meshes) + ")");
+        if ($gMAXUVG_UnwrapStraight == "") error "Unwrap: straightening the grid shells failed, see Script Editor.";
+    }
+    //6. one texel density for every shell (the value itself does not matter, step 13 rescales)
+    selectMode -object;
+    select -r $meshes;
+    ConvertSelectionToUVs;
+    texSetTexelDensity 10 2048;
+    //7. orient: Maya's Orient Shells, then each shell at its tightest angle and the object's up
+    //   (+Y; lying shells +X -> +U) to +V (max_uvgroups_unwrap.py orient_shells, answer "turned").
+    //   Before the unstack: turned shells may overlap their neighbours.
+    global string $gMAXUVG_UnwrapOrient;
+    $gMAXUVG_UnwrapOrient = MAXUVG_Python("orient_shells(" + MAXUVG_PyList($meshes) + ")");
+    if ($gMAXUVG_UnwrapOrient == "") error "Unwrap: orienting the shells failed, see Script Editor.";
+    //8. unstack the shells
+    select -r $meshes;
+    ConvertSelectionToUVs;
+    UVUnstackShells;
+    //9. mirror after the unstack (it would pull the stacked halves apart again) and before the
+    //   pack (the 2 halves are packed as one piece, no hole left where the negative half was).
+    //   max_uvgroups_unwrap.py mirror_uvs, answer "mirrored skipped".
+    selectMode -object;
+    global string $gMAXUVG_UnwrapMirror;
+    if (MAXUVG_OptInt("UnwrapMirror", 1)){                  //check box "Auto detect mirror meshes"
+        $gMAXUVG_UnwrapMirror = MAXUVG_Python("mirror_uvs(" + MAXUVG_PyList($meshes) + ")");
+        if ($gMAXUVG_UnwrapMirror == "") error "Unwrap: mirroring the UVs failed, see Script Editor.";
+    }
+    //10-12, check box "Stack similar shells" (off: all three skipped), each mesh on its own (shells of
+    //   different meshes never stack: each mesh is placed as a whole in steps 13-14):
+    //10.  stack similar shells by MOVING only (stack_similar, answer "stacked"); Maya's Stack Similar
+    //    turns shells to fit and would undo the up direction of step 7
+    //11. orient again, only the stacked shells (orient_shells stacked_only)
+    //12. pack each mesh's pieces (a stack = one piece) into the smallest square (pack_shells)
+    global string $gMAXUVG_UnwrapStacked;
+    $gMAXUVG_UnwrapStacked = "";
+    if (MAXUVG_OptInt("UnwrapStack", 1)){
+        string $list = MAXUVG_PyList($meshes);
+        $gMAXUVG_UnwrapStacked = MAXUVG_Python("stack_similar(" + $list + ")");
+        if ($gMAXUVG_UnwrapStacked == "") error "Unwrap: stacking similar shells failed, see Script Editor.";
+        if (MAXUVG_Python("orient_shells(" + $list + ", True)") == "") error "Unwrap: orienting the stacked shells failed, see Script Editor.";
+        if (MAXUVG_Python("pack_shells(" + $list + ")") == "") error "Unwrap: packing the shells failed, see Script Editor.";
+    }
+    //13-14. one scale for all, blocks grown from the mesh count, packed (max_uvgroups_unwrap.py
+    //   grid_layout, answer "scale k cells")
+    global string $gMAXUVG_UnwrapBlock;
+    global float $gMAXUVG_UnwrapScale;
+    $gMAXUVG_UnwrapBlock = MAXUVG_Python("grid_layout(" + MAXUVG_PyList($meshes) + ")");
+    if ($gMAXUVG_UnwrapBlock == "") error "Unwrap: placing the meshes failed, see Script Editor.";
+    string $b[];
+    tokenize $gMAXUVG_UnwrapBlock " " $b;
+    $gMAXUVG_UnwrapScale = (float)$b[0];
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while MAX_UVGroupsLib.mel loads the parts ($gMAXUVG_Loading = 1). The path is written
+//here, not through MAXUVG_Dir(): the library (and its helper) may not be loaded yet.
+global int $gMAXUVG_Loading;
+if (!$gMAXUVG_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/UV_MaxPower/MAX_UVGroupsLib.mel\"");

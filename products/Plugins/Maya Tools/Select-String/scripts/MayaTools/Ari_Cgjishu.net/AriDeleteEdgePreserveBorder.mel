@@ -1,0 +1,57 @@
+//--------------------------------------------------------------------------
+//
+// ScriptName : AriDeleteEdgePreserveBorder
+// Contents   : エッジを削除します。その際境界エッジは削除しません。
+// Author     : Ari
+// URL        : http://cgjishu.net/
+// Since      : 2018/09/24
+// LastUpdate :  
+//
+//--------------------------------------------------------------------------
+
+global proc AriDeleteEdgePreserveBorder(){
+	string $selectList[] = `ls -sl`;
+	string $edgeList[] = `filterExpand -selectionMask 32 $selectList`;
+	string $objList[] = `polyListComponentConversion $selectList`;
+	if(size($edgeList)==0)return;
+	string $borderEdgeList[];
+	clear $borderEdgeList;
+	int $i=0;
+	for($obj in $objList){
+		string $uvSetList[] = `polyUVSet -q -auv $obj`;
+		string $currentUV[] = `polyUVSet -q -currentUVSet $obj`;
+		string $objAllEdgeList[];
+		$objAllEdgeList = `polyListComponentConversion -te $obj`;
+		$objAllEdgeList = `filterExpand -selectionMask 32 $objAllEdgeList`;
+		string $objEdgeList[];
+		clear $objEdgeList;
+		int $j=0;
+		for($objEdge in $edgeList){
+			if(stringArrayContains($objEdge,$objAllEdgeList)){
+				$objEdgeList[$j] = $objEdge;
+				$j++;
+			}
+		}
+		for($uvSet in $uvSetList){
+			polyUVSet -currentUVSet -uvSet $uvSet $obj;
+			for($edge in $objEdgeList){
+				string $uvList[]=`polyListComponentConversion -tuv $edge`;
+				$uvList = `filterExpand -selectionMask 35 $uvList`;
+				if(size($uvList)!=2 && size($uvList)!=0){
+					if(!stringArrayContains($edge,$borderEdgeList)){
+						$borderEdgeList[$i] = $edge;
+						$i++;
+					}
+				}
+			}
+		}
+		polyUVSet -currentUVSet -uvSet $currentUV[0] $obj;
+	}
+	select -d $borderEdgeList;
+	DeletePolyElements;
+	int $borderEdgeSize = size($borderEdgeList);
+	int $selectEdgeSize = size($edgeList);
+	int $deleteEdgeSize = $selectEdgeSize - $borderEdgeSize;
+	print($deleteEdgeSize +" / " +$selectEdgeSize+" edges delete\n");
+}
+AriDeleteEdgePreserveBorder;

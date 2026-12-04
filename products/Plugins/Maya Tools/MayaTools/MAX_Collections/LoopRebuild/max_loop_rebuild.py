@@ -1,0 +1,463 @@
+# MAX Loop Rebuild: change how many edges a selected edge loop has (e.g. 20 -> 10) and rebuild the
+# mesh around it. Python 2 and 3 (Maya 2018-2027), maya.cmds + maya.api.OpenMaya only.
+# MAX Collections button (Model > Tools): MAX_RunPythonModuleCMD imports this module and calls
+# open_loop_rebuild(). Like Maya's Rebuild Curve, for an edge loop: the edge count, Keep Shape,
+# Even Spacing.
+# Pasted alone in the Script Editor's Python tab and run: the window opens too.
+#
+# Reduce (N -> M, M >= N/2): one vertex in every k is removed from each loop, spread evenly.
+#   For a removed vertex b (ring neighbours a, c), every edge b-x leaving the loop ("spoke"):
+#   - x is removed too (a parallel selected loop, same count): the spoke is deleted, 2 quads -> 1 quad.
+#   - otherwise the faces a-b-x and c-b-x are cut a-x and c-x, then the spoke is deleted:
+#     the strip becomes the triangle transition (a,a',x) (a,x,c) (c,x,c').
+#   - a face that already is a triangle (a fan to a pole) is not cut, only the spoke is deleted.
+#   polyDelEdge -cleanVertices then removes b (left with 2 edges), so a-c becomes one straight edge.
+# Increase (N -> M, M <= 2N): a vertex is inserted in the middle of one edge in every k, then joined:
+#   - to the same new vertex on a parallel selected loop (through the quad between them),
+#   - to the opposite vertex of a triangle (then the diagonals a-x / c-x are removed where the 2
+#     triangles make a quad: the exact undo of Reduce),
+#   - to both far corners of a quad (a fan of 3 triangles), the opposite corner of a pentagon;
+#     a bigger n-gon (a cylinder cap) is not cut, it only gets the new vertex.
+#   A second Reduce / Increase on a transition can leave pentagons: they are cut into fans too.
+# Keep Shape (Increase, on by default): each new vertex is moved onto the loop's curve, worked out
+#   from the loop before the cut: a circle (plane + circle fit, every vertex within 1%) -> exactly
+#   on it; else the 4-point curve 9/16(a+c) - 1/16(p+n); next to a corner (turn over the corner
+#   angle) or an open end, a quadratic through the 3 points on the other side, so straight runs
+#   stay straight and corners stay sharp. UVs stay where the cut put them.
+# Loops that are parallel (same count, joined vertex to vertex) are changed at the same places, so
+# the removed / inserted vertices line up. Other loops are changed on their own.
+# Counts: the buttons list 2^x, 3*2^x and 9*2^x from n/4 to 4n; more than half / double runs in
+# 2 passes (one undo). Another typed count works too, with a warning.
+# Mirror: a closed loop starts at its fixed vertex: a selected vertex of the loop, else the one on
+# its mirror line (through the loop's own centre, in the first of the planes YZ, then XY (Y up) /
+# XZ (Z up), then the last, that crosses the loop; object space). Removed / inserted places are
+# mirror-symmetric about it, so the fixed vertex (and the opposite one, even counts) stays.
+# Shape (found per loop; rebuild_loops(mode=...) can force one): Circle = a closed loop on a circle,
+# or an open one on an arc of 45 deg or more (its 2 ends stay); Corners = any other closed loop;
+# Freeform = any other open loop (its 2 ends stay). In Corners / Freeform a turn over the corner
+# angle (65 deg, each its own) is a corner that stays sharp; the rest follows the curve.
+# Even Spacing: Circle -> every vertex evenly round the circle (closed: the fixed one exactly on
+# the mirror line; open: evenly along the arc between its ends); Corners / Freeform -> corners,
+# ends and the fixed vertex stay, each run between them evenly along its curve. A forced Circle on
+# a closed loop that is not one makes it round (as Ari Circle Vertex: bounding box centre, mean
+# radius). Apply at the same count: only that.
+# Window: a count button (or Edges + Enter) changes the mesh at once, one undo step. Shift, right
+# after it, takes it back and does the same count one vertex further along the loop. Shape buttons
+# light up for the shapes found in the selection and open that shape's own settings (Circle: Even
+# Spacing; Corners and Freeform: Corner angle, Keep Shape, Even Spacing).
+#
+# Files (all in MAX_Collections/LoopRebuild, flat: MAX_RunPythonModuleCMD puts this folder on
+# sys.path; every name starts with max_loop_rebuild_ so no other tool's module can clash):
+#   max_loop_rebuild.py         this file: the window (open_loop_rebuild), each shape's settings
+#   max_loop_rebuild_apply.py   describe, where to cut, rebuild_loops (one undo), Shift
+#   max_loop_rebuild_mesh.py    the cuts: Reduce, Increase, pentagon fix
+#   max_loop_rebuild_shape.py   circle / arc fit, Circle / Corners / Freeform, Keep Shape, Even Spacing
+#   max_loop_rebuild_loops.py   reading the mesh and the selection, ordered loops, mirror, parallel loops
+#   max_loop_rebuild_base.py    shared names, edge counts, spreading places, vector maths (no Maya)
+# Each part imports only the ones below it in that list.
+from __future__ import division, print_function
+
+import sys as _sys
+
+if __name__ == "__main__":
+    # Pasted alone in the Script Editor's Python tab: find the other parts where Install put them.
+    import maya.mel as _mel
+    _dir = _mel.eval("internalVar -uad") + "scripts/MayaTools/MAX_Collections/LoopRebuild"
+    if _dir not in _sys.path:
+        _sys.path.insert(0, _dir)
+
+import re
+import maya.cmds as cmds
+import maya.mel as mel
+
+import max_loop_rebuild_base
+import max_loop_rebuild_loops
+import max_loop_rebuild_shape
+import max_loop_rebuild_mesh
+import max_loop_rebuild_apply
+
+# The button reloads only this file: reload the parts too (each after the ones it imports), so an
+# edited part works without restarting Maya.
+try:
+    from importlib import reload as _reload     # Python 3
+except ImportError:
+    _reload = reload                            # Python 2 (Maya 2018-2020): built in
+for _part in (max_loop_rebuild_base, max_loop_rebuild_loops, max_loop_rebuild_shape,
+              max_loop_rebuild_mesh, max_loop_rebuild_apply):
+    _reload(_part)
+
+from max_loop_rebuild_base import CORNER_DEG, MODES, nice_counts
+from max_loop_rebuild_shape import classify
+from max_loop_rebuild_apply import apply_count, describe, rebuild_loops, shift_last
+
+
+WINDOW = 'MAXLoopRebuildWindow'
+TITLE = 'Loop Rebuild'
+# Controls and optionVars all start with MAXLR_ (Max Loop Rebuild). A checkbox of a shape's settings
+# keeps its value in an optionVar of its own name.
+F_TARGET = 'MAXLR_target'
+T_INFO = 'MAXLR_info'
+L_COUNTS = 'MAXLR_counts'
+F_CORNER = 'MAXLR_corner'
+OV_CORNER = 'MAXLR_cornerDeg'   # optionVar: corner angle (Corners)
+F_CORNER_FREE = 'MAXLR_cornerFreeform'
+OV_CORNER_FREE = 'MAXLR_cornerDegFreeform'  # optionVar: corner angle (Freeform)
+COMMON = (12, 16, 24, 32)       # counts used most: orange buttons
+SLOTS = 6                       # count buttons per column (n/4..n and n..4n never hold more)
+
+
+def _token(name, fallback):
+    try:
+        mel.eval('if (!`exists MAX_ThemeInitCMD`) source "%sscripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel";'
+                 % cmds.internalVar(userAppDir=True))
+        mel.eval('MAX_ThemeInitCMD();')
+        v = mel.eval('global float $gMAX_%s[]; $tmp_maxlr = $gMAX_%s;' % (name, name))
+        if v and len(v) == 3:
+            return tuple(v)
+    except Exception:
+        pass
+    return fallback
+
+
+def _hex(rgb):
+    return '#%02x%02x%02x' % tuple(int(max(0.0, min(1.0, c)) * 255 + 0.5) for c in rgb)
+
+
+ORANGE = (0.859, 0.580, 0.337)
+PLAIN = (0.365, 0.365, 0.365)
+DARK = (0.204, 0.204, 0.204)
+LINE_H = 18     # one line of the info text (13px)
+COL_GAP = 20    # px between the Reduce and Increase columns (a line in the middle)
+_ui = {'kinds': set(), 'open': 'circle', 'panel': None, 'slots': {}}     # shapes found / settings shown / count buttons
+
+
+def _form_rows(form, rows):
+    """Lay controls in a formLayout by percent of its width, so they stretch with the window:
+    rows = [(height, [(control, left %, right %, left gap px, right gap px)], gap above px)].
+    Sets the form height (fixed: the window never grows under the controls)."""
+    above, total = None, 0
+    for h, cells, gap in rows:
+        for ctrl, l, r, gl, gr in cells:
+            cmds.formLayout(form, e=True, attachPosition=[(ctrl, 'left', gl, l), (ctrl, 'right', gr, r)])
+            if above is None:
+                cmds.formLayout(form, e=True, attachForm=[(ctrl, 'top', 0)])
+            else:
+                cmds.formLayout(form, e=True, attachControl=[(ctrl, 'top', gap, above)])
+        total += h + (gap if above is not None else 0)
+        above = cells[0][0]
+    cmds.formLayout(form, e=True, h=total)
+
+
+def _ui_check(name, default=True):
+    return cmds.checkBox(name, q=True, v=True) if cmds.checkBox(name, exists=True) else default
+
+
+def _ui_deg():
+    """Corner angle per shape (Corners / Freeform each have their own)."""
+    out = {}
+    for kind, field in (('corners', F_CORNER), ('freeform', F_CORNER_FREE)):
+        out[kind] = cmds.floatField(field, q=True, v=True) if cmds.floatField(field, exists=True) else CORNER_DEG
+    return out
+
+
+def _ui_settings():
+    """(keep_shape, even) per shape, from each shape's own settings. Circle always keeps its shape
+    (new vertices on the circle / arc)."""
+    keep = {'circle': True, 'corners': _ui_check('MAXLR_keepCorners'), 'freeform': _ui_check('MAXLR_keepFreeform')}
+    even = {'circle': _ui_check('MAXLR_evenCircle'), 'corners': _ui_check('MAXLR_evenCorners'),
+            'freeform': _ui_check('MAXLR_evenFreeform')}
+    return keep, even
+
+
+def _ui_run(target):
+    """A click changes the mesh at once (one undo step)."""
+    keep, even = _ui_settings()
+    rebuild_loops(target, 0, keep_shape=keep, even=even, corner_deg=_ui_deg())
+    _ui_refresh()
+
+
+def _ui_enter(*args):
+    """Edges + Enter: any count, also one that is not 2^x / 3*2^x / 9*2^x."""
+    _ui_run(cmds.intField(F_TARGET, q=True, v=True))
+
+
+def _ui_slot(name):
+    def run(*args):
+        count = _ui['slots'].get(name)
+        if not count:
+            return
+        cmds.intField(F_TARGET, e=True, v=count)
+        _ui_run(count)
+    return run
+
+
+def _ui_shift(*args):
+    shift_last()
+    _ui_refresh()
+
+
+# Each shape found in the selection lights its button; the others are dark and cannot be clicked.
+# A lit button opens that shape's own settings below (the open one is orange).
+SHAPE_OPTS = {
+    'circle': [('MAXLR_evenCircle', 'Even Spacing',
+                'Every vertex evenly round the circle; the fixed vertex (selected, or on the mirror line) '
+                'and its opposite stay. An open arc: evenly along it, its 2 ends stay. '
+                'Moves the old vertices too.')],
+    'corners': [('MAXLR_keepCorners', 'Keep Shape',
+                 'New vertices go on the curve of each run between corners (straight runs stay straight). '
+                 'Off: in the middle of the edge.'),
+                ('MAXLR_evenCorners', 'Even Spacing',
+                 'Corners and the fixed vertex stay, each run between them evenly along its curve. '
+                 'Moves the old vertices too.')],
+    'freeform': [('MAXLR_keepFreeform', 'Keep Shape',
+                  'New vertices go on the curve of each run between corners (straight runs stay straight, '
+                  'corners stay sharp). Off: in the middle of the edge.'),
+                 ('MAXLR_evenFreeform', 'Even Spacing',
+                  'The 2 ends and the corners stay, each run between them evenly along its curve. '
+                  'Moves the old vertices too.')],
+}
+ANGLE_OPTS = {'corners': (F_CORNER, OV_CORNER), 'freeform': (F_CORNER_FREE, OV_CORNER_FREE)}
+CHECK_H = 18        # one checkbox row of a shape's settings
+ANGLE_H = 20        # the Corner angle row
+PANEL_RS = 2
+PANEL_H = {'circle': CHECK_H, 'corners': ANGLE_H + PANEL_RS + 2 * CHECK_H + PANEL_RS,
+           'freeform': ANGLE_H + PANEL_RS + 2 * CHECK_H + PANEL_RS}
+
+
+def _ov_int(name, default=1):
+    """A shape's own on / off setting (on the first time)."""
+    return cmds.optionVar(q=name) if cmds.optionVar(exists=name) else default
+
+
+def _ui_show_panel(key):
+    """Show the settings of one shape; the window grows / shrinks by the difference."""
+    old = _ui.get('panel')
+    if old == key:
+        return
+    for k, _ in MODES:
+        p = 'MAXLR_panel_' + k
+        if cmds.columnLayout(p, exists=True):
+            cmds.columnLayout(p, e=True, manage=(k == key))
+    _ui['panel'] = key
+    if old is not None:
+        try:
+            cmds.window(WINDOW, e=True, h=max(120, cmds.window(WINDOW, q=True, h=True) + PANEL_H[key] - PANEL_H[old]))
+        except Exception:
+            pass
+
+
+def _ui_paint():
+    """Shape buttons: lit (clickable) for the shapes found, orange for the open one, dark for the
+    rest. No selection: all dark, the last settings stay open."""
+    kinds = _ui['kinds']
+    if kinds and _ui['open'] not in kinds:
+        _ui['open'] = [k for k, _ in MODES if k in kinds][0]
+    on = _token('cOrange', ORANGE)
+    lit = _token('bgControl', PLAIN)
+    dark = _token('bgTertiary', DARK)
+    for key, _ in MODES:
+        b = 'MAXLR_mode_' + key
+        if cmds.button(b, exists=True):
+            found = key in kinds
+            cmds.button(b, e=True, en=found, bgc=(on if key == _ui['open'] else lit) if found else dark)
+    _ui_show_panel(_ui['open'])
+
+
+def _ui_open(key):
+    def run(*args):
+        if key in _ui['kinds']:
+            _ui['open'] = key
+            _ui_paint()
+    return run
+
+
+def _qt_widget(ctrl):
+    """(QWidget, QtGui, QtWidgets) of a Maya control, or (None, None, None). PySide6 (2025+) or
+    PySide2 (2018-2024)."""
+    try:
+        import maya.OpenMayaUI as omui
+        try:
+            from shiboken6 import wrapInstance
+            from PySide6 import QtGui, QtWidgets
+        except ImportError:
+            from shiboken2 import wrapInstance
+            from PySide2 import QtGui, QtWidgets
+        ptr = omui.MQtUtil.findControl(ctrl)
+        if not ptr:
+            return None, None, None
+        try:
+            addr = long(ptr)    # Python 2
+        except NameError:
+            addr = int(ptr)
+        return wrapInstance(addr, QtWidgets.QWidget), QtGui, QtWidgets
+    except Exception:
+        return None, None, None
+
+
+def _text_color(ctrl, rgb):
+    """Label colour of a button (rgb, or None = the normal colour). False when Qt is not reachable."""
+    w, QtGui, QtWidgets = _qt_widget(ctrl)
+    if w is None:
+        return False
+    try:
+        roles = getattr(QtGui.QPalette, 'ColorRole', QtGui.QPalette)
+        base = QtWidgets.QApplication.palette()
+        pal = w.palette()
+        for name in ('ButtonText', 'WindowText', 'Text'):
+            role = getattr(roles, name)
+            pal.setColor(role, QtGui.QColor(_hex(rgb)) if rgb else base.color(role))
+        w.setPalette(pal)
+        return True
+    except Exception:
+        return False
+
+
+def _ui_info(text):
+    """The info at the top, one line per loop size ending in its shape, the edge counts in bold
+    orange. The text grows with its lines and the window grows with it."""
+    hot = '<span style="color:%s; font-weight:bold">%%s</span>' % _hex(_token('cOrange', ORANGE))
+    lines = []
+    for line in text.split('\n'):
+        line = line.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+        lines.append(re.sub(r'(\d+ edges)', lambda m: hot % m.group(1), line))
+    h = len(lines) * LINE_H + 6
+    old = cmds.text(T_INFO, q=True, h=True)
+    cmds.text(T_INFO, e=True, l='<span style="font-size:13px">%s</span>' % '<br>'.join(lines), h=h)
+    if h != old:
+        try:
+            cmds.window(WINDOW, e=True, h=max(120, cmds.window(WINDOW, q=True, h=True) + h - old))
+        except Exception:
+            pass
+
+
+def _ui_refresh(*args):
+    """Info, count buttons and the shapes found."""
+    if not cmds.window(WINDOW, exists=True):
+        return
+    text, n, kinds = describe(deg=_ui_deg())
+    _ui['kinds'] = kinds
+    _ui_info(text)
+    _ui_paint()
+    red, inc = nice_counts(n) if n else ([], [])
+    plain = _token('bgControl', PLAIN)
+    orange = _token('cOrange', ORANGE)
+    _ui['slots'] = {}
+    for prefix, counts in (('MAXLR_r', red[::-1]), ('MAXLR_i', inc)):
+        for i in range(SLOTS):
+            b = prefix + str(i)
+            if not cmds.button(b, exists=True):
+                continue
+            if i < len(counts):
+                c = counts[i]
+                _ui['slots'][b] = c
+                two = c * 2 < n or c > 2 * n
+                common = c in COMMON
+                cmds.button(b, e=True, l=str(c), en=True, bgc=plain,
+                            ann='%d -> %d edges per loop%s' % (n, c, ' (2 passes)' if two else ''))
+                # suggested counts: orange text (orange button where Qt is not reachable)
+                if not _text_color(b, orange if common else None) and common:
+                    cmds.button(b, e=True, bgc=orange)
+            else:
+                cmds.button(b, e=True, l='', en=False, bgc=plain, ann='')
+                _text_color(b, None)
+    if n and cmds.intField(F_TARGET, q=True, v=True) in (0, n):
+        cmds.intField(F_TARGET, e=True, v=red[-1] if red else n)
+
+
+def _ui_corner(ov):
+    """A shape's corner angle changed: keep it (it says which vertices stay sharp)."""
+    def run(v):
+        cmds.optionVar(fv=(ov, float(v)))
+    return run
+
+
+def open_loop_rebuild(*args):
+    if cmds.window(WINDOW, exists=True):
+        cmds.deleteUI(WINDOW, window=True)
+    if cmds.windowPref(WINDOW, exists=True):
+        cmds.windowPref(WINDOW, remove=True)
+    header = _token('headerModel', (0.391, 0.336, 0.287))
+    plain = _token('bgControl', PLAIN)
+    cmds.window(WINDOW, title=TITLE, rtf=True, mnb=False, mxb=False, w=300)
+    cmds.columnLayout(adj=True)
+    cmds.frameLayout(l='Loop Rebuild', bgc=header, mw=6, mh=6)
+    cmds.columnLayout(adj=True, rs=5)
+    cmds.text(T_INFO, l='Select edge loops', al='left', h=LINE_H + 6, w=100)
+
+    # Reduce | Increase: 2 columns of 3 x 2 buttons, made once (the window keeps its height)
+    # 300 divisions: each third of a half is a whole number (50), so the 6 columns are equal
+    form = cmds.formLayout(L_COUNTS, nd=300)
+    lr = cmds.text(l='Reduce', al='left', fn='smallPlainLabelFont', h=16)
+    li = cmds.text(l='Increase', al='left', fn='smallPlainLabelFont', h=16)
+    rb = [cmds.button('MAXLR_r%d' % i, l='', h=24, en=False, bgc=plain, c=_ui_slot('MAXLR_r%d' % i))
+          for i in range(SLOTS)]
+    ib = [cmds.button('MAXLR_i%d' % i, l='', h=24, en=False, bgc=plain, c=_ui_slot('MAXLR_i%d' % i))
+          for i in range(SLOTS)]
+    sep = cmds.separator(style='single', horizontal=False, w=2)
+    cmds.setParent('..')
+    # 20px between the 2 columns, a thin line in the middle. Every button gives up the same px
+    # (t) so all 6 are equally wide: 1px between buttons, `half` px at the middle line.
+    half = COL_GAP // 2
+    t = (half + 2) // 3
+    cols = ((0, 50), (50, 100), (100, 150))
+    red_off = ((0, t), (1 - t, 2 * t - 1), (2 - 2 * t, half))
+    inc_off = ((half, 2 - 2 * t), (2 * t - 1, 1 - t), (t, 0))
+    rows = [(16, [(lr, 0, 150, 0, half), (li, 150, 300, half, 0)], 0)]
+    for r in range(SLOTS // 3):
+        cells = [(rb[r * 3 + j], a, b) + red_off[j] for j, (a, b) in enumerate(cols)]
+        cells += [(ib[r * 3 + j], a + 150, b + 150) + inc_off[j] for j, (a, b) in enumerate(cols)]
+        rows.append((24, cells, 2 if r == 0 else 1))
+    _form_rows(form, rows)
+    cmds.formLayout(form, e=True, attachForm=[(sep, 'top', 0), (sep, 'bottom', 0)],
+                    attachPosition=[(sep, 'left', -1, 150)])
+
+    # Edges + Enter: any count. Shift: the last change again, one vertex further along the loop.
+    form = cmds.formLayout()
+    le = cmds.text(l='Edges', al='right', h=24)
+    cmds.intField(F_TARGET, v=0, h=24, ec=_ui_enter,
+                  ann='Type an edge count and press Enter (the same count: only Even Spacing)')
+    bs = cmds.button(l='Shift', h=24, bgc=plain, c=_ui_shift,
+                     ann='Right after a change: the same count again, the removed / added vertices one '
+                         'vertex further along the loop (still one undo step)')
+    cmds.setParent('..')
+    _form_rows(form, [(24, [(le, 0, 20, 0, 4), (F_TARGET, 20, 50, 0, half), (bs, 50, 100, half, 0)], 0)])
+
+    cmds.text(l='Shape settings (lit = found in the selection)', al='left', fn='smallPlainLabelFont')
+    tips = {'circle': 'Closed loops on a circle, open loops on an arc (45 deg or more): their own settings',
+            'corners': 'Any other closed loop (with or without corners): its own settings',
+            'freeform': 'Any other open loop (its 2 ends stay): its own settings'}
+    form = cmds.formLayout(nd=300)      # 3 equal thirds (100 divisions: 33 / 34 / 33)
+    mb = [cmds.button('MAXLR_mode_' + key, l=label, h=24, bgc=plain, en=False, c=_ui_open(key), ann=tips[key])
+          for key, label in MODES]
+    cmds.setParent('..')
+    _form_rows(form, [(24, [(mb[0], 0, 100, 0, 0), (mb[1], 100, 200, 1, 0), (mb[2], 200, 300, 1, 0)], 0)])
+
+    def check(name, label, ann):
+        cmds.checkBox(name, l=label, h=CHECK_H, v=bool(_ov_int(name)), ann=ann,
+                      cc=lambda v, n=name: cmds.optionVar(iv=(n, int(bool(v)))))
+
+    _ui['panel'] = _ui['open']      # the window is sized with this one shown
+    for key, _ in MODES:
+        cmds.columnLayout('MAXLR_panel_' + key, adj=True, rs=PANEL_RS, manage=(key == _ui['open']))
+        if key in ANGLE_OPTS:
+            field, ov = ANGLE_OPTS[key]
+            v = cmds.optionVar(q=ov) if cmds.optionVar(exists=ov) else CORNER_DEG
+            cmds.rowLayout(nc=2, h=ANGLE_H, cw2=(84, 50), ct2=('both', 'both'), co2=(0, 2))
+            cmds.text(l='Corner angle', al='right')
+            cmds.floatField(field, v=v, min=1, max=179, pre=0, cc=_ui_corner(ov),
+                            ann='A turn sharper than this (degrees) is a corner: it stays sharp, '
+                                'the runs between corners follow their curve')
+            cmds.setParent('..')
+        for name, label, ann in SHAPE_OPTS[key]:
+            check(name, label, ann)
+        cmds.setParent('..')
+    cmds.showWindow(WINDOW)
+    cmds.scriptJob(e=['SelectionChanged', _ui_refresh], parent=WINDOW)
+    cmds.scriptJob(e=['Undo', _ui_refresh], parent=WINDOW)
+    _ui_refresh()
+
+
+# Pasted in the Script Editor (Python tab) and run: open the window. Imported (the MAX Collections
+# button, MAX_RunPythonModuleCMD): nothing runs until the button calls open_loop_rebuild().
+if __name__ == "__main__":
+    open_loop_rebuild()

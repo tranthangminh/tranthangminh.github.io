@@ -9,6 +9,8 @@ global proc MAX_ModelTabUI()
         string $tabStrip2 = `setParent -q`;
         separator -style "none" -h 13; //room for the color strip
         catch(maxColumnLayout($tabStrip2, "-topStrip cOrange")); //tab color strip, stays on top while scrolling
+        //Shortcut Master (Hotkey Memory): Maya crashed with its window open -> give Maya's own hotkeys back
+        if (!`about -batch`) catch(MAX_RunPythonModuleCMD("MAX_Collections/ShortcutMaster", "max_sm_guard", "guard()"));
     ////////////////////////////////////////////////////////
         string $eqModifyRow = `formLayout`;
             iconTextButton -h 56 -l "Unhide All" -ann "Unhide All except Cameras" 
@@ -75,6 +77,9 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "UV Max\nPower"
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/UV_MaxPower/MAX_UVGroups.mel\\\"\")"
                 -i "polyLayoutUV.png" -style "iconAndTextVertical" -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
+            iconTextButton -h 70 -l "Hotkey\nMemory"
+                -c "MAX_RunPythonModuleCMD(\"MAX_Collections/ShortcutMaster\", \"max_shortcut_master\", \"open_shortcut_master()\")"
+                -i "hotkeySetSettings.png" -style "iconAndTextVertical" -ann "Shortcut Master: keep Maya actions on keys of your own (they work while its window is open)";
             /*iconTextButton -l "NitroPoly\nv2.0" 
                 -c "python(\"execfile('\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/NitroPoly.py')\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/NitroPoly.png") -style "iconAndTextVertical" -ann "";
@@ -104,6 +109,9 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "Average"
                 -c "MAX_RunPythonModuleCMD(\"ToolsAroundTheWorld/HS_ModelTools\", \"hs_average_line\", \"open_average_line_tool()\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/HS_ModelTools/average_line.png") -style "iconAndTextVertical" -ann "Average Line Tool (from HS Tool)";
+            iconTextButton -h 70 -l "Loop\nRebuild"
+                -c "MAX_RunPythonModuleCMD(\"MAX_Collections/LoopRebuild\", \"max_loop_rebuild\", \"open_loop_rebuild()\")"
+                -i "polyReduce.png" -style "iconAndTextVertical" -ann "Loop Rebuild: change how many edges the selected edge loops have (20 -> 10...) and rebuild the mesh around them, like Rebuild Curve";
             iconTextButton -h 70 -l "Flatten\nModel\nby UV" 
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Im3dJoe/flattenModelbyUV.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png") -style "iconAndTextVertical" -ann "";

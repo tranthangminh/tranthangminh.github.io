@@ -1,0 +1,28 @@
+SETUP_SaveNBakeUpCMD;
+global proc SETUP_SaveNBakeUpCMD(){
+    file -save;
+
+    string $fileName = `file -q -ns`;
+    string $fileNameMaya = `FileNameMa`;
+    string $fileExtention = `FileExtention($fileNameMaya)`;
+    string $sourPath = `ScenePath` + $fileNameMaya;
+    string $bakeupFolder = `ScenePath` + "_mayaBakeup/";
+    sysFile -makeDir $bakeupFolder;
+
+    //Name: <scene>_(0001).<ext>, 4 digits. Older 3-digit bakeups are counted too,
+    //the new one always gets the biggest number + 1
+    string $prefix = $fileName + "_(";
+    string $suffix = ")." + $fileExtention;
+    int $number = MAX_NextFileNumber($bakeupFolder, $prefix, $suffix);
+    if ($number > 9999){
+        confirmDialog -icn "warning" -t "Save & Bakeup" -m ("Scene saved, but NO bakeup was made:\nthis scene already has 9999 bakeups.\nMove or delete old ones in:\n" + $bakeupFolder) -b "OK";
+        return;
+    }
+    string $destPath = $bakeupFolder + $prefix + MAX_PadNumber($number, 4) + $suffix;
+    if (`sysFile -cp $destPath $sourPath`){
+        print ("Bakeup: " + $destPath + "\n");
+        //button back to normal color, the 10-minute reminder starts again
+        if (`exists MAX_BakeupReminderResetCMD`) MAX_BakeupReminderResetCMD();
+    }
+    else warning ("Bakeup failed: " + $destPath);
+}

@@ -1,0 +1,40 @@
+/* Báo tin nhắn - nút chuông ở header panel (notify-panel.js), cùng kiểu nút Làm mới (.btn-refresh-icon) */
+.btn-notify {
+  position: relative;
+}
+
+.btn-notify .notify-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+  background-color: var(--text-secondary);
+  mask: url('../svg/notify-bell.svg') center / contain no-repeat;
+  -webkit-mask: url('../svg/notify-bell.svg') center / contain no-repeat;
+  transition: background-color var(--transition);
+}
+
+.btn-notify:hover .notify-svg {
+  background-color: var(--gold-primary);
+}
+
+.notify-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: var(--c-red);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.notify-count:empty {
+  display: none;
+}

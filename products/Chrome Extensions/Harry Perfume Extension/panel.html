@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="perfume/perfume-recent.css">
   <link rel="stylesheet" href="perfume/perfume-note-link.css">
   <link rel="stylesheet" href="perfume/perfume-detail-tabs.css">
+  <link rel="stylesheet" href="notify/notify-panel.css">
   <link rel="stylesheet" href="notes/notes-tab.css">
   <link rel="stylesheet" href="notes/notes-preview.css">
   <link rel="stylesheet" href="news/news.css">
@@ -44,6 +45,11 @@
           <span id="progressLine1" class="progress-line1"></span>
           <span id="progressLine2" class="progress-line2"></span>
         </div>
+        <!-- Báo tin nhắn (notify/notify-panel.js): số đỏ = tin chưa đọc, bấm mở trang cài đặt -->
+        <button id="btnNotify" class="btn-refresh-icon btn-notify" title="Báo tin nhắn" type="button">
+          <span class="notify-svg"></span>
+          <span id="notifyCount" class="notify-count"></span>
+        </button>
         <button id="btnRefresh" class="btn-refresh-icon" title="Làm mới dữ liệu" type="button">
           <span class="icon-mask refresh-svg" style="mask-image: url('svg/refresh.svg'); -webkit-mask-image: url('svg/refresh.svg');"></span>
         </button>
@@ -1074,6 +1080,7 @@
   <script src="perfume/perfume-recent.js"></script>
   <script src="perfume/perfume-note-link.js"></script>
   <script src="perfume/perfume-detail-tabs.js"></script>
+  <script src="notify/notify-panel.js"></script>
   <script src="notes/notes-tab.js"></script>
   <script src="notes/notes-preview.js"></script>
   <script src="news/news.js"></script>

@@ -7,13 +7,40 @@
     "sidePanel",
     "storage",
     "unlimitedStorage",
-    "scripting"
+    "scripting",
+    "notifications",
+    "offscreen",
+    "alarms",
+    "idle"
+  ],
+  "optional_permissions": [
+    "contentSettings"
   ],
   "host_permissions": [
     "https://script.google.com/*",
     "https://script.googleusercontent.com/*",
     "https://www.fragrantica.com/*",
-    "https://fimgs.net/*"
+    "https://fimgs.net/*",
+    "<all_urls>"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.messenger.com/*",
+        "*://*.facebook.com/*",
+        "*://chat.zalo.me/*",
+        "*://banhang.shopee.vn/*",
+        "*://*.tiktok.com/*",
+        "*://*.tiktokglobalshop.com/*"
+      ],
+      "js": ["notify/notify-sources.js", "notify/notify-favicon.js", "notify/notify-watch.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["notify/notify-popup.js"],
+      "run_at": "document_idle"
+    }
   ],
   "background": {
     "service_worker": "background.js"

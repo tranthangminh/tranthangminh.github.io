@@ -3,7 +3,8 @@ setlocal EnableExtensions
 rem ============================================================================================
 rem  Maya Tools installer. Double-click: a menu. Or with an option:
 rem    Install.bat /tools     MayaTools\          -> <maya>\scripts\MayaTools  (mirrored: old files
-rem                                                   of the tool are removed)
+rem                                                   of the tool are removed; kept:
+rem                                                   MAX_Collections\ShortcutMaster\Data)
 rem    Install.bat /scripts   maya_YEAR\scripts\  -> <maya>\<year>\scripts     (HS Tool, Check, ...)
 rem    Install.bat /prefs     maya_YEAR\prefs\    -> <maya>\<year>\prefs       (shelf, hotkeys, ...)
 rem    Install.bat /allscripts  MayaTools + scripts + prefs\shelves only (no other prefs, Maya may stay
@@ -113,7 +114,9 @@ echo Installing into "%MAYA%"
 
 rem ---- MayaTools -> <maya>\scripts\MayaTools
 if defined DO_TOOLS (
-    robocopy "%SRC%MayaTools" "%MAYA%\scripts\MayaTools" /MIR /XD __pycache__ /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
+    rem The Data folder of Shortcut Master holds the user's shortcuts, made in Maya, not in the repo:
+    rem excluded by its full destination path, so the mirror neither deletes nor touches it.
+    robocopy "%SRC%MayaTools" "%MAYA%\scripts\MayaTools" /MIR /XD __pycache__ "%MAYA%\scripts\MayaTools\MAX_Collections\ShortcutMaster\Data" /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul
     if errorlevel 8 (
         echo [ERROR] Copying MayaTools failed.
         goto :fail

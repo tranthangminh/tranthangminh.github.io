@@ -1,0 +1,214 @@
+//--------------------------------------------------------------------------
+//
+// ScriptName : AriJointStraight
+// Contents   : ジョイントのをカメラからの見た目で直線化します。
+// Author     : Ari
+// URL        : http://cgjishu.net/
+// Since      : 2018/06/17
+// LastUpdate : 
+//
+//--------------------------------------------------------------------------
+
+AriJointStraight;
+
+proc vector AriChokusenTen (vector $a1,vector $a2,vector $b1)
+{
+	vector $a3,$c1;
+	float $t;
+	vector $A,$B;
+	$a3=<< $a2.x-$a1.x , $a2.y-$a1.y , $a2.z-$a1.z>>;
+	$t= (-1*($a1.x-$b1.x)*$a3.x - ($a1.y-$b1.y)*$a3.y - ($a1.z-$b1.z)*$a3.z ) / ($a3.x*$a3.x + $a3.y*$a3.y + $a3.z*$a3.z);
+	$c1=<<($a3.x*$t+$a1.x),($a3.y*$t+$a1.y),($a3.z*$t+$a1.z)>>;
+	return $c1;
+}
+proc vector point3toPlane(vector $a,vector $b,vector $c,vector $P)
+{
+	vector $ab=$b-$a;
+	vector $ac=$c-$a;
+	$nm=cross($ab,$ac);
+	$d=-$a.x*$nm.x-$a.y*$nm.y-$a.z*$nm.z;
+	float $lmn=($nm.x*$nm.x + $nm.y*$nm.y + $nm.z*$nm.z);
+	float $x1=( $P.x*($nm.y*$nm.y + $nm.z*$nm.z)-($P.y*$nm.y + $P.z*$nm.z+$d)*$nm.x )/$lmn;
+	float $y1=( $P.y*($nm.z*$nm.z + $nm.x*$nm.x)-($P.z*$nm.z + $P.x*$nm.x+$d)*$nm.y )/$lmn;
+	float $z1=( $P.z*($nm.x*$nm.x + $nm.y*$nm.y)-($P.x*$nm.x + $P.y*$nm.y+$d)*$nm.z )/$lmn;
+	vector $Q=<<$x1,$y1,$z1>>;
+	return $Q;
+}
+proc AriJointStraight_jointList(string $betweenJointList[], int $mode){
+	vector $posList[];
+	if($mode==6)$mode=0;
+	print $betweenJointList;
+	if(size($betweenJointList) <= 1){
+		print "\n";
+		return;
+	}
+	for($i=0; $i<size($betweenJointList); $i++){
+		float $movePos[] = `xform  -q -ws -piv  $betweenJointList[$i]`;
+		$posList[$i] = <<$movePos[0],$movePos[1],$movePos[2]>>;
+	}
+	vector $startPos = $posList[0];
+	vector $endPos   = $posList[size($posList)-1];
+	vector $cameraPos;
+	if($mode==0||$mode==5){
+		string $camera;
+		if($mode==0){
+			string $forcusPanel = `getPanel -withFocus`;
+			$camera = `modelEditor -q -camera $forcusPanel`;
+		}
+		if($mode==5)$camera="persp";
+		print ("Camera: "+$camera+"\n\n");
+		int $orthographic = `getAttr ($camera+".orthographic")`;
+		if(!$orthographic){
+			float $movePos[] = `xform  -q -ws -piv  $camera`;
+			$cameraPos = <<$movePos[0],$movePos[1],$movePos[2]>>;
+		}
+		else{
+			vector $basePos = <<0,0,-1>>;
+			vector $cameraRot = `getAttr ($camera+".rotate")`;
+			float $radX = `deg_to_rad ($cameraRot.x)`;
+			float $radY = `deg_to_rad ($cameraRot.y)`;
+			vector $rotPos = <<($basePos.x)*cos($radY)-($basePos.z)*sin($radY), ($basePos.y), ($basePos.z)*cos($radY)+($basePos.x)*sin($radY)>>;
+			$rotPos = <<($rotPos.x), ($rotPos.y)*cos($radX)+($rotPos.z)*sin($radX), ($rotPos.z)*cos($radX)-($rotPos.y)*sin($radX)>>;
+			$cameraPos = $startPos + $rotPos;
+		}
+	}
+	if($mode==2 || $mode==3 || $mode==4){
+		vector $rotPos;
+		if($mode==2) $rotPos = << 0,-1, 0>>;
+		if($mode==3) $rotPos = << 0, 0,-1>>;
+		if($mode==4) $rotPos = <<-1, 0, 0>>;
+		$cameraPos = $startPos + $rotPos;
+	}
+	for($i=1; $i<size($betweenJointList)-1; $i++){
+		vector $pos;
+		if($mode==1){
+			$pos = AriChokusenTen($startPos, $endPos, $posList[$i]);
+		}
+		else{
+			$pos = point3toPlane($startPos, $endPos, $cameraPos, $posList[$i]);
+		}
+		move ($pos.x) ($pos.y) ($pos.z) ($betweenJointList[$i]+".scalePivot") ($betweenJointList[$i]+".rotatePivot") ;
+	}
+}
+proc string[] AriJointStraight_StartEndJoint(string $jointB,string $jointList[]){
+	string $parentJoint = $jointB;
+	string $betweenJointList[];
+	int $betweenTrue = false;
+	int $i=1;
+	$betweenJointList[0] = $jointB;
+	while($i<100){
+		string $parentJoints[] = `listRelatives -pa -p $parentJoint`;
+		$parentJoint = $parentJoints[0];
+		$betweenJointList[$i] = $parentJoint;
+		$i++;
+		if($parentJoint == ""){
+			$betweenTrue = false;
+			break;
+		}
+		if(stringArrayContains ($parentJoint,$jointList)){
+			$betweenTrue = true;
+			break;
+		}
+	}
+	if($betweenTrue == false ){
+		clear $betweenJointList;
+		$parentJoint = $jointB;
+		$betweenJointList[0] = $jointB;
+		$i=1;
+		while($i<100){
+			string $parentJoints[] = `listRelatives -pa -c $parentJoint`;
+			$parentJoint = $parentJoints[0];
+			if($parentJoint == ""){
+				$betweenTrue = true;
+				break;
+			}
+			if(stringArrayContains ($parentJoint,$jointList)){
+				$betweenTrue = false;
+				break;
+			}
+			if(size($parentJoints)>=2){
+				$betweenTrue = false;
+				break;
+			}
+			$betweenJointList[$i] = $parentJoint;
+			$i++;
+		}
+	}
+	if($betweenTrue == false ){
+		clear $betweenJointList;
+	}
+	return $betweenJointList;
+}
+global proc AriJointStraightGO(int $mode){
+	global string $AriJointStraight_radioButton[10];
+	string $getJoint[] = `ls -sl -type "joint"`;
+	string $forcusPanel = `getPanel -withFocus`;
+	int $windowOpenTrue = false;
+	if(`modelEditor -ex $forcusPanel`){
+		string $camera = `modelEditor -q -camera $forcusPanel`;
+	}
+	else{
+		if($mode==0)$windowOpenTrue = true;
+		if($mode==6){
+			return;
+		}
+	}
+	if(size($getJoint)==0)$windowOpenTrue = true;
+	if($windowOpenTrue){
+		AriJointStraightOptions();
+		return;
+	}
+	for ($joint in $getJoint){	
+		string $betweenJointList[] = AriJointStraight_StartEndJoint($joint,$getJoint);
+		AriJointStraight_jointList($betweenJointList, $mode);
+	}
+}
+global proc AriJointStraightOptions(){
+	global string $AriJointStraight_radioButton[10];
+	if((`window -ex  AriJointStraight`)==true)deleteUI AriJointStraight;
+	window -title "AriJointStraight"  -w 200 -h 120 -tlb true AriJointStraight;
+	string $formMain = `formLayout`;
+	string $form4button = `formLayout`;
+	string $buttonTop   = `button -l "top"   -c "AriJointStraightGO(2)"`;
+	string $buttonFront = `button -l "front" -c "AriJointStraightGO(3)"`;
+	string $buttonSide  = `button -l "side"  -c "AriJointStraightGO(4)"`;
+	string $buttonPersp = `button -l "persp" -c "AriJointStraightGO(5)"`;
+	setParent..;
+	string $buttonCurrent = `button -h 30 -l "Current Camera" -c "AriJointStraightGO(6)"`;
+	string $button3D      = `button -h 40 -l "Straight 3D" -c "AriJointStraightGO(1)"`;
+	setParent..;
+	formLayout -e
+	-af $buttonTop "top" 0
+	-af $buttonTop "left" 0
+	-ap $buttonTop "right" 0 50
+	-ap $buttonTop "bottom" 0 50
+	-af $buttonPersp "top" 0
+	-af $buttonPersp "right" 0
+	-ac $buttonPersp "left"  0 $buttonTop
+	-ap $buttonPersp "bottom" 0 50
+	-af $buttonFront "bottom" 0
+	-af $buttonFront "left" 0
+	-ap $buttonFront "right" 0 50
+	-ac $buttonFront "top"  0 $buttonTop
+	-af $buttonSide "bottom" 0
+	-af $buttonSide "right"  0
+	-ac $buttonSide "left"   0 $buttonFront
+	-ac $buttonSide "top"    0 $buttonPersp
+	$form4button;
+	formLayout -e
+	-af $button3D "bottom" 0
+	-af $button3D "left" 0
+	-af $button3D "right" 0
+	-ac $buttonCurrent "bottom" 0 $button3D
+	-af $buttonCurrent "left" 0
+	-af $buttonCurrent "right" 0
+	-af $form4button "top" 0
+	-af $form4button "left" 0
+	-af $form4button "right" 0
+	-ac $form4button "bottom" 0 $buttonCurrent
+	$formMain;
+	showWindow;
+}
+global proc AriJointStraight(){
+	AriJointStraightGO(0);
+}

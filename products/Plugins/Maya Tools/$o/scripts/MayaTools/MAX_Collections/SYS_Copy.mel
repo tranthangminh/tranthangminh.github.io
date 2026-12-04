@@ -1,0 +1,10 @@
+//Sourcing this file updates local MayaTools from the server (older Max_Collections versions rely on this).
+//Result is stored in $gSysCopyResult: 1 = updated, 0 = nothing changed.
+global int $gSysCopyResult;
+$gSysCopyResult = 0;
+string $sysCopyServer = "U:/minhtran/MAX_Collections/MayaTools";
+if (`filetest -f ($sysCopyServer + "/MAX_Collections/SYS_SafeMirror.mel")` == 1){
+    eval("source \"" + $sysCopyServer + "/MAX_Collections/SYS_SafeMirror.mel\"");
+    $gSysCopyResult = eval("SYS_SafeMirrorCMD(\"" + $sysCopyServer + "\", \"" + `internalVar -uad` + "scripts/MayaTools\")");
+}
+else warning ("Server not found: " + $sysCopyServer);

@@ -5,6 +5,9 @@ chrome.runtime.onInstalled.addListener(() => {
   }
 });
 
+// Báo tin nhắn Messenger / Fanpage / Zalo / Shopee / TikTok Shop (notify/)
+importScripts("notify/notify-sources.js", "notify/notify-background.js");
+
 // Thiết lập lại khi service worker khởi chạy
 if (chrome.sidePanel && chrome.sidePanel.setPanelBehavior) {
   chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});

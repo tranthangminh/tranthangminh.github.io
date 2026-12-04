@@ -1,0 +1,15 @@
+global proc LoadAllShelves(){
+    global string $LanngoShelves[] = {"Max_Model"};
+    global string $gShelfTopLevel;
+    string $allShelf[] = `tabLayout -q -tl $gShelfTopLevel`;
+    for ($a in $allShelf)
+        {
+        for($b in $LanngoShelves)
+            {
+             if ($a == $b){deleteShelfTab($b);}
+            }
+        }
+loadNewShelf (`internalVar -uad` + "scripts/MayaTools/_Shelves/shelf_Max_Model.mel");
+}
+
+LoadAllShelves();
