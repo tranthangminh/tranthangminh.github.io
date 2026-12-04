@@ -148,11 +148,17 @@ def _apply():
     on = STATE.get('enabled', True)
     if on:
         n = activate()
+        errors = STATE.get('key_errors') or []
         if n < 0:
             text = 'Could not change Maya hotkeys (see the Script Editor).'
         else:
             text = 'Using %s key%s of tab %s. Close the window to give Maya its keys back.' % (
                 hot % n, '' if n == 1 else 's', tab)
+        if errors:      # say which keys failed and why, in red, instead of a silent count
+            red = '<span style="color:%s; font-weight:bold">%%s</span>' % _hex(token('cRed', RED))
+            text = red % _html('%d key%s not set: %s' % (
+                len(errors), '' if len(errors) == 1 else 's',
+                '; '.join('%s: %s' % e for e in errors[:2]))) + ' ' + text
     else:
         deactivate()
         text = 'OFF: Maya has its own keys. Click the button to turn the keys of tab %s back on.' % tab

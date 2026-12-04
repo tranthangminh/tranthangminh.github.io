@@ -3,6 +3,7 @@
 from __future__ import division, print_function
 
 import maya.cmds as cmds
+import maya.api.OpenMaya as om
 
 from max_loop_rebuild_base import CHUNK, CORNER_DEG, MODES, _is_nice, _pick_runs, _spread, _sym_spread
 from max_loop_rebuild_loops import (
@@ -13,6 +14,14 @@ from max_loop_rebuild_mesh import _fix_pentagons, _increase, _reduce
 
 
 _last = {}      # last change: selection before, target, offset, settings (for Shift)
+
+
+def _set_pos(node, v, pos):
+    """Move a vertex (object space). Positions are worked out from MFnMesh, always in cm; xform reads
+    them in the working unit (Preferences > Settings > Linear): convert, or with meters the vertex
+    lands 100x too far."""
+    k = om.MDistance.internalToUI(1.0)
+    cmds.xform('%s.vtx[%d]' % (node, v), objectSpace=True, translation=[c * k for c in pos])
 
 
 def describe(sel=None, deg=CORNER_DEG):
@@ -182,7 +191,7 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                     for pl in places:
                         for key, pos in pl.items():
                             if key in mids:
-                                cmds.xform('%s.vtx[%d]' % (node, mids[key]), objectSpace=True, translation=pos)
+                                _set_pos(node, mids[key], pos)
                     topo = _Topo(node)
                     for l in loops:
                         vs = []
@@ -210,7 +219,7 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                     short = True
                 kind = mode or classify(_loop_pts(topo, l), l.closed, corner_deg)
                 for v, pos in _final_positions(topo, l, kind, _opt(even, kind), _deg(corner_deg, kind), forced).items():
-                    cmds.xform('%s.vtx[%d]' % (node, v), objectSpace=True, translation=pos)
+                    _set_pos(node, v, pos)
                     changed = True
         fixed = ['%s.vtx[%d]' % (node, v) for node, vs in picked.items() for v in sorted(vs)]
         if fixed:

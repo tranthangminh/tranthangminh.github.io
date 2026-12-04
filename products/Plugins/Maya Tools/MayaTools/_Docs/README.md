@@ -36,6 +36,7 @@ Bản đồ của bộ tool: nằm ở đâu, cài thế nào, chạy theo luồ
 | `Install.bat` | Menu: 1 MayaTools, 2 scripts, 3 prefs (đóng Maya trước), 4 tất cả. Hoặc `/tools`, `/scripts`, `/prefs`, `/allscripts`, `/all`. Tham số thứ 2 là thư mục maya giả để test (không kiểm Maya, không pause; `MAXINSTALL_TEST_RUNNING=1` giả Maya đang mở) |
 | `Install maya tools by max.bat` | `Install.bat /tools`. **Sửa xong MayaTools là chạy file này** để Maya nhận |
 | `Install all scripts.bat` | `Install.bat /allscripts`: MayaTools + scripts + chỉ `prefs\shelves` |
+| `Pack Maya Tools zip.bat` | Nén `maya_YEAR` + `MayaTools` + `Install all scripts.bat` (kèm `Install.bat`, `_install_paths.ps1` mà nó gọi) thành `Plugins\Maya Tools.zip`, đè zip cũ (bản cũ vào `%TEMP%\MayaToolsZip_backup`). Bỏ `__pycache__`, `.pyc`, `ShortcutMaster\Data` |
 | `Fix SVG icons.bat` | Chuyển SVG còn khối `<style>` sang thuộc tính trên từng nét (mục 2) |
 | `maya_YEAR\scripts\Fix HS tool.bat` | Vá HS Tool lấy từ server (mục 5) |
 
@@ -68,6 +69,8 @@ Không bao giờ tự ghép `~/Documents/...`. Luôn hỏi Maya, không cần bi
 | 2018/2019 không có numpy | Code numpy phải có đường lui. Info / Result của UV Max Power khi đó chỉ ước lượng Coverage ("whole shells"), không có Padding / Gap |
 | `listRelatives` không có `-f` / `-pa` trả tên trơn: object trùng tên báo `More than one object matches name` | Luôn `fullPath=True` hoặc `pa=True` |
 | Maya ghi đường dẫn đầy đủ vào shelf / userPrefs | `_install_paths.ps1` sửa lúc cài (mục 1.2) |
+| Vị trí đọc bằng OpenMaya (`MFnMesh.getPoint`) luôn là cm, còn `cmds.xform` / `move` hiểu theo Working Unit: máy để m thì đỉnh văng xa 100 lần (Loop Rebuild 2019, 04/12) | Đổi trước khi ghi: `om.MDistance.internalToUI(x)` (như `_set_pos` của Loop Rebuild); test cả unit cm / m / mm / in |
+| File có `unicode_literals` gọi `cmds.<lệnh>(**kw)`: Python 2 (2018–2020) báo `Invalid flag ''` vì tên cờ là unicode (Shortcut Master 2019, 04/12) | Tên cờ trong dict phải là `str('tên')`; gọi cờ trực tiếp (`k=...`) thì không sao |
 
 ### 2.3 Kiểm trên máy nhà
 
@@ -169,7 +172,7 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 
 **Script cho nút** (source là chạy): `Combine.mel`, `Detach.mel`, `Clone.mel`, `SETUP_SaveNBakeUpCMD.mel`, `Screenshot.mel`, `SETUP_ScreenshotCMD.mel`, `HowToUseCMD.mel`, `HowToUse.html`.
 
-**Loop Rebuild (`MAX_Collections/LoopRebuild/`, Model > Tools sau Average; tên cũ Loop Count, `max_loop_count.py`, đổi 03/12):** đổi số cạnh của edge loop đang chọn và nối lại lưới xung quanh, giống Rebuild Curve của Maya nhưng cho edge loop (số cạnh, Keep Shape, Even Spacing). Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/LoopRebuild", "max_loop_rebuild", "open_loop_rebuild()")`, chỉ dùng `maya.cmds` + `maya.api.OpenMaya` (đọc topology, không dùng iterator `next()`). Hàm chính `rebuild_loops()` (tên cũ `apply_count` vẫn gọi được). Undo chunk `MAX Loop Rebuild`, cửa sổ `MAXLoopRebuildWindow`; tên control và optionVar đều prefix `MAXLR_` (đổi từ `MAXLC_` ngày 03/12, cài đặt cũ không chuyển qua, về mặc định; checkbox cài đặt của mỗi shape lưu vào optionVar cùng tên với nó).
+**Loop Rebuild (`MAX_Collections/LoopRebuild/`, Model > Tools sau Average; tên cũ Loop Count, `max_loop_count.py`, đổi 03/12):** đổi số cạnh của edge loop đang chọn và nối lại lưới xung quanh, giống Rebuild Curve của Maya nhưng cho edge loop (số cạnh, Keep Shape, Even Spacing). Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/LoopRebuild", "max_loop_rebuild", "open_loop_rebuild()")`, chỉ dùng `maya.cmds` + `maya.api.OpenMaya` (đọc topology, không dùng iterator `next()`). Hàm chính `rebuild_loops()` (tên cũ `apply_count` vẫn gọi được). Undo chunk `MAX Loop Rebuild`, cửa sổ `MAXLoopRebuildWindow`; vị trí đỉnh ghi qua `_set_pos` (đổi cm → Working Unit, 04/12); tên control và optionVar đều prefix `MAXLR_` (đổi từ `MAXLC_` ngày 03/12, cài đặt cũ không chuyển qua, về mặc định; checkbox cài đặt của mỗi shape lưu vào optionVar cùng tên với nó).
 - **File** (6 file phẳng trong 1 folder, tên đều bắt đầu `max_loop_rebuild_` để không đụng module của tool khác trong `sys.path`; mỗi file chỉ import file nằm dưới nó trong danh sách):
 
   | File | Nội dung |
@@ -193,6 +196,7 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 
 **Shortcut Master (`MAX_Collections/ShortcutMaster/`, nút "Hotkey Memory" ở Model > Tools sau UV Max Power, thêm 04/12):** lưu thao tác Maya vào phím tắt tuỳ ý. Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/ShortcutMaster", "max_shortcut_master", "open_shortcut_master()")`. Cửa sổ `MAXShortcutMasterWindow`, control prefix `MAXSM_`, undo chunk `MAX Shortcut Master`. Giao diện tiếng Anh.
 - **Chỉ chạy khi cửa sổ mở, chỉ phím của tab đang mở.** Mở cửa sổ / đổi tab / đổi phím / đổi lệnh: `activate()` làm lại từ đầu: lưu bộ phím đang dùng vào optionVar `MAXSM_prevHotkeySet`, tạo bản copy `MAX_ShortcutMaster` (`hotkeySet -source`) làm current, mỗi dòng có phím + lệnh được 1 nameCommand `MAXSM_key<i>` (MEL `python("... max_sm_run.run(i)")`: hotkey luôn chạy nameCommand như MEL, `-sourceType python` bị bỏ qua) gán `hotkey -k ... -releaseName ""` (xoá cả lệnh nhả phím cũ, như marking menu của W). Dòng chưa có lệnh không gán, phím Maya giữ nguyên. `run(i)` đọc dòng lúc bấm, nên sửa lệnh trong bảng là phím chạy lệnh mới.
+- **Gán phím lỗi** thì dòng trên hiện chữ đỏ `cRed` "N key(s) not set: <phím>: <lỗi>" (`STATE['key_errors']`), không im lặng ra 0 phím. Cờ của `cmds.hotkey(**kw)` là `str` (Python 2, mục 2.2).
 - **ON / OFF** (góc phải dòng trên, xanh `cGreen` / đỏ `cRed`): OFF thì `deactivate()`, Maya có lại phím của mình mà cửa sổ vẫn mở; ON thì `activate()` lại. Mỗi lần mở cửa sổ là ON.
 - **Bề ngang:** dòng trạng thái (số phím + tên tab đậm `cOrange`) và ghi chú (2 dòng) tự xuống hàng (`ww`), không đòi rộng cửa sổ. Bảng chỉnh qua Qt (`_layout`, gọi lại sau mỗi lần điền vì Maya có thể giãn cột): cột Key vừa chữ "Key" hoặc phím dài nhất của tab, Name 140px (kéo tay được), Command `Stretch`, chữ dài cắt "…" + tooltip đủ chữ; tắt cuộn ngang, size policy ngang `Ignored`, nên ghi thao tác dài không làm cửa sổ rộng ra.
 - **Trả phím:** đóng cửa sổ (job `uiDeleted`) → `deactivate()`: bộ cũ làm current, xoá `MAX_ShortcutMaster`, xoá mọi nameCommand `MAXSM_key*`, kill job thoát. Thoát Maya lúc cửa sổ mở: job `quitApplication` (hàm `max_sm_on_quit`, tìm lại qua `scriptJob -listJobs`). Crash: `MAX_ModelTabUI` gọi `guard()` (trong `catch`, bỏ qua lúc batch), còn set / nameCommand của tool mà cửa sổ không mở thì trả.

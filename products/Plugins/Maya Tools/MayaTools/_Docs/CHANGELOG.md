@@ -8,6 +8,10 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ### 2026-12-04
 
+#### Sửa Loop Rebuild và Shortcut Master trên máy 2019
+- Loop Rebuild: Working Unit khác cm (VD m) thì đỉnh mới / rải đều văng xa gấp 100 lần, vì vị trí OpenMaya luôn là cm mà `xform` hiểu theo unit đang đặt. Giờ đổi đơn vị trước khi ghi.
+- Shortcut Master: Python 2 (2018–2020) không gán được phím nào (`cmds.hotkey(**kw)` với tên cờ unicode → `Invalid flag ''`), dòng trên báo 0. Tên cờ giờ là `str`; phím gán lỗi thì dòng trên hiện chữ đỏ kèm lý do.
+
 #### Shortcut Master: giao diện tiếng Anh, nút ON / OFF, bảng không giãn ngang, tên gọn
 - Chữ cửa sổ sang tiếng Anh; nút ON / OFF tắt phím tạm thời mà cửa sổ vẫn mở; số phím + tên tab đậm cam; ghi chú 2 dòng. Cột Key hẹp, chỉ cột Command co giãn, không còn thanh cuộn ngang, ghi thao tác dài không làm cửa sổ rộng ra.
 - Nút không có tên riêng tự rút tên gọn (`Combine.mel` → "Combine"). Sửa lỗi bấm phím báo `Invalid use of Maya object "r"`: hotkey chạy nameCommand như MEL, nên lệnh phím giờ là `python("...")`.

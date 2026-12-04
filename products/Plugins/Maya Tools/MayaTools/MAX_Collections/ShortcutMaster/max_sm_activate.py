@@ -35,8 +35,10 @@ def _name_command(i, row):
 
 
 def activate():
-    """Number of keys set, or -1 when Maya's hotkeys could not be changed."""
+    """Number of keys set, or -1 when Maya's hotkeys could not be changed. The keys that failed go
+    to STATE['key_errors'] as (key label, error), for the window's status line."""
     data = STATE['data'] or load()
+    STATE['key_errors'] = []
     deactivate()                    # start from the user's own set again
     try:
         prev = cmds.hotkeySet(q=True, current=True)
@@ -44,19 +46,23 @@ def activate():
         cmds.hotkeySet(SET_NAME, source=prev, current=True)
     except Exception as e:
         cmds.warning('Shortcut Master: could not make the hotkey set (%s)' % e)
+        STATE['key_errors'] = [('hotkey set', '%s' % e)]
         return -1
     done = 0
     for i, row in enumerate(current_tab(data)['rows']):
         if not row.get('key') or not (row.get('cmd') or '').strip():
             continue
-        kw = {'k': row['key'], 'name': _name_command(i, row), 'releaseName': ''}
-        for flag in ('ctl', 'alt', 'sht'):
-            if row.get(flag):
-                kw[flag] = True
         try:
+            # flag names as str: Python 2 (Maya 2018-2020) maya.cmds refuses unicode keyword names
+            # ("Invalid flag ''"), and unicode_literals makes every literal unicode
+            kw = {str('k'): row['key'], str('name'): _name_command(i, row), str('releaseName'): ''}
+            for flag in ('ctl', 'alt', 'sht'):
+                if row.get(flag):
+                    kw[str(flag)] = True
             cmds.hotkey(**kw)
             done += 1
         except Exception as e:
+            STATE['key_errors'].append((key_label(row), '%s' % e))
             cmds.warning('Shortcut Master: key %s could not be set (%s)' % (key_label(row), e))
     cmds.scriptJob(e=['quitApplication', max_sm_on_quit])
     return done
