@@ -1,8 +1,9 @@
 # MAX Loop Rebuild - shape: circle / arc fit, Circle / Corners / Freeform, where new vertices go
-# on the curve (Keep Shape) and the last step (Circle, Even Spacing).
+# on the curve (Keep Shape) and the last step (Circle, Even Spacing, Smart Spacing).
 from __future__ import division, print_function
 
 import math
+from bisect import bisect_right
 
 from max_loop_rebuild_base import (
     ARC_MIN_DEG, CIRCLE_TOL, CORNER_DEG, _add, _bbox_center, _cross, _dot, _len, _mul, _newell,
@@ -123,11 +124,12 @@ def _refine(pts, closed):
     return out if closed else out + [pts[-1]]
 
 
-def _resample(poly, count):
-    """count + 1 points evenly along the polyline (its 2 ends included)."""
+def _resample(poly, count, weights=None):
+    """count + 1 points evenly along the polyline (its 2 ends included). weights: one per piece of
+    the polyline, its length counts that many times (Smart Spacing: more points where it is high)."""
     acc = [0.0]
-    for a, b in zip(poly, poly[1:]):
-        acc.append(acc[-1] + _len(_sub(b, a)))
+    for i, (a, b) in enumerate(zip(poly, poly[1:])):
+        acc.append(acc[-1] + _len(_sub(b, a)) * (weights[i] if weights else 1.0))
     out, j = [], 0
     for k in range(count + 1):
         t = acc[-1] * k / count
@@ -137,6 +139,81 @@ def _resample(poly, count):
         f = (t - acc[j]) / seg if seg > 1e-12 else 0.0
         out.append(_add(poly[j], _mul(_sub(poly[j + 1], poly[j]), max(0.0, min(1.0, f)))))
     return out
+
+
+# Smart Spacing: more points where the curve turns hard. Each piece of the curve counts
+#   (1 - f) + f * (its curvature / the mean curvature of the run), f = Focus (0 = Even Spacing),
+# and the points go evenly along that sum. So a straight part is never sparser than 1 / (1 - f)
+# times Even Spacing.
+SMART_MAX = 4.0         # curvature / mean is cut off here: no pile of tiny edges in one spot
+SMART_BLUR = 0.06       # curvature is averaged over this part of the run each way (or one edge of
+                        # the result when longer), so the spacing changes step by step
+SMART_FULL = 30.0       # a run turning less than this (degrees) in total gets less Focus: nearly
+                        # straight runs stay even
+
+
+def _curvature(pts, closed, corner):
+    """Turn per length (radians) at each vertex. A corner / open end has no curvature of its own
+    (it stays where it is): None."""
+    n = len(pts)
+    out = []
+    for i in range(n):
+        if corner[i]:
+            out.append(None)
+            continue
+        a, b, c = pts[i - 1], pts[i], pts[(i + 1) % n]
+        size = (_len(_sub(b, a)) + _len(_sub(c, b))) / 2.0
+        out.append(math.radians(_turn(a, b, c)) / size if size > 1e-12 else 0.0)
+    return out
+
+
+def _smart_weights(dense, curv, count, closed, focus):
+    """Weights for _resample(dense, count): dense = a run refined 3 times (8 pieces per edge),
+    curv = _curvature of the run's vertices. None = plain Even Spacing."""
+    curv = list(curv)
+    if curv[0] is None:         # an end: as curved as the vertex next to it
+        curv[0] = curv[1] if curv[1] is not None else 0.0
+    if curv[-1] is None:
+        curv[-1] = curv[-2] if curv[-2] is not None else 0.0
+    per = (len(dense) - 1) // (len(curv) - 1)
+    at = [0.0]
+    for a, b in zip(dense, dense[1:]):
+        at.append(at[-1] + _len(_sub(b, a)))
+    total = at[-1]
+    m = len(dense) - 1
+    k = []
+    for j in range(m):
+        i, t = j // per, (j % per + 0.5) / per
+        k.append(curv[i] * (1.0 - t) + curv[i + 1] * t)
+    turn = sum(x * (b - a) for x, a, b in zip(k, at, at[1:]))
+    focus = max(0.0, min(0.9, focus)) * min(1.0, math.degrees(turn) / SMART_FULL)
+    if total <= 1e-12 or focus <= 1e-6:
+        return None
+    half = max(total / count, SMART_BLUR * total) / 2.0
+    for _ in range(2):          # a box average, twice
+        acc = [0.0]
+        for x, a, b in zip(k, at, at[1:]):
+            acc.append(acc[-1] + x * (b - a))
+
+        def area(s):
+            """Sum of the curvature from 0 to s (a closed curve goes on round)."""
+            turns = 0
+            if closed:
+                turns = math.floor(s / total)
+                s -= turns * total
+            j = max(0, min(m - 1, bisect_right(at, s) - 1))
+            return turns * acc[-1] + acc[j] + k[j] * (s - at[j])
+        new = []
+        for a, b in zip(at, at[1:]):
+            lo, hi = (a + b) / 2.0 - half, (a + b) / 2.0 + half
+            if not closed:
+                lo, hi = max(0.0, lo), min(total, hi)
+            new.append((area(hi) - area(lo)) / (hi - lo))
+        k = new
+    mean = sum(x * (b - a) for x, a, b in zip(k, at, at[1:])) / total
+    if mean <= 1e-12:
+        return None
+    return [(1.0 - focus) + focus * min(SMART_MAX, x / mean) for x in k]
 
 
 def _shape_points(topo, loop, kind=None, deg=CORNER_DEG):
@@ -194,7 +271,9 @@ def _final_positions(topo, loop, kind, even, deg, forced=False):
     """{vertex: position} for the last step: Circle (even: every vertex evenly round, the fixed
     one on the mirror line; an open arc: evenly along it between its ends; not even: a loop
     switched to Circle that is not round yet is pushed onto the circle), Corners / Freeform with
-    even (each run between corners / ends / the fixed vertex evenly along its curve)."""
+    even (each run between corners / ends / the fixed vertex evenly along its curve).
+    even: True / False, or ('smart', focus 0-0.9) = Smart Spacing (on a Circle: the same as even,
+    it turns the same everywhere)."""
     vs, pts = loop.verts, _loop_pts(topo, loop)
     n = len(vs)
     out = {}
@@ -235,11 +314,15 @@ def _final_positions(topo, loop, kind, even, deg, forced=False):
         return out
     flags = _corner_flags(pts, loop.closed, deg)
     fixed = [i for i, f in enumerate(flags) if f]
+    focus = even[1] if isinstance(even, tuple) else 0.0
+    curv = _curvature(pts, loop.closed, flags) if focus else None
     if loop.closed and not fixed:       # no corner: one smooth closed curve from the fixed vertex
         dense = pts
         for _ in range(3):
             dense = _refine(dense, True)
-        for k, p in enumerate(_resample(dense + [dense[0]], n)[1:-1]):
+        dense = dense + [dense[0]]
+        w = _smart_weights(dense, curv + [curv[0]], n, True, focus) if focus else None
+        for k, p in enumerate(_resample(dense, n, w)[1:-1]):
             out[vs[k + 1]] = p
         return out
     if loop.closed:
@@ -250,6 +333,7 @@ def _final_positions(topo, loop, kind, even, deg, forced=False):
         dense = [pts[i] for i in idx]
         for _ in range(3):
             dense = _refine(dense, False)
-        for k, p in enumerate(_resample(dense, s)[1:-1]):
+        w = _smart_weights(dense, [curv[i] for i in idx], s, False, focus) if focus and s > 1 else None
+        for k, p in enumerate(_resample(dense, s, w)[1:-1]):
             out[vs[idx[k + 1]]] = p
     return out

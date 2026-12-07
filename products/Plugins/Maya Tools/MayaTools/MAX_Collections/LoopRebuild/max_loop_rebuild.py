@@ -2,7 +2,7 @@
 # mesh around it. Python 2 and 3 (Maya 2018-2027), maya.cmds + maya.api.OpenMaya only.
 # MAX Collections button (Model > Tools): MAX_RunPythonModuleCMD imports this module and calls
 # open_loop_rebuild(). Like Maya's Rebuild Curve, for an edge loop: the edge count, Keep Shape,
-# Even Spacing.
+# Even / Smart Spacing.
 # Pasted alone in the Script Editor's Python tab and run: the window opens too.
 #
 # Reduce (N -> M, M >= N/2): one vertex in every k is removed from each loop, spread evenly.
@@ -41,21 +41,24 @@
 # ends and the fixed vertex stay, each run between them evenly along its curve. A forced Circle on
 # a closed loop that is not one makes it round (as Ari Circle Vertex: bounding box centre, mean
 # radius). Apply at the same count: only that.
+# Smart Spacing (Corners / Freeform, instead of Even): the same, but more vertices go where the run
+# turns hard. Focus 0-90% says how much (0 = Even); see _smart_weights in max_loop_rebuild_shape.py.
 # Every new cut (transition triangles, fans, cuts between parallel loops) is a soft edge; the old
 # edges and the loop's own edges keep their hard / soft.
 # Relative (-3 -2 -1 +1 +2 +3, or +/- Edges + Enter / OK): each loop goes from its own count, so
-# 15 / 8 / 9 with -1 -> 14 / 7 / 8 (a closed loop keeps 3 edges, an open one 1).
+# 15 / 8 / 9 with -1 -> 14 / 7 / 8 (a closed loop keeps 3 edges, an open one 1). 0 typed: every loop
+# keeps its count and is not cut, only its vertices are spread again (Even / Smart Spacing).
 # Window: a count button (or Edges + Enter / OK) changes the mesh at once, one undo step. Shift, right
 # after it, takes it back and does the same count one vertex further along the loop. Shape buttons
 # light up for the shapes found in the selection and open that shape's own settings (Circle: Even
-# Spacing; Corners and Freeform: Corner angle, Keep Shape, Even Spacing).
+# Spacing; Corners and Freeform: Corner angle, Keep Shape, Spacing Off / Even / Smart, Focus).
 #
 # Files (all in MAX_Collections/LoopRebuild, flat: MAX_RunPythonModuleCMD puts this folder on
 # sys.path; every name starts with max_loop_rebuild_ so no other tool's module can clash):
 #   max_loop_rebuild.py         this file: the window (open_loop_rebuild), each shape's settings
 #   max_loop_rebuild_apply.py   describe, where to cut, rebuild_loops (one undo), Shift
 #   max_loop_rebuild_mesh.py    the cuts: Reduce, Increase, pentagon fix
-#   max_loop_rebuild_shape.py   circle / arc fit, Circle / Corners / Freeform, Keep Shape, Even Spacing
+#   max_loop_rebuild_shape.py   circle / arc fit, Circle / Corners / Freeform, Keep Shape, Even / Smart Spacing
 #   max_loop_rebuild_loops.py   reading the mesh and the selection, ordered loops, mirror, parallel loops
 #   max_loop_rebuild_base.py    shared names, edge counts, spreading places, vector maths (no Maya)
 # Each part imports only the ones below it in that list.
@@ -167,11 +170,13 @@ def _ui_deg():
 
 
 def _ui_settings():
-    """(keep_shape, even) per shape, from each shape's own settings. Circle always keeps its shape
+    """(keep_shape, spacing) per shape, from each shape's own settings. Circle always keeps its shape
     (new vertices on the circle / arc)."""
     keep = {'circle': True, 'corners': _ui_check('MAXLR_keepCorners'), 'freeform': _ui_check('MAXLR_keepFreeform')}
-    even = {'circle': _ui_check('MAXLR_evenCircle'), 'corners': _ui_check('MAXLR_evenCorners'),
-            'freeform': _ui_check('MAXLR_evenFreeform')}
+    even = {'circle': _ui_check('MAXLR_evenCircle')}
+    for key in SPACING:
+        s = _space(key)
+        even[key] = ('smart', _focus(key) / 100.0) if s == 2 else bool(s)
     return keep, even
 
 
@@ -197,7 +202,7 @@ def _ui_delta(d):
 
 
 def _ui_delta_enter(*args):
-    """+/- Edges + Enter (or OK): any step, -10 or +5..."""
+    """+/- Edges + Enter (or OK): any step, -10 or +5... 0 = only spread the vertices again."""
     _ui_delta(cmds.intField(F_DELTA, q=True, v=True))()
 
 
@@ -225,28 +230,104 @@ SHAPE_OPTS = {
                 'Moves the old vertices too.')],
     'corners': [('MAXLR_keepCorners', 'Keep Shape',
                  'New vertices go on the curve of each run between corners (straight runs stay straight). '
-                 'Off: in the middle of the edge.'),
-                ('MAXLR_evenCorners', 'Even Spacing',
-                 'Corners and the fixed vertex stay, each run between them evenly along its curve. '
-                 'Moves the old vertices too.')],
+                 'Off: in the middle of the edge.')],
     'freeform': [('MAXLR_keepFreeform', 'Keep Shape',
                   'New vertices go on the curve of each run between corners (straight runs stay straight, '
-                  'corners stay sharp). Off: in the middle of the edge.'),
-                 ('MAXLR_evenFreeform', 'Even Spacing',
-                  'The 2 ends and the corners stay, each run between them evenly along its curve. '
-                  'Moves the old vertices too.')],
+                  'corners stay sharp). Off: in the middle of the edge.')],
 }
+# Spacing of Corners / Freeform: (optionVar 0 Off / 1 Even / 2 Smart, its default, optionVar of the
+# Focus in %, its default, what stays in place). Circle: the Even Spacing checkbox, on by default.
+SPACING = {'corners': ('MAXLR_spaceCorners', 1, 'MAXLR_focusCorners', 90, 'Corners and the fixed vertex stay'),
+           'freeform': ('MAXLR_spacingFreeform', 2, 'MAXLR_focusPctFreeform', 90, 'The 2 ends and the corners stay')}
+SPACES = (('Off', 'The vertices stay where they are'),
+          ('Even', '%s, each run between them evenly along its curve. Moves the old vertices too.'),
+          ('Smart', '%s, each run between them gets more vertices where it turns hard, fewer where it is '
+                    'straight (Focus: how much). Moves the old vertices too.'))
+FOCUS_MAX = 90
 ANGLE_OPTS = {'corners': (F_CORNER, OV_CORNER), 'freeform': (F_CORNER_FREE, OV_CORNER_FREE)}
 CHECK_H = 18        # one checkbox row of a shape's settings
 ANGLE_H = 20        # the Corner angle row
+SPACE_H = 22        # the Spacing row, and the Focus row (only with Smart)
 PANEL_RS = 2
-PANEL_H = {'circle': CHECK_H, 'corners': ANGLE_H + PANEL_RS + 2 * CHECK_H + PANEL_RS,
-           'freeform': ANGLE_H + PANEL_RS + 2 * CHECK_H + PANEL_RS}
 
 
 def _ov_int(name, default=1):
     """A shape's own on / off setting (on the first time)."""
     return cmds.optionVar(q=name) if cmds.optionVar(exists=name) else default
+
+
+def _space(key):
+    """Spacing of a shape: 0 Off, 1 Even, 2 Smart."""
+    return int(_ov_int(*SPACING[key][:2]))
+
+
+def _focus(key):
+    return max(0, min(FOCUS_MAX, int(_ov_int(*SPACING[key][2:4]))))
+
+
+def _panel_h(key):
+    """Height of a shape's settings."""
+    if key not in SPACING:
+        return CHECK_H
+    rows = [ANGLE_H, CHECK_H, SPACE_H] + ([SPACE_H] if _space(key) == 2 else [])
+    return sum(rows) + PANEL_RS * (len(rows) - 1)
+
+
+def _grow(px):
+    """The window px taller (or shorter)."""
+    try:
+        cmds.window(WINDOW, e=True, h=max(120, cmds.window(WINDOW, q=True, h=True) + px))
+    except Exception:
+        pass
+
+
+def _ui_space_paint(key):
+    """The chosen Spacing button orange, the Focus row only with Smart."""
+    now = _space(key)
+    for i in range(len(SPACES)):
+        cmds.button('MAXLR_space_%s_%d' % (key, i), e=True,
+                    bgc=_token('cOrange', ORANGE) if i == now else _token('bgControl', PLAIN))
+    cmds.formLayout('MAXLR_focusRow_' + key, e=True, manage=(now == 2))
+
+
+def _ui_space(key, value):
+    def run(*args):
+        old = _panel_h(key)
+        cmds.optionVar(iv=(SPACING[key][0], value))
+        _ui_space_paint(key)
+        _grow(_panel_h(key) - old)
+    return run
+
+
+def _ui_focus(key):
+    """Focus typed or dragged: keep it, the field and the slider show the same."""
+    def run(v):
+        v = max(0, min(FOCUS_MAX, int(v)))
+        cmds.optionVar(iv=(SPACING[key][2], v))
+        cmds.intField('MAXLR_focusField_' + key, e=True, v=v)
+        cmds.intSlider('MAXLR_focusSlider_' + key, e=True, v=v)
+    return run
+
+
+def _ui_space_rows(key):
+    """Spacing [Off] [Even] [Smart], and under it Focus [50] % with a slider."""
+    stay = SPACING[key][4]
+    form = cmds.formLayout()
+    lb = cmds.text(l='Spacing', al='right', h=SPACE_H)
+    bs = [cmds.button('MAXLR_space_%s_%d' % (key, i), l=label, h=SPACE_H, c=_ui_space(key, i),
+                      ann=ann % stay if '%s' in ann else ann) for i, (label, ann) in enumerate(SPACES)]
+    cmds.setParent('..')
+    _form_rows(form, [(SPACE_H, [(lb, 0, 28, 0, 4), (bs[0], 28, 52, 0, 0), (bs[1], 52, 76, 1, 0),
+                                 (bs[2], 76, 100, 1, 0)], 0)])
+    form = cmds.formLayout('MAXLR_focusRow_' + key)
+    ann = 'The higher, the more vertices go where the loop turns hard (0 = Even, %d at most)' % FOCUS_MAX
+    lb = cmds.text(l='Focus %', al='right', h=SPACE_H)
+    fi = cmds.intField('MAXLR_focusField_' + key, v=_focus(key), min=0, max=FOCUS_MAX, h=SPACE_H, cc=_ui_focus(key), ann=ann)
+    sl = cmds.intSlider('MAXLR_focusSlider_' + key, v=_focus(key), min=0, max=FOCUS_MAX, h=SPACE_H,
+                        cc=_ui_focus(key), dc=_ui_focus(key), ann=ann)
+    cmds.setParent('..')
+    _form_rows(form, [(SPACE_H, [(lb, 0, 28, 0, 4), (fi, 28, 44, 0, 0), (sl, 44, 100, 4, 0)], 0)])
+    _ui_space_paint(key)
 
 
 def _ui_show_panel(key):
@@ -260,10 +341,7 @@ def _ui_show_panel(key):
             cmds.columnLayout(p, e=True, manage=(k == key))
     _ui['panel'] = key
     if old is not None:
-        try:
-            cmds.window(WINDOW, e=True, h=max(120, cmds.window(WINDOW, q=True, h=True) + PANEL_H[key] - PANEL_H[old]))
-        except Exception:
-            pass
+        _grow(_panel_h(key) - _panel_h(old))
 
 
 def _ui_paint():
@@ -400,7 +478,7 @@ def open_loop_rebuild(*args):
     plain = _token('bgControl', PLAIN)
     cmds.window(WINDOW, title=TITLE, rtf=True, mnb=False, mxb=False, w=300)
     cmds.columnLayout(adj=True)
-    cmds.frameLayout(l='Loop Rebuild', bgc=header, mw=6, mh=6)
+    cmds.frameLayout(lv=False, bv=False, mw=6, mh=6)     # no header: the window title says it
     cmds.columnLayout(adj=True, rs=5)
     cmds.text(T_INFO, l='Select edge loops', al='left', h=LINE_H + 6, w=100)
 
@@ -435,7 +513,7 @@ def open_loop_rebuild(*args):
     form = cmds.formLayout()
     le = cmds.text(l='Edges', al='right', h=24)
     cmds.intField(F_TARGET, v=0, h=24, ec=_ui_enter,
-                  ann='Type an edge count and press Enter or OK (the same count: only Even Spacing)')
+                  ann='Type an edge count and press Enter or OK (the same count: only Even / Smart Spacing)')
     bo = cmds.button(l='OK', h=24, bgc=plain, c=_ui_enter, ann='Every selected loop to the edge count typed')
     bs = cmds.button(l='Shift', h=24, bgc=plain, c=_ui_shift,
                      ann='Right after a change: the same count again, the removed / added vertices one '
@@ -445,7 +523,7 @@ def open_loop_rebuild(*args):
                             (bs, 75, 100, 1, 0)], 0)])
 
     # Relative: each loop from its own count (15 / 8 / 9, -1 -> 14 / 7 / 8). Same 2 columns as
-    # Reduce | Increase, a line in the middle; a line above and below the whole part.
+    # Reduce | Increase, a line in the middle; a line above, the Settings header below.
     cmds.separator(style='in', h=6)
     form = cmds.formLayout(nd=300)
     lm = cmds.text(l=u'Relative \u2212', al='left', fn='smallPlainLabelFont', h=16)
@@ -464,12 +542,16 @@ def open_loop_rebuild(*args):
     form = cmds.formLayout()
     ld = cmds.text(l=u'\u00b1 Edges', al='right', h=24)
     cmds.intField(F_DELTA, v=-1, h=24, ec=_ui_delta_enter,
-                  ann='Type a step (-4, +5...) and press Enter or OK: every selected loop changes by it')
+                  ann='Type a step (-4, +5...) and press Enter or OK: every selected loop changes by it. '
+                      '0: every loop keeps its count, only its vertices are spread again (Even / Smart Spacing)')
     bd = cmds.button(l='OK', h=24, bgc=plain, c=_ui_delta_enter, ann='Every selected loop changes by the step typed')
     cmds.setParent('..')
     _form_rows(form, [(24, [(ld, 0, 20, 0, 4), (F_DELTA, 20, 75, 0, half), (bd, 75, 100, 1, 0)], 0)])
-    cmds.separator(style='in', h=6)
+    cmds.setParent('..')
+    cmds.setParent('..')
 
+    cmds.frameLayout(l='Settings', bgc=header, mw=6, mh=6)
+    cmds.columnLayout(adj=True, rs=5)
     cmds.text(l='Shape settings (lit = found in the selection)', al='left', fn='smallPlainLabelFont')
     tips = {'circle': 'Closed loops on a circle, open loops on an arc (45 deg or more): their own settings',
             'corners': 'Any other closed loop (with or without corners): its own settings',
@@ -498,6 +580,8 @@ def open_loop_rebuild(*args):
             cmds.setParent('..')
         for name, label, ann in SHAPE_OPTS[key]:
             check(name, label, ann)
+        if key in SPACING:
+            _ui_space_rows(key)
         cmds.setParent('..')
     cmds.showWindow(WINDOW)
     cmds.scriptJob(e=['SelectionChanged', _ui_refresh], parent=WINDOW)

@@ -143,6 +143,12 @@ def _opt(value, kind):
     return bool(value.get(kind, False)) if isinstance(value, dict) else bool(value)
 
 
+def _spacing(value, kind):
+    """Even / Smart Spacing of a shape: False, True, or ('smart', focus). Same forms as _opt."""
+    v = value.get(kind, False) if isinstance(value, dict) else value
+    return v if isinstance(v, tuple) else bool(v)
+
+
 def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mode=None, corner_deg=CORNER_DEG,
                   delta=None):
     """Change every selected loop to target edges (same count: only the shape step). Returns True
@@ -151,9 +157,12 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
     (15 / 8 / 9 with -1 -> 14 / 7 / 8); target is then ignored. A closed loop keeps 3 edges, an
     open one 1. Each loop's final count is kept by the positions of its vertices: the old vertices
     do not move while cutting, so the loop is found again in the next pass.
+    delta 0: nothing is cut, every loop keeps its count, only its vertices are spread again (Even /
+    Smart Spacing of its shape).
     Every new cut is a soft edge (the loop's own edges and the old edges keep theirs).
     keep_shape: new vertices go on the loop's curve, not in the middle of the straight edge.
-    even: Circle / Corners loops get evenly spaced vertices (see the header).
+    even: True = evenly spaced vertices, ('smart', focus 0-0.9) = more of them where the loop turns
+    hard (see the header).
     keep_shape / even / corner_deg: one value for every loop, or a dict per shape (the window's
     own settings).
     mode: 'circle' / 'corners' / 'freeform', None = what the loops look like.
@@ -172,10 +181,6 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
             return False
     else:
         delta = int(delta)
-        if not delta:
-            if not quiet:
-                cmds.warning('Loop Rebuild: +0 changes nothing.')
-            return False
     goal_at = {}        # delta: (node, vertex position) -> that loop's final count
     clamped = set()     # delta: loop sizes that stopped at the minimum
 
@@ -295,7 +300,8 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                 if l.edges != final_of(node, topo, l, False):
                     short = True
                 kind = mode or classify(_loop_pts(topo, l), l.closed, corner_deg)
-                for v, pos in _final_positions(topo, l, kind, _opt(even, kind), _deg(corner_deg, kind), forced).items():
+                for v, pos in _final_positions(topo, l, kind, _spacing(even, kind), _deg(corner_deg, kind),
+                                               forced).items():
                     _set_pos(node, v, pos)
                     changed = True
         fixed = ['%s.vtx[%d]' % (node, v) for node, vs in picked.items() for v in sorted(vs)]
@@ -318,7 +324,8 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
             elif delta is None and not _is_nice(target):
                 cmds.warning('Loop Rebuild: %d is not 2^x, 3*2^x or 9*2^x, the mesh is not regular.' % target)
     elif not quiet:
-        cmds.warning('Loop Rebuild: nothing to change (same count: turn on Even Spacing, or pick Circle).')
+        cmds.warning('Loop Rebuild: nothing to change (same count or 0: only the vertices are spread, turn on '
+                     'Even / Smart Spacing in Shape settings).')
     return changed
 
 

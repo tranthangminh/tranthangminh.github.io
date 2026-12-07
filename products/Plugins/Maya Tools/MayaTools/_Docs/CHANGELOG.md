@@ -8,6 +8,11 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ### 2026-12-07
 
+#### Loop Rebuild: Smart Spacing, Relative 0
+- Corners / Freeform: checkbox Even Spacing thành 3 nút Off / Even / Smart. Smart dồn đỉnh vào khúc cong gắt, Focus 0–90% chỉnh dồn nhiều hay ít. Mặc định: Freeform Smart, Corners Even, Circle Even, Focus 90%.
+- `± Edges` = 0: mỗi loop giữ số cạnh, không cắt, chỉ rải lại đỉnh theo Even / Smart (trước đây chỉ báo warning).
+- Cửa sổ: bỏ header Loop Rebuild ở trên, thêm header Settings trên phần Shape settings (thay vạch chia).
+
 #### Auto Unwrap: không dừng giữa chừng trên mesh phức tạp, nhanh hơn
 - Unfold3D lỗi trên một mesh (mayapy 2018: "Unfold3D process error" từ khoảng 700 face) thì mesh đó dùng Legacy Unfold + warning, không dừng cả chuỗi nữa.
 - Có cửa sổ progress (Esc huỷ giữa các step), in thời gian từng step. Mesh dày nhanh hơn khoảng 4 lần (stack similar, đọc face, ghi UV theo dải); UV ra như cũ.
