@@ -186,6 +186,10 @@ def pack_shells(*args, **kwargs):
     return _parts()["max_uvgroups_unwrap"].pack_shells(*args, **kwargs)
 
 
+def unfold_meshes(*args, **kwargs):
+    return _parts()["max_uvgroups_unwrap"].unfold_meshes(*args, **kwargs)
+
+
 def close_slits(*args, **kwargs):
     return _parts()["max_uvgroups_unwrap"].close_slits(*args, **kwargs)
 

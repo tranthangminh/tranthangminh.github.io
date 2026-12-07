@@ -6,6 +6,25 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-07
+
+#### Auto Unwrap: không dừng giữa chừng trên mesh phức tạp, nhanh hơn
+- Unfold3D lỗi trên một mesh (mayapy 2018: "Unfold3D process error" từ khoảng 700 face) thì mesh đó dùng Legacy Unfold + warning, không dừng cả chuỗi nữa.
+- Có cửa sổ progress (Esc huỷ giữa các step), in thời gian từng step. Mesh dày nhanh hơn khoảng 4 lần (stack similar, đọc face, ghi UV theo dải); UV ra như cũ.
+
+#### Mirror Helper, Pivot & Transform: nút X / Y / Z dùng màu token
+- `cRed` / `cGreen` / `cBlue` thay cho `cRedBg` / `cGreenBg` / `cBlueBg`.
+
+### 2026-12-06
+
+#### Loop Rebuild: đường cắt soft edge, nút OK, cộng / trừ theo từng loop
+- Mọi đường cắt mới (tam giác chuyển tiếp, quạt, cắt giữa loop song song) là soft edge; cạnh cũ và cạnh của loop giữ nguyên hard / soft.
+- Ô Edges có nút OK. Phần mới Relative (`−3 −2 −1 +1 +2 +3` + ô `± Edges`): mỗi loop đổi từ số cạnh của chính nó (15 / 8 / 9, −1 → 14 / 7 / 8), có vạch chia trên và dưới.
+
+#### Average (HS_ModelTools): lỗi progress bar trên 2019, bản copy ẩn bị bỏ lại
+- 2019 báo `Maximum value must be greater than minimum value` ở progress bar chính (tool khác để minValue > 0). Giờ đặt minValue 0 trước, lỗi progress bar không chặn Average nữa.
+- Bản copy ẩn của Keep Shape được tạo trước khối `try`, nên lúc lỗi không bị xoá và nằm lại trong scene. Giờ progress bar nằm trong `try`, lỗi gì bản copy cũng bị xoá.
+
 ### 2026-12-04
 
 #### Sửa Loop Rebuild và Shortcut Master trên máy 2019

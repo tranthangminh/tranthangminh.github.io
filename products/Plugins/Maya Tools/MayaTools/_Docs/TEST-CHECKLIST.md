@@ -47,7 +47,7 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Nút lặp (`-rpt 1`): nền #505050, icon repeat-last góc dưới trái; bấm G lặp được.
 - [ ] Màu đúng `THEME.md`: Axis Y lục / Z lam, Working Unit đang dùng xanh #43ffa3, Auto Save / Undo ON lục OFF đỏ, nút thư mục vàng đất.
 - [ ] Mở **riêng** (chưa mở MAX Collections) SwapTool, Assign Textures, Screenshot, Screenshot Set Up Tool, How to use, Ghost Story Path: đủ màu, không đen.
-- [ ] Màu 6 tool đầu Model > Tools (01/12): Rename, Mirror Helper, Pivot & Transform, Swap Tool khung cam nhạt (headerModel); Screenshot khung xám như tab Setup; Assign Textures khung lục nhạt, nút Assign lục, ô prefix lục nhạt / suffix lam nhạt. Mirror / Pivot: nút X đỏ nhạt, Y lục nhạt, Z lam nhạt, nút lặp có icon repeat góc dưới trái và bấm G lặp được.
+- [ ] Màu 6 tool đầu Model > Tools (01/12): Rename, Mirror Helper, Pivot & Transform, Swap Tool khung cam nhạt (headerModel); Screenshot khung xám như tab Setup; Assign Textures khung lục nhạt, nút Assign lục, ô prefix lục nhạt / suffix lam nhạt. Mirror / Pivot: nút X đỏ, Y lục, Z lam (màu token cRed / cGreen / cBlue, 07/12), chữ đọc rõ, nút lặp có icon repeat góc dưới trái và bấm G lặp được.
 - [ ] Rename: mở lần đầu thấy đủ 4 khung tới Remove Name Space, không bị cắt (01/12).
 
 ### 2.3 Save & Bakeup
@@ -92,6 +92,7 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Máy 2019 (04/12): Shortcut Master Set dòng 1 → dòng trên "Using 1 key", bấm 1 chạy lệnh; Loop Rebuild với Working Unit = m (và cm): tăng / giảm, Even Spacing, cạnh không văng ra xa, 1 Ctrl+Z về.
 - [ ] Shortcut Master ON / OFF: bấm ON → OFF (đỏ), phím 1 về smoothness của Maya, dòng trên ghi OFF, cửa sổ vẫn mở; bấm lại → ON (xanh), phím 1 chạy lệnh; đóng mở lại cửa sổ → luôn ON (04/12).
 - [ ] Shortcut Master dữ liệu: `Documents\maya\scripts\MayaTools\MAX_Collections\ShortcutMaster\Data\shortcuts.json` có sau lần sửa đầu; chạy `Install maya tools by max.bat` → file vẫn còn (đã thử bằng file mẫu 04/12); copy folder `Data` sang máy 2019 → mở thấy đủ tab / dòng; dán riêng 1 file `max_sm_*.py` vào Script Editor (Python) → cửa sổ mở (04/12).
+- [ ] Loop Rebuild (06/12): sau Reduce / Increase các đường cắt tam giác đều soft (Display > Polygons > Soft/Hard Edges), cạnh hard có sẵn vẫn hard; Edges gõ 12 + OK chạy như Enter; chọn 3 loop 15 / 8 / 9 bấm −1 → 14 / 7 / 8, +3 → cộng 3 mỗi loop, ± Edges −4 + OK / Enter chạy; loop kín 4 cạnh −3 → dừng ở 3, có warning; Shift sau Relative lệch 1 đỉnh; 1 Ctrl+Z về; có vạch chia trên và dưới phần Relative, kéo rộng / hẹp nút giãn đều.
 - [ ] rapidPlace, speedCut chạy; thiếu file thì warning "File not found".
 - [ ] Ari Tools thu gọn được, nhớ trạng thái.
 
@@ -147,6 +148,8 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] 4 / 9 / 25 mesh cùng cỡ: block 5×5 / 3×3 / 2×2; mesh lẫn lộn: tile 0-1 kín, không chồng, cùng texel. Dòng lệnh "biggest mesh NxN of 10 cells per tile".
 - [ ] 19 mesh BakeSet_*_Low: không shell nào dẹp thành đường.
 - [ ] Maya 2019: không lỗi `next() takes exactly one argument` (30/11).
+- [ ] Maya 2019, mesh phức tạp từng bị dừng (07/12): chạy hết 14 step; cửa sổ progress ghi "Step N/14 ..."; Script Editor in số face, thời gian từng step và total. Unfold3D lỗi thì warning "Legacy Unfold used on: ..." và vẫn chạy tiếp. Bấm Esc giữa chừng: warning "cancelled before step ...", Ctrl+Z 1 lần về như cũ.
+- [ ] Mesh nhỏ / đơn giản (07/12): UV ra như trước. Layout (MAX / Smart) và Straighten vẫn đúng, Ctrl+Z 1 lần (ghi UV theo dải).
 
 ### 3.3 Straighten grid shells
 - [ ] Khung Unwrap thu gọn được; 2 nút có icon rõ nét, nhãn xuống dòng trước dấu ngoặc.

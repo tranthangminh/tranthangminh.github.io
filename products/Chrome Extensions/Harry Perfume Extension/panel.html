@@ -12,6 +12,8 @@
   <link rel="stylesheet" href="perfume/perfume-recent.css">
   <link rel="stylesheet" href="perfume/perfume-note-link.css">
   <link rel="stylesheet" href="perfume/perfume-detail-tabs.css">
+  <link rel="stylesheet" href="perfume/price-notice.css">
+  <link rel="stylesheet" href="perfume/sapo-pos-search.css">
   <link rel="stylesheet" href="notify/notify-panel.css">
   <link rel="stylesheet" href="notes/notes-tab.css">
   <link rel="stylesheet" href="notes/notes-preview.css">
@@ -387,6 +389,11 @@
       </div>
     </div>
 
+    <!-- Ghi chú giá tham khảo (luôn hiện, chữ đổi màu liên tục), bấm mở trang giá gốc Sapo: perfume/price-notice.js -->
+    <div id="priceNotice" class="price-notice">
+      <a id="priceNoticeLink" class="price-notice-link" href="https://harryperfume.mysapogo.com/admin/pos_v2/744521" target="_blank" rel="noopener">Giá trên đây chỉ là tham khảo, xem giá gốc tại Omni Quân</a>
+    </div>
+
     <!-- Dòng hiển thị số lượng sản phẩm -->
     <div id="searchCountBar" class="search-count-bar" style="display: none;">
       <span class="count-text"><span id="countCurrent">0</span> / <span id="countTotal">0</span> sản phẩm</span>
@@ -429,7 +436,11 @@
             <div class="product-img-col">
               <div id="prodImgContainer" class="product-img-wrapper"></div>
               <button type="button" id="prodFragImg" class="product-frag-img" title="Ảnh Fragrantica - click để xem lớn" style="display:none;"><img alt="Ảnh Fragrantica" draggable="false"></button>
-              <a id="prodFragrantica" class="prod-fragrantica" href="#" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica" style="display:none;"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>
+              <!-- Cột icon sát mép phải: Fragrantica (khi có id) + Sapo (perfume/sapo-pos-search.js) -->
+              <div class="prod-side-icons">
+                <a id="prodFragrantica" class="prod-fragrantica" href="#" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica" style="display:none;"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>
+                <button type="button" id="prodSapo" class="prod-fragrantica prod-sapo" title="Xem giá trên Sapo"><img src="svg/sapo.svg" alt="Sapo" draggable="false"></button>
+              </div>
             </div>
           </div>
 
@@ -1080,6 +1091,9 @@
   <script src="perfume/perfume-recent.js"></script>
   <script src="perfume/perfume-note-link.js"></script>
   <script src="perfume/perfume-detail-tabs.js"></script>
+  <script src="perfume/sapo-tabs.js"></script>
+  <script src="perfume/price-notice.js"></script>
+  <script src="perfume/sapo-pos-search.js"></script>
   <script src="notify/notify-panel.js"></script>
   <script src="notes/notes-tab.js"></script>
   <script src="notes/notes-preview.js"></script>

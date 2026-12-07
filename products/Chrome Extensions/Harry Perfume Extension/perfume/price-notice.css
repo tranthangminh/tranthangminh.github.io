@@ -1,0 +1,39 @@
+/* Ghi chú giá tham khảo ở tab Nước Hoa (trên dòng "N / N sản phẩm"): luôn hiện, chữ đổi màu liên tục để gây chú ý */
+.price-notice {
+  padding: 4px 10px 0 10px;
+  text-align: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.price-notice-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--c-red);
+  cursor: pointer;
+  animation: price-notice-blink 3.5s linear infinite;
+}
+
+.price-notice-link:hover {
+  text-decoration: underline;
+}
+
+/* 7 màu cầu vồng đổi mượt liên tục (màu theme: theme sáng tự dùng tông đậm hơn cho dễ đọc) */
+@keyframes price-notice-blink {
+  0%, 100% { color: var(--c-red); }
+  14.3% { color: var(--c-orange); }
+  28.6% { color: var(--c-yellow); }
+  42.9% { color: var(--c-green); }
+  57.1% { color: var(--c-cyan); }
+  71.4% { color: var(--c-blue); }
+  85.7% { color: var(--c-purple); }
+}
+
+/* Máy bật giảm chuyển động: đứng yên màu đỏ */
+@media (prefers-reduced-motion: reduce) {
+  .price-notice-link {
+    animation: none;
+    color: var(--c-red);
+  }
+}

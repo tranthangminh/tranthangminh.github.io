@@ -42,6 +42,22 @@ def _step(it):
         it.next(None)
 
 
+def _faces(fn, uv_set):
+    """[(vertex ids, uv ids)] per face, uv ids None for a face without UVs. Read as two whole
+    arrays (getVertices, getAssignedUVs): a face iterator asking getUVIndex per corner took
+    seconds per step on a dense mesh."""
+    v_count, v_list = fn.getVertices()
+    u_count, u_list = fn.getAssignedUVs(uv_set)
+    v_list, u_list = list(v_list), list(u_list)
+    out = []
+    a = b = 0
+    for n, m in zip(v_count, u_count):
+        out.append((v_list[a:a + n], u_list[b:b + m] if m and m == n else None))
+        a += n
+        b += m
+    return out
+
+
 class _Union(object):
     def __init__(self):
         self.parent = {}
@@ -72,19 +88,11 @@ def _seams(mesh):
     # (face, vertex) -> uv id, face -> piece
     face_uv = {}
     face_piece = {}
-    it = om.MItMeshPolygon(path)
-    while not it.isDone():
-        f = it.index()
-        verts = it.getVertices()
+    for f, (verts, uvs) in enumerate(_faces(fn, uv_set)):
         for k, v in enumerate(verts):
-            try:
-                uv = it.getUVIndex(k, uv_set)
-            except RuntimeError:
-                uv = -1
-            face_uv[(f, v)] = uv
-            if uv >= 0 and f not in face_piece:
-                face_piece[f] = shell_of_uv[uv]
-        _step(it)
+            face_uv[(f, v)] = uvs[k] if uvs else -1
+        if uvs:
+            face_piece[f] = shell_of_uv[uvs[0]]
     # candidate edges per piece pair
     pairs = {}
     points = fn.getPoints(om.MSpace.kObject)
@@ -151,15 +159,9 @@ def _slit_edges(mesh, limit=None):
     face_shell = {}
     nbr = {}            # uv -> {uv: number of face sides between them}; 1 = open (border) side
     angle = {}          # uv -> sum of the 3D corner angles of its corners
-    it = om.MItMeshPolygon(path)
-    while not it.isDone():
-        f = it.index()
-        verts = list(it.getVertices())
+    for f, (verts, uvs) in enumerate(_faces(fn, uv_set)):
         n = len(verts)
-        try:
-            uvs = [it.getUVIndex(k, uv_set) for k in range(n)]
-        except RuntimeError:            # a face without UVs: never sewn
-            _step(it)
+        if not uvs:                     # a face without UVs: never sewn
             continue
         face_shell[f] = shell_of_uv[uvs[0]]
         for k in range(n):
@@ -172,7 +174,6 @@ def _slit_edges(mesh, limit=None):
             d1, d2 = points[verts[k - 1]] - p, points[verts[(k + 1) % n]] - p
             if d1.length() > 1e-12 and d2.length() > 1e-12:
                 angle[uvs[k]] = angle.get(uvs[k], 0.0) + d1.angle(d2)
-        _step(it)
     todo = []
     ite = om.MItMeshEdge(path)
     while not ite.isDone():
@@ -198,7 +199,8 @@ def _slit_edges(mesh, limit=None):
     changed = True
     while changed and todo:
         changed = False
-        for item in list(todo):
+        rest = []           # not sewn in this pass, same order (no list.remove: O(n) each)
+        for item in todo:
             e, (a1, b1), (a2, b2) = item
             a1, b1, a2, b2 = find(a1), find(b1), find(a2), find(b2)
             if a1 == a2 and b1 != b2:
@@ -206,12 +208,15 @@ def _slit_edges(mesh, limit=None):
             elif b1 == b2 and a1 != a2:
                 tip, x, y = b1, a1, a2
             else:
+                rest.append(item)
                 continue
             open_sides = [u for u, c in nbr.get(tip, {}).items() if c == 1]
             if len(open_sides) != 2 or set(open_sides) != set((x, y)) or y in nbr.get(x, {}):
+                rest.append(item)
                 continue
             total = curve.get(tip, 0.0) + 2.0 * math.pi - angle.get(tip, 0.0)
             if limit is not None and abs(total) > limit:
+                rest.append(item)
                 continue
             parent[y] = x                                   # y joins x
             angle[x] = angle.get(x, 0.0) + angle.pop(y, 0.0)
@@ -221,8 +226,8 @@ def _slit_edges(mesh, limit=None):
                 nbr.setdefault(x, {})[u] = nbr.setdefault(x, {}).get(u, 0) + c
             curve[x] = total
             out.append(e)
-            todo.remove(item)
             changed = True
+        todo = rest
     return out
 
 
@@ -253,18 +258,69 @@ def sew_soft(meshes):
     return "%d %d" % (sewn, kept)
 
 
+# ---------------------------------------------------------------- Unfold (steps 3 and 4)
+# Unfold3D (u3dUnfold) can fail on a mesh ("Unfold3D process error": Maya 2018 in mayapy failed on
+# every mesh from about 700 faces, a 288 face one passed). It used to stop the whole Auto Unwrap
+# there. Now that mesh gets Maya's Legacy Unfold (unfold) instead, with a warning; when that fails
+# too the mesh keeps its pieces as they are and the next steps still run.
+
+
+def _unfold(mesh):
+    """Unfold one mesh: 'u3d', 'legacy' (Unfold3D failed), or '' (both failed)."""
+    if not cmds.pluginInfo("Unfold3D", query=True, loaded=True):
+        try:
+            cmds.loadPlugin("Unfold3D", quiet=True)
+        except RuntimeError:
+            pass
+    try:
+        cmds.u3dUnfold(mesh, iterations=1, pack=0, borderintersection=1, triangleflip=1,
+                       mapsize=1024, roomspace=0)
+        return "u3d"
+    except (RuntimeError, AttributeError) as exc:
+        why = str(exc).strip()
+    try:
+        cmds.unfold(mesh + ".map[*]", iterations=5000, stoppingThreshold=0.001, globalBlend=0.0,
+                    globalMethodBlend=0.5, pinUvBorder=False, pinSelected=False, optimizeAxis=0,
+                    useScale=False)
+        print("UV Max Power: Unwrap: Unfold3D failed on %s (%s), Legacy Unfold used." % (mesh.split("|")[-1], why))
+        return "legacy"
+    except RuntimeError as exc:
+        print("UV Max Power: Unwrap: Unfold3D (%s) and Legacy Unfold (%s) failed on %s, its pieces stay "
+              "as projected." % (why, str(exc).strip(), mesh.split("|")[-1]))
+        return ""
+
+
+def _unfold_warn(results):
+    """One warning for the meshes that did not get Unfold3D ({mesh: _unfold result})."""
+    legacy = [m.split("|")[-1] for m, r in results.items() if r == "legacy"]
+    failed = [m.split("|")[-1] for m, r in results.items() if r == ""]
+    if legacy:
+        cmds.warning("UV Max Power: Unwrap: Unfold3D failed, Legacy Unfold used on: " + ", ".join(legacy))
+    if failed:
+        cmds.warning("UV Max Power: Unwrap: could not unfold (left as projected): " + ", ".join(failed))
+
+
+def unfold_meshes(meshes):
+    """Step 3 (after the sew): Unfold each mesh (_unfold). Returns 'unfold3d legacy failed'."""
+    results = dict((m, _unfold(m)) for m in meshes)
+    _unfold_warn(results)
+    rs = list(results.values())
+    return "%d %d %d" % (rs.count("u3d"), rs.count("legacy"), rs.count(""))
+
+
 def close_slits(meshes):
     """Step 4: the slits left inside a piece are sewn (see above), then each mesh that got a slit
     sewn is unfolded again (same Unfold as step 3). Returns 'slit edges sewn'."""
     sewn = 0
+    results = {}
     for mesh in meshes:
         edges = _slit_edges(mesh)
         if not edges:
             continue
         cmds.polyMapSew(["%s.e[%d]" % (mesh, e) for e in edges])
-        cmds.u3dUnfold(mesh, iterations=1, pack=0, borderintersection=1, triangleflip=1,
-                       mapsize=1024, roomspace=0)
+        results[mesh] = _unfold(mesh)
         sewn += len(edges)
+    _unfold_warn(results)
     return "%d" % sewn
 
 
@@ -278,16 +334,15 @@ def pieces_report(meshes):
         uv_set = fn.currentUVSetName()
         _n, shell_of_uv = fn.getUvShellsIds(uv_set)
         shells = {}
-        it = om.MItMeshPolygon(path)
-        while not it.isDone():
-            uvs = [it.getUVIndex(k, uv_set) for k in range(it.polygonVertexCount())]
+        for _verts, uvs in _faces(fn, uv_set):
+            if not uvs:
+                continue
             s = shells.setdefault(shell_of_uv[uvs[0]], {"f": 0, "uv": set(), "e": {}})
             s["f"] += 1
             s["uv"].update(uvs)
             for k in range(len(uvs)):
                 e = tuple(sorted((uvs[k], uvs[(k + 1) % len(uvs)])))
                 s["e"][e] = s["e"].get(e, 0) + 1
-            _step(it)
         rows = []
         for s in shells.values():
             border = [e for e, c in s["e"].items() if c == 1]
@@ -358,17 +413,10 @@ def _mirror_map(points, faces, axis, centre, tol):
 def _uv_topology(path, uv_set):
     """{(face, vertex): uv id}, [vertex ids per face]."""
     face_uv, faces = {}, []
-    it = om.MItMeshPolygon(path)
-    while not it.isDone():
-        f = it.index()
-        verts = list(it.getVertices())
+    for f, (verts, uvs) in enumerate(_faces(om.MFnMesh(path), uv_set)):
         faces.append(verts)
         for k, v in enumerate(verts):
-            try:
-                face_uv[(f, v)] = it.getUVIndex(k, uv_set)
-            except RuntimeError:
-                face_uv[(f, v)] = -1
-        _step(it)
+            face_uv[(f, v)] = uvs[k] if uvs else -1
     return face_uv, faces
 
 
@@ -647,17 +695,11 @@ def _shell_data(mesh):
     us, vs = fn.getUVs(uv_set)
     pts = fn.getPoints(om.MSpace.kObject)
     shells = {}
-    it = om.MItMeshPolygon(path)
-    while not it.isDone():
-        verts = list(it.getVertices())
-        try:
-            uvs = [it.getUVIndex(k, uv_set) for k in range(len(verts))]
-        except RuntimeError:
-            _step(it)
+    for verts, uvs in _faces(fn, uv_set):
+        if not uvs:
             continue
         s = shells.setdefault(shell_of_uv[uvs[0]], ([], []))
         s[1].append((verts, uvs))
-        _step(it)
     for s in shells.values():
         s[0].extend(sorted(set(u for _v, uvs in s[1] for u in uvs)))
     return list(shells.values()), us, vs, pts
@@ -768,6 +810,21 @@ def orient_shells(meshes, stacked_only=False):
 STACK_TOL = 0.01
 
 
+def _all_near(pts, targets, tol):
+    """True when every point of pts has a point of targets within tol on both U and V. The
+    targets go in a grid of tol cells, so each point looks at 3 x 3 cells only (a dense shell of
+    thousands of points was compared with every point of the other: minutes per mesh)."""
+    grid = {}
+    for a, b in targets:
+        grid.setdefault((int(math.floor(a / tol)), int(math.floor(b / tol))), []).append((a, b))
+    for x, y in pts:
+        i, j = int(math.floor(x / tol)), int(math.floor(y / tol))
+        if not any(abs(x - a) <= tol and abs(y - b) <= tol
+                   for di in (-1, 0, 1) for dj in (-1, 0, 1) for a, b in grid.get((i + di, j + dj), ())):
+            return False
+    return True
+
+
 def stack_similar(meshes):
     """Step 10, inside each mesh: stack similar shells by moving only (packed in step 12).
     Returns 'stacked'."""
@@ -791,7 +848,7 @@ def stack_similar(meshes):
                     continue
                 if abs(tw - w) > tol or abs(th - h) > tol:
                     continue
-                if all(any(abs(x - a) <= tol and abs(y - b) <= tol for a, b in piece[1]) for x, y in pts):
+                if _all_near(pts, piece[1], tol):
                     match = piece
                     break
             if match is None:

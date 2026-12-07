@@ -21,7 +21,7 @@ global proc MAXUVG_UnwrapTab()
                 //Auto Unwrap button (stretches) + square info button on its right: the steps in a window
                 string $autoRow = `formLayout`;
                     string $autoBT = `button -h 40 -l "Auto Unwrap (per mesh)"
-                        -ann "One undo step. More than 100 meshes: the 4 tiles U / V 0-2, 0-1 first."
+                        -ann "One undo step. More than 100 meshes: the 4 tiles U / V 0-2, 0-1 first. A progress window shows the step (Esc cancels between steps); the time of each step is printed in the Script Editor."
                         -c "MAXUVG_AutoUnwrap()"`;
                     string $infoBT = `iconTextButton -w 40 -h 40 -style "iconOnly" -i (MAXUVG_Dir() + "icons/info.svg")
                         -ann "What Auto Unwrap does (the steps)" -c "MAXUVG_UnwrapStepsWindow()"`;

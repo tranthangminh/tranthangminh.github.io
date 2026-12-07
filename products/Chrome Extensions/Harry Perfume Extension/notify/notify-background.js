@@ -16,7 +16,8 @@
 (function () {
   const N = globalThis.HP_NOTIFY;
   const SETTINGS_KEY = "hp_notify_settings";
-  const STATE_KEY = "hp_notify_state";     // session: { "<tabId>": mục } - số mỗi tab chat báo về
+  const STATE_KEY = "hp_notify_state";     // session: { "<tabId>|<sourceId>": mục } - số mỗi tab chat báo về
+                                           // (1 tab có thể báo 2 nguồn: Hộp thư Business Suite = tin nhắn + bình luận)
   const LAST_KEY = "hp_notify_last";       // session: { sourceId: số lần trước } - để biết số tăng
   const PENDING_KEY = "hp_notify_pending"; // session: { sourceId: { count, test } } - đang chờ bấm Mở
   const SNOOZE_KEY = "hp_notify_snooze";   // session: hẹn tới lúc (ms), 0 = không hẹn
@@ -148,7 +149,8 @@
       let iconData = "";
       try { iconData = await asset(src.icon, true); } catch { /* thiếu icon */ }
       // approx: không đọc được số trên icon tab (Zalo font lạ) -> không ghi số
-      const text = p.approx ? "Có tin nhắn mới" : `${p.count} tin nhắn chưa đọc`;
+      const unit = src.unit || "tin nhắn";
+      const text = p.approx ? `Có ${unit} mới` : `${p.count} ${unit} chưa đọc`;
       rows.push({ source: id, label: src.label + (p.test ? " (thử)" : ""), text, iconData, at: p.at || 0 });
     }
     // Tin mới nhất lên đầu
@@ -196,14 +198,14 @@
     try { return await chrome.idle.queryState(Math.max(15, settings.idleSeconds || 60)); } catch { return "active"; }
   }
 
-  // Nguồn đang được xem thật sự (xem đầu file), null nếu không
-  async function viewingSource(settings) {
-    if ((await idleState(settings)) !== "active") return null;
+  // Các nguồn đang được xem thật sự (xem đầu file), [] nếu không. Tab Hộp thư Business Suite = 2 nguồn cùng lúc.
+  async function viewingSources(settings) {
+    if ((await idleState(settings)) !== "active") return [];
     let win = null;
     try { win = await chrome.windows.getLastFocused({ populate: true }); } catch { /* không có cửa sổ */ }
-    if (!win || !win.focused) return null;
+    if (!win || !win.focused) return [];
     const tab = (win.tabs || []).find(t => t.active);
-    return tab && tab.url ? N.findSource(tab.url)?.id || null : null;
+    return tab && tab.url ? N.findSources(tab.url).map(s => s.id) : [];
   }
 
   // Chuyển tab / cửa sổ / phần mềm: tự sang tab chat đang báo = đã mở; rời tab chat có tin chờ im = đã thấy
@@ -211,13 +213,13 @@
     const settings = await getSettings();
     const pending = await getSession(PENDING_KEY, {});
     if (Object.keys(pending).length) {
-      const viewing = await viewingSource(settings);
+      const viewing = await viewingSources(settings);
       const active = (await idleState(settings)) === "active";
       let changed = false;
       for (const [id, p] of Object.entries(pending)) {
         if (p.test) continue;
-        if (id === viewing && !p.quiet) { delete pending[id]; changed = true; }
-        else if (p.quiet && id !== viewing && active) { delete pending[id]; changed = true; }
+        if (viewing.includes(id) && !p.quiet) { delete pending[id]; changed = true; }
+        else if (p.quiet && !viewing.includes(id) && active) { delete pending[id]; changed = true; }
       }
       if (changed) await setSession(PENDING_KEY, pending);
     }
@@ -240,12 +242,13 @@
   async function systemNotify(sourceId, count, settings, test, approx) {
     if (!settings.systemNotify) return;
     const src = N.SOURCES.find(s => s.id === sourceId);
+    const unit = src.unit || "tin nhắn";
     try {
       await chrome.notifications.create(`hp-notify:${sourceId}`, {
         type: "basic",
         iconUrl: chrome.runtime.getURL("img/icon128.png"),
-        title: approx ? `${src.label}: có tin nhắn mới` : `${src.label}: ${count} tin nhắn chưa đọc`,
-        message: test ? "Thông báo thử từ Harry Perfume" : "Có tin nhắn mới - bấm để mở",
+        title: approx ? `${src.label}: có ${unit} mới` : `${src.label}: ${count} ${unit} chưa đọc`,
+        message: test ? "Thông báo thử từ Harry Perfume" : `Có ${unit} mới - bấm để mở`,
         priority: 2,
         silent: true // đã có chuông riêng
       });
@@ -257,7 +260,9 @@
     if (!sender.tab || sender.frameId !== 0 || !N.SOURCES.some(s => s.id === msg.source)) return;
     const settings = await getSettings();
     const state = await getSession(STATE_KEY, {});
-    state[sender.tab.id] = {
+    // Khóa cũ chỉ có tabId (bản trước) -> bỏ, tránh đếm trùng
+    delete state[sender.tab.id];
+    state[`${sender.tab.id}|${msg.source}`] = {
       source: msg.source,
       count: Math.max(0, Number(msg.count) || 0),
       approx: !!msg.approx,
@@ -288,10 +293,10 @@
       if (now === 0 || !on) {
         if (pending[src.id] && !pending[src.id].test) { delete pending[src.id]; changed = true; }
       } else if (now > before) {
-        if (viewing === undefined) viewing = await viewingSource(settings);
+        if (viewing === undefined) viewing = await viewingSources(settings);
         const prev = pending[src.id];
         // Đang xem đúng trang chat đó -> chờ im (đang báo rồi thì giữ báo)
-        const quiet = viewing === src.id && (!prev || prev.quiet || prev.test);
+        const quiet = viewing.includes(src.id) && (!prev || prev.quiet || prev.test);
         pending[src.id] = { count: now, approx, at: Date.now(), quiet };
         changed = true;
         // Đang hẹn: tin mới vẫn đợi hết giờ (không thông báo Windows lúc này)
@@ -311,8 +316,9 @@
 
   async function dropTab(tabId) {
     const state = await getSession(STATE_KEY, {});
-    if (!state[tabId]) return;
-    delete state[tabId];
+    const keys = Object.keys(state).filter(k => state[k].tabId === tabId);
+    if (!keys.length) return;
+    for (const k of keys) delete state[k];
     await setSession(STATE_KEY, state);
     await applyCounts(aggregate(state), await getSettings());
   }
@@ -400,7 +406,7 @@
     return {
       settings, sources: agg, total: totalUnread(agg, settings), now: Date.now(), notifyLevel, allSites, siteSettings,
       snoozeUntil: snoozeUntil > Date.now() ? snoozeUntil : 0, pending: Object.keys(pending), sound: !!chrome.offscreen,
-      quiet: Object.keys(pending).filter(id => pending[id].quiet), viewing: await viewingSource(settings)
+      quiet: Object.keys(pending).filter(id => pending[id].quiet), viewing: await viewingSources(settings)
     };
   }
 
@@ -411,7 +417,7 @@
     for (const t of tabs) {
       const target = { tabId: t.id };
       if (N.findSource(t.url)) {
-        chrome.scripting.executeScript({ target, files: ["notify/notify-sources.js", "notify/notify-favicon.js", "notify/notify-watch.js"] }).catch(() => {});
+        chrome.scripting.executeScript({ target, files: ["notify/notify-sources.js", "notify/notify-favicon.js", "notify/notify-page-count.js", "notify/notify-watch.js"] }).catch(() => {});
       }
       chrome.scripting.executeScript({ target, files: ["notify/notify-popup.js"] }).catch(() => { /* trang không cho chạy script */ });
     }

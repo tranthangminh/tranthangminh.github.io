@@ -164,7 +164,7 @@ function renderList(products) {
   products.forEach(prod => searchResult.appendChild(buildProductCard(prod)));
 }
 
-// 1 thẻ sản phẩm (ảnh, tên, tồn kho, bảng giá, nút Fragrantica). Dùng chung cho danh sách Nước Hoa và trang preview
+// 1 thẻ sản phẩm (ảnh, tên, tồn kho, bảng giá, nút Sapo + Fragrantica). Dùng chung cho danh sách Nước Hoa và trang preview
 // Note Hương (notes/notes-preview.js). onOpen: bấm thẻ (mặc định mở chi tiết showDetail)
 function buildProductCard(prod, onOpen) {
   const isCost = !!window.isCostPriceMode;
@@ -191,12 +191,15 @@ function buildProductCard(prod, onOpen) {
     ? `<a class="item-fragrantica" href="${escAttr(fragUrl)}" target="_blank" rel="noopener noreferrer" title="Xem trên Fragrantica"><img src="svg/fragrantica.svg" alt="Fragrantica" draggable="false"></a>`
     : "";
 
+  // Nút Sapo đè góc trái dưới ảnh chai: mở trang bán hàng Sapo, nhấn F3, điền tên chai (perfume/sapo-pos-search.js)
+  const sapoBtn = `<button type="button" class="item-sapo" data-name="${escAttr(cleanString(prod.name))}" title="Xem giá trên Sapo"><img src="svg/sapo.svg" alt="Sapo" draggable="false"></button>`;
+
   const priceTable = renderProductPriceTable(prod, isCost);
   // Không có bảng giá: CSS xếp 2 cột (tên | tồn kho), xem .search-item.no-price trong perfume.css
   if (!priceTable) item.classList.add("no-price");
 
   item.innerHTML = `
-    <div class="item-thumb-wrap">${imgHTML}${fragLink}</div>
+    <div class="item-thumb-wrap">${imgHTML}${sapoBtn}${fragLink}</div>
     <div class="item-info">
       <div class="item-name-row">
         <span class="item-text">${getProductDisplayNameHTML(prod)}</span>
@@ -206,7 +209,7 @@ function buildProductCard(prod, onOpen) {
     </div>
   `;
   item.addEventListener("click", (e) => {
-    if (e.target.closest(".item-fragrantica")) return;
+    if (e.target.closest(".item-fragrantica, .item-sapo")) return;
     (onOpen || showDetail)(prod);
   });
   return item;

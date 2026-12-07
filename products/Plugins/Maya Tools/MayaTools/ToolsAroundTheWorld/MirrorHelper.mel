@@ -467,7 +467,7 @@ global proc MirrorHelper()
 	//red / green / blue (Bg level); MAX widgets for the repeat corner of the G-repeatable buttons
 	eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
 	catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\""));
-	global float $gMAX_headerModel[], $gMAX_cRedBg[], $gMAX_cGreenBg[], $gMAX_cBlueBg[], $gMAX_bgControl[];
+	global float $gMAX_headerModel[], $gMAX_cRed[], $gMAX_cGreen[], $gMAX_cBlue[], $gMAX_bgControl[];
 	string $window = "MHmirrorWindow";
 	string $dock = "MHmirrorDock";
 	
@@ -508,17 +508,17 @@ global proc MirrorHelper()
 			frameLayout -label "SELECTION" -labelAlign "center" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -li 4 layoutSelection;
 			    checkBox -value 1 -label "Combine after Mirror" CombineAfterMirrorCheckBox;
 				gridLayout -numberOfColumns 3 -cellWidthHeight 85 25; 
-					iconTextButton -rpt 1 -style "textOnly" -label "Selection  X" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -ann "Mirror multiple selections across the YZ plane." -command "MHmirrorX";
-					iconTextButton -rpt 1 -style "textOnly" -label "Selection  Y" -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -ann "Mirror multiple selections across the XZ plane." -command "MHmirrorY";
-					iconTextButton -rpt 1 -style "textOnly" -label "Selection  Z" -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -ann "Mirror multiple selections down across the XY plane." -command "MHmirrorZ";
+					iconTextButton -rpt 1 -style "textOnly" -label "Selection  X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Mirror multiple selections across the YZ plane." -command "MHmirrorX";
+					iconTextButton -rpt 1 -style "textOnly" -label "Selection  Y" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -ann "Mirror multiple selections across the XZ plane." -command "MHmirrorY";
+					iconTextButton -rpt 1 -style "textOnly" -label "Selection  Z" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -ann "Mirror multiple selections down across the XY plane." -command "MHmirrorZ";
 					setParent ..;
 				setParent ..;
 				
 			frameLayout -label "INSTANCE" -labelAlign "center" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -li 4 layoutInstance;
 				gridLayout -numberOfColumns 3 -cellWidthHeight 85 25; 
-					iconTextButton -rpt 1 -style "textOnly" -label "Instance  X" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -ann "Mirror instance multiple selections across the YZ plane." -command "MHmirrorInstanceX";
-					iconTextButton -rpt 1 -style "textOnly" -label "Instance  Y" -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -ann "Mirror instance multiple selections across the XZ plane." -command "MHmirrorInstanceY";
-					iconTextButton -rpt 1 -style "textOnly" -label "Instance  Z" -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -ann "Mirror instance multiple selections down across the XY plane." -command "MHmirrorInstanceZ";
+					iconTextButton -rpt 1 -style "textOnly" -label "Instance  X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Mirror instance multiple selections across the YZ plane." -command "MHmirrorInstanceX";
+					iconTextButton -rpt 1 -style "textOnly" -label "Instance  Y" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -ann "Mirror instance multiple selections across the XZ plane." -command "MHmirrorInstanceY";
+					iconTextButton -rpt 1 -style "textOnly" -label "Instance  Z" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -ann "Mirror instance multiple selections down across the XY plane." -command "MHmirrorInstanceZ";
 					setParent ..;
 				setParent ..;
 
@@ -527,12 +527,12 @@ global proc MirrorHelper()
                     floatFieldGrp -label "Merge Tolerance" -nf 1 -precision 3 -cw2 147 40 -cc MHtoleranceOptionVar -value1 $gMergeTolerance MHfloatFieldMergeTol;
 
 					gridLayout -numberOfColumns 3 -cellWidthHeight 85 25;
-						iconTextButton -rpt 1 -style "textOnly" -label "Merge +X" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -ann "Mirror and merge selection in +X." -command "MHmergeXpos";
-						iconTextButton -rpt 1 -style "textOnly" -label "Merge +Y" -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -ann "Mirror and merge selection in +Y." -command "MHmergeYpos";
-						iconTextButton -rpt 1 -style "textOnly" -label "Merge +Z" -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -ann "Mirror and merge selection in +Z." -command "MHmergeZpos";
-						iconTextButton -rpt 1 -style "textOnly" -label "Merge -X" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -ann "Mirror and merge selection in -X." -command "MHmergeXneg";
-						iconTextButton -rpt 1 -style "textOnly" -label "Merge -Y" -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -ann "Mirror and merge selection in -Y." -command "MHmergeYneg";
-						iconTextButton -rpt 1 -style "textOnly" -label "Merge -Z" -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -ann "Mirror and merge selection in -Z." -command "MHmergeZneg";
+						iconTextButton -rpt 1 -style "textOnly" -label "Merge +X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Mirror and merge selection in +X." -command "MHmergeXpos";
+						iconTextButton -rpt 1 -style "textOnly" -label "Merge +Y" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -ann "Mirror and merge selection in +Y." -command "MHmergeYpos";
+						iconTextButton -rpt 1 -style "textOnly" -label "Merge +Z" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -ann "Mirror and merge selection in +Z." -command "MHmergeZpos";
+						iconTextButton -rpt 1 -style "textOnly" -label "Merge -X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Mirror and merge selection in -X." -command "MHmergeXneg";
+						iconTextButton -rpt 1 -style "textOnly" -label "Merge -Y" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -ann "Mirror and merge selection in -Y." -command "MHmergeYneg";
+						iconTextButton -rpt 1 -style "textOnly" -label "Merge -Z" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -ann "Mirror and merge selection in -Z." -command "MHmergeZneg";
 						setParent ..;
 					setParent ..;
 				setParent ..;
@@ -552,9 +552,9 @@ global proc MirrorHelper()
 						setParent ..;
 					
 					gridLayout -numberOfColumns 3 -cellWidthHeight 85 25;
-						iconTextButton -rpt 1 -style "textOnly" -label "Revolve  X" -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -ann "Duplicate around the YZ plane." -command "MHrevolveX";
-						iconTextButton -rpt 1 -style "textOnly" -label "Revolve  Y" -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -ann "Duplicate around the XZ plane." -command "MHrevolveY";
-						iconTextButton -rpt 1 -style "textOnly" -label "Revolve  Z" -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -ann "Duplicate around the XY plane." -command "MHrevolveZ";
+						iconTextButton -rpt 1 -style "textOnly" -label "Revolve  X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Duplicate around the YZ plane." -command "MHrevolveX";
+						iconTextButton -rpt 1 -style "textOnly" -label "Revolve  Y" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -ann "Duplicate around the XZ plane." -command "MHrevolveY";
+						iconTextButton -rpt 1 -style "textOnly" -label "Revolve  Z" -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -ann "Duplicate around the XY plane." -command "MHrevolveZ";
 						setParent ..;
 					setParent ..;
 				setParent ..;

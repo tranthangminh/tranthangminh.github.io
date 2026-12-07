@@ -1,7 +1,12 @@
 // Báo tin nhắn - danh sách nguồn chat đang theo dõi (dùng chung cho script trong trang chat, nền và trang cài đặt).
 // Số tin chưa đọc chỉ lấy từ chính những gì trang hiển thị (số "(3) ..." trên tiêu đề tab; nguồn có
-// countFrom: "favicon" thì đọc số trong chấm đỏ trên icon tab), không gọi API ẩn của các trang.
+// countFrom: "favicon" thì đọc số trong chấm đỏ trên icon tab; "page" thì đọc chấm số trên chính trang), không gọi API
+// ẩn của các trang.
 (function () {
+  const isBusinessInbox = url => url.hostname === "business.facebook.com" ||
+    (url.hostname.endsWith("facebook.com") && url.pathname.startsWith("/latest/inbox"));
+
+  // unit: chữ đi sau số trên popup / thông báo ("3 tin nhắn chưa đọc"), mặc định "tin nhắn"
   const SOURCES = [
     {
       id: "messenger",
@@ -18,8 +23,23 @@
       icon: "notify/icons/meta-business.svg",
       openUrl: "https://business.facebook.com/latest/inbox/all",
       sitePatterns: ["https://business.facebook.com/*"],
-      matches: url => url.hostname === "business.facebook.com" ||
-        (url.hostname.endsWith("facebook.com") && url.pathname.startsWith("/latest/inbox"))
+      // Tiêu đề luôn là "Meta Business Suite", icon không có số; số nằm ở dòng "Tất cả tin nhắn" của Hộp thư
+      // -> notify-page-count.js (phải mở trang Hộp thư mới đọc được)
+      countFrom: "page",
+      countWhere: "Hộp thư (Tất cả tin nhắn)",
+      matches: url => isBusinessInbox(url)
+    },
+    {
+      // Cùng tab Hộp thư với nguồn trên (1 tab báo 2 nguồn), đếm dòng "Bình luận trên Facebook" + "Bình luận trên Instagram"
+      id: "meta-comments",
+      label: "Bình luận Fanpage",
+      unit: "bình luận",
+      icon: "notify/icons/meta-business.svg",
+      openUrl: "https://business.facebook.com/latest/inbox/facebook",
+      sitePatterns: ["https://business.facebook.com/*"],
+      countFrom: "page",
+      countWhere: "Hộp thư (Bình luận Facebook + Instagram)",
+      matches: url => isBusinessInbox(url)
     },
     {
       id: "zalo",
@@ -59,6 +79,16 @@
     }
   }
 
+  // Mọi nguồn của 1 URL (tab Hộp thư Business Suite = Fanpage + Bình luận Fanpage)
+  function findSources(href) {
+    try {
+      const url = href instanceof URL ? href : new URL(href);
+      return SOURCES.filter(s => s.matches(url));
+    } catch {
+      return [];
+    }
+  }
+
   // "(3) Messenger", "Messenger (12)", "(99+) Inbox" -> 3 / 12 / 99. Không có số -> 0
   function countFromTitle(title) {
     const m = String(title || "").match(/\((\d{1,4})\+?\)/);
@@ -70,5 +100,5 @@
     return /\/(login|signin|sign-in|account\/login|checkpoint)\b/i.test(String(href));
   }
 
-  globalThis.HP_NOTIFY = { SOURCES, findSource, countFromTitle, looksSignedOut };
+  globalThis.HP_NOTIFY = { SOURCES, findSource, findSources, countFromTitle, looksSignedOut };
 })();

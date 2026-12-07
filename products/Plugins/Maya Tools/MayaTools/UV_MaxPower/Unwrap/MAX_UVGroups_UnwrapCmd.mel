@@ -22,7 +22,8 @@ global proc string[] MAXUVG_UnwrapMeshes(){
 //AUTO UNWRAP (one undo step), on the selected meshes:
 // 1. Automatic Mapping (polyAutoProjection, Maya's default options)
 // 2. select the hard edges and cut the UVs there
-// 3. sew the soft edges back as a tree (no tube / closed ball), then Unfold (u3dUnfold)
+// 3. sew the soft edges back as a tree (no tube / closed ball), then Unfold (u3dUnfold; a mesh where
+//    Unfold3D fails gets Legacy Unfold, with a warning, and the steps go on)
 // 4. close the slits left inside a piece: the edges that must stay cut are found first (hard edges,
 //    seams between pieces, what keeps a piece flat), the other cut edges of each piece are sewn,
 //    then the mesh is unfolded again (close_slits)
@@ -55,14 +56,20 @@ global proc MAXUVG_AutoUnwrap(){
     $gMAXUVG_UnwrapBlock = "";
     $gMAXUVG_UnwrapOrient = "";
     $gMAXUVG_Quiet = 1;                                     //the panel's selection follower keeps still
+    MAXUVG_UnwrapProgress(1, $meshes);
     undoInfo -openChunk -chunkName "MAX Auto Unwrap";
     int $failed = catch(MAXUVG_AutoUnwrapSteps($meshes));
+    MAXUVG_UnwrapStep("");                                  //time of the last step
+    MAXUVG_UnwrapProgress(0, $meshes);
     polySelectConstraint -m 0;                              //never leave the constraint on
     undoInfo -closeChunk;
     selectMode -object;
     select -r $meshes;
     $gMAXUVG_Quiet = 0;
-    if ($failed) warning "UV Max Power: Unwrap: a step failed, see Script Editor (Ctrl+Z undoes all of it).";
+    global int $gMAXUVG_UnwrapCancel;
+    global string $gMAXUVG_UnwrapAt;
+    if ($gMAXUVG_UnwrapCancel) warning ("UV Max Power: Unwrap: cancelled before step " + $gMAXUVG_UnwrapAt + " (Ctrl+Z undoes all of it).");
+    else if ($failed) warning ("UV Max Power: Unwrap: step " + $gMAXUVG_UnwrapAt + " failed, see Script Editor (Ctrl+Z undoes all of it).");
     else {
         string $s[];
         tokenize $gMAXUVG_UnwrapSewn " " $s;
@@ -98,16 +105,66 @@ global proc MAXUVG_UnwrapStraighten(int $anyShape){
     MAXUVG_Status($msg);
 }
 
+//PROGRESS of Auto Unwrap: a progress window (Esc cancels between steps) and the time of each step
+//printed in the Script Editor, so a long run shows where it is and a stop shows where it stopped.
+//$on 1 = open (prints the mesh / face count), 0 = close. No window in batch mode (mayapy).
+global proc MAXUVG_UnwrapProgress(int $on, string $meshes[]){
+    global int $gMAXUVG_UnwrapCancel, $gMAXUVG_UnwrapCount;
+    global string $gMAXUVG_UnwrapAt;
+    global float $gMAXUVG_UnwrapT0;
+    if ($on){
+        $gMAXUVG_UnwrapCancel = 0;
+        $gMAXUVG_UnwrapCount = 0;
+        $gMAXUVG_UnwrapAt = "";
+        $gMAXUVG_UnwrapT0 = `timerX`;
+        int $faces = 0;
+        for ($m in $meshes){
+            int $f[] = `polyEvaluate -f $m`;
+            $faces += $f[0];
+        }
+        print ("UV Max Power: Unwrap: " + size($meshes) + " mesh(es), " + $faces + " faces.\n");
+        if (!`about -batch`)
+            progressWindow -title "Auto Unwrap" -min 0 -max 15 -progress 0 -status "Starting..." -isInterruptable true;
+        return;
+    }
+    if (!`about -batch`) progressWindow -endProgress;
+    print ("UV Max Power: Unwrap: total " + `timerX -st $gMAXUVG_UnwrapT0` + " s.\n");
+}
+
+//One step of Auto Unwrap begins: prints the time of the step before, shows $label in the progress
+//window, and stops (error) when Esc was pressed. "" = only print the time of the last step.
+global proc MAXUVG_UnwrapStep(string $label){
+    global int $gMAXUVG_UnwrapCancel, $gMAXUVG_UnwrapCount;
+    global string $gMAXUVG_UnwrapAt;
+    global float $gMAXUVG_UnwrapT;
+    if ($gMAXUVG_UnwrapCancel) return;
+    if ($gMAXUVG_UnwrapAt != "")
+        print ("UV Max Power: Unwrap: step " + $gMAXUVG_UnwrapAt + ": " + `timerX -st $gMAXUVG_UnwrapT` + " s\n");
+    if ($label == "") return;                               //the last one: the name stays for the warning
+    int $batch = `about -batch`;
+    if (!$batch && `progressWindow -q -isCancelled`){
+        $gMAXUVG_UnwrapCancel = 1;
+        $gMAXUVG_UnwrapAt = $label;
+        error ("Unwrap: cancelled before step " + $label + ".");
+    }
+    $gMAXUVG_UnwrapAt = $label;
+    $gMAXUVG_UnwrapCount++;
+    if (!$batch) progressWindow -e -progress $gMAXUVG_UnwrapCount -status ("Step " + $label + "   (Esc: cancel)");
+    $gMAXUVG_UnwrapT = `timerX`;
+}
+
 //The steps of MAXUVG_AutoUnwrap (kept apart so an error still closes the undo chunk)
 global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
     //1. Automatic Mapping. polyAutoProjection on the faces of each mesh (one mesh per call, it
     //   refuses several; Maya's default options: 6 planes, layout packed). The menu command
     //   UVAutomaticProjection depends on the option box and the viewport manip, and made no
     //   projection when run from a script.
+    MAXUVG_UnwrapStep("1/14 Automatic Mapping");
     for ($m in $meshes) polyAutoProjection -lm 0 -pb 0 -ibd 1 -cm 0 -l 2 -sc 1 -o 1 -p 6 -ps 0.2 -ws 0 ($m + ".f[*]");
     //2. hard edges -> cut UVs. All edges of the meshes, kept only where hard (-m 2 = filter the
     //   current selection, -sm 1 = hard). Same result as SelectEdgeMask + constraint -m 3, without
     //   switching the selection mode of the UI (SelectEdgeMask fails when run from a script).
+    MAXUVG_UnwrapStep("2/14 cut hard edges");
     string $edges[];
     for ($m in $meshes) $edges[size($edges)] = $m + ".e[*]";
     select -r $edges;
@@ -117,17 +174,22 @@ global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
     if (size($hard)) CutUVs;              //several meshes at once (polyMapCut takes one)
     //3. sew the soft edges back as a tree: a seam that would close a loop (tube, ball) stays cut
     //   (max_uvgroups_unwrap.py sew_soft, answer "sewn kept"). Then Unfold flattens the pieces.
+    MAXUVG_UnwrapStep("3/14 sew soft edges");
     selectMode -object;
     global string $gMAXUVG_UnwrapSewn;
     $gMAXUVG_UnwrapSewn = MAXUVG_Python("sew_soft(" + MAXUVG_PyList($meshes) + ")");
     if ($gMAXUVG_UnwrapSewn == "") error "Unwrap: sewing the soft edges failed, see Script Editor.";
-    if (!`pluginInfo -q -loaded Unfold3D`) loadPlugin -quiet Unfold3D;
-    for ($m in $meshes) u3dUnfold -ite 1 -p 0 -bi 1 -tf 1 -ms 1024 -rs 0 $m;
+    MAXUVG_UnwrapStep("3/14 Unfold");
+    //   Unfold3D per mesh; a mesh where it fails gets Legacy Unfold, with a warning, instead of
+    //   stopping here (max_uvgroups_unwrap.py unfold_meshes, answer "unfold3d legacy failed";
+    //   it loads the Unfold3D plugin)
+    if (MAXUVG_Python("unfold_meshes(" + MAXUVG_PyList($meshes) + ")") == "") error "Unwrap: unfolding failed, see Script Editor.";
     //4. close the slits left inside a piece (a seam of step 3 that dead-ends inside one piece): the
     //   edges to keep cut are found first (hard edges, seams between pieces, inside a piece what keeps
     //   it a flat sheet), every other cut edge of a piece is sewn (= UV shell > contained edges > sew,
     //   then cut the kept edges again), and those meshes are unfolded again (max_uvgroups_unwrap.py
     //   close_slits, answer "slit edges sewn")
+    MAXUVG_UnwrapStep("4/14 close slits");
     global string $gMAXUVG_UnwrapSlits;
     $gMAXUVG_UnwrapSlits = MAXUVG_Python("close_slits(" + MAXUVG_PyList($meshes) + ")");
     if ($gMAXUVG_UnwrapSlits == "") error "Unwrap: closing the slits failed, see Script Editor.";
@@ -137,11 +199,13 @@ global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
     global string $gMAXUVG_UnwrapStraight;
     $gMAXUVG_UnwrapStraight = "";
     if (MAXUVG_OptInt("UnwrapStraight", 1)){                //check box "Straighten grid shells"
+        MAXUVG_UnwrapStep("5/14 straighten grid shells");
         selectMode -object;
         $gMAXUVG_UnwrapStraight = MAXUVG_Python("straighten_grids(" + MAXUVG_PyList($meshes) + ")");
         if ($gMAXUVG_UnwrapStraight == "") error "Unwrap: straightening the grid shells failed, see Script Editor.";
     }
     //6. one texel density for every shell (the value itself does not matter, step 13 rescales)
+    MAXUVG_UnwrapStep("6/14 texel density");
     selectMode -object;
     select -r $meshes;
     ConvertSelectionToUVs;
@@ -149,10 +213,12 @@ global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
     //7. orient: Maya's Orient Shells, then each shell at its tightest angle and the object's up
     //   (+Y; lying shells +X -> +U) to +V (max_uvgroups_unwrap.py orient_shells, answer "turned").
     //   Before the unstack: turned shells may overlap their neighbours.
+    MAXUVG_UnwrapStep("7/14 orient shells");
     global string $gMAXUVG_UnwrapOrient;
     $gMAXUVG_UnwrapOrient = MAXUVG_Python("orient_shells(" + MAXUVG_PyList($meshes) + ")");
     if ($gMAXUVG_UnwrapOrient == "") error "Unwrap: orienting the shells failed, see Script Editor.";
     //8. unstack the shells
+    MAXUVG_UnwrapStep("8/14 unstack");
     select -r $meshes;
     ConvertSelectionToUVs;
     UVUnstackShells;
@@ -162,6 +228,7 @@ global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
     selectMode -object;
     global string $gMAXUVG_UnwrapMirror;
     if (MAXUVG_OptInt("UnwrapMirror", 1)){                  //check box "Auto detect mirror meshes"
+        MAXUVG_UnwrapStep("9/14 mirror");
         $gMAXUVG_UnwrapMirror = MAXUVG_Python("mirror_uvs(" + MAXUVG_PyList($meshes) + ")");
         if ($gMAXUVG_UnwrapMirror == "") error "Unwrap: mirroring the UVs failed, see Script Editor.";
     }
@@ -175,15 +242,19 @@ global proc MAXUVG_AutoUnwrapSteps(string $meshes[]){
     $gMAXUVG_UnwrapStacked = "";
     if (MAXUVG_OptInt("UnwrapStack", 1)){
         string $list = MAXUVG_PyList($meshes);
+        MAXUVG_UnwrapStep("10/14 stack similar");
         $gMAXUVG_UnwrapStacked = MAXUVG_Python("stack_similar(" + $list + ")");
         if ($gMAXUVG_UnwrapStacked == "") error "Unwrap: stacking similar shells failed, see Script Editor.";
+        MAXUVG_UnwrapStep("11/14 orient stacked");
         if (MAXUVG_Python("orient_shells(" + $list + ", True)") == "") error "Unwrap: orienting the stacked shells failed, see Script Editor.";
+        MAXUVG_UnwrapStep("12/14 pack shells");
         if (MAXUVG_Python("pack_shells(" + $list + ")") == "") error "Unwrap: packing the shells failed, see Script Editor.";
     }
     //13-14. one scale for all, blocks grown from the mesh count, packed (max_uvgroups_unwrap.py
     //   grid_layout, answer "scale k cells")
     global string $gMAXUVG_UnwrapBlock;
     global float $gMAXUVG_UnwrapScale;
+    MAXUVG_UnwrapStep("13-14/14 place meshes");
     $gMAXUVG_UnwrapBlock = MAXUVG_Python("grid_layout(" + MAXUVG_PyList($meshes) + ")");
     if ($gMAXUVG_UnwrapBlock == "") error "Unwrap: placing the meshes failed, see Script Editor.";
     string $b[];

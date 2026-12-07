@@ -33,7 +33,7 @@
         "*://*.tiktok.com/*",
         "*://*.tiktokglobalshop.com/*"
       ],
-      "js": ["notify/notify-sources.js", "notify/notify-favicon.js", "notify/notify-watch.js"],
+      "js": ["notify/notify-sources.js", "notify/notify-favicon.js", "notify/notify-page-count.js", "notify/notify-watch.js"],
       "run_at": "document_idle"
     },
     {

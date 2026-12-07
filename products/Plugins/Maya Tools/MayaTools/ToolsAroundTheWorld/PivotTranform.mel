@@ -5,7 +5,7 @@ global proc PivotTranformTool(){
     //MayaTools colours (MAX_Collections_Theme.mel): frames in the Model tab colour, X / Y / Z red / green / blue
     eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
     catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\""));
-    global float $gMAX_headerModel[], $gMAX_cRedBg[], $gMAX_cGreenBg[], $gMAX_cBlueBg[], $gMAX_cYellowBg[], $gMAX_bgControl[], $gMAX_repeatLast[];
+    global float $gMAX_headerModel[], $gMAX_cRed[], $gMAX_cGreen[], $gMAX_cBlue[], $gMAX_cYellowBg[], $gMAX_bgControl[], $gMAX_repeatLast[];
     window -title "Pivot & Tranform" PivotTranformTool;
     
     float $tempPiv[]; 
@@ -29,12 +29,12 @@ separator -style "in";
                     checkBox -h 24 -v 1 -l "Move Pivot to Center" MoveCenterPivotCheckBox;
                 setParent ..;
                 gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 103 36;
-                    iconTextButton -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -l "Xmax" -c "minMax(0,1)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -l "Ymax" -c "minMax(1,1)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -l "Zmax" -c "minMax(2,1)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc $gMAX_cRedBg[0] $gMAX_cRedBg[1] $gMAX_cRedBg[2] -l "Xmin" -c "minMax(0,0)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc $gMAX_cGreenBg[0] $gMAX_cGreenBg[1] $gMAX_cGreenBg[2] -l "Ymin" -c "minMax(1,0)" -st "textOnly" -rpt 1 ;
-                    iconTextButton -bgc $gMAX_cBlueBg[0] $gMAX_cBlueBg[1] $gMAX_cBlueBg[2] -l "Zmin" -c "minMax(2,0)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -l "Xmax" -c "minMax(0,1)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -l "Ymax" -c "minMax(1,1)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -l "Zmax" -c "minMax(2,1)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -l "Xmin" -c "minMax(0,0)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -l "Ymin" -c "minMax(1,0)" -st "textOnly" -rpt 1 ;
+                    iconTextButton -bgc $gMAX_cBlue[0] $gMAX_cBlue[1] $gMAX_cBlue[2] -l "Zmin" -c "minMax(2,0)" -st "textOnly" -rpt 1 ;
                 setParent ..;
                 rowLayout -nc 2 -adj 1;
                     iconTextButton -l "Center Pivot" -w 150 -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] -c "xform -ws -p true -cp" -i1 "FreezeTransform" -st "iconAndTextHorizontal" -rpt 1 ;

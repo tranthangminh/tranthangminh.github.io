@@ -254,20 +254,33 @@ def average_line(*args):
         targetMesh = cmds.ls(cmds.duplicate(mesh, rr=True)[0], long=True)[0]
         cmds.setAttr(targetMesh + '.v', False)
     bar = mel.eval('$tmp=$gMainProgressBar')
-    cmds.progressBar(bar, edit=True, beginProgress=True, isInterruptable=True, status='Averaging...',
-                     maxValue=max(len(allVtxGrps), 1))
     try:
+        # inside try: a failing progress bar must not leave the hidden keep-shape copy behind.
+        # Another tool can leave the main bar's minValue above 0: set it first (2019: "Maximum value
+        # must be greater than minimum value").
+        try:
+            cmds.progressBar(bar, edit=True, minValue=0, progress=0)
+            cmds.progressBar(bar, edit=True, beginProgress=True, isInterruptable=True,
+                             status='Averaging...', maxValue=max(len(allVtxGrps), 1))
+        except RuntimeError:
+            pass    # no progress bar: still average
         for vtxGrp in allVtxGrps:
             if cmds.progressBar(bar, query=True, isCancelled=True):
                 break
             build_curve_for_average_line(vtxGrp, vtxGrp in closeVtxGrps, mesh, even, smooth, step, align)
             if keepShape:
                 shrinkwrap_vertex(targetMesh, mesh, [get_component_name(vtx) for vtx in vtxGrp])
-            cmds.progressBar(bar, edit=True, step=1)
+            try:
+                cmds.progressBar(bar, edit=True, step=1)
+            except RuntimeError:
+                pass
     finally:
         if targetMesh and cmds.objExists(targetMesh):
             cmds.delete(targetMesh)
-        cmds.progressBar(bar, edit=True, endProgress=True)
+        try:
+            cmds.progressBar(bar, edit=True, endProgress=True)
+        except RuntimeError:
+            pass
     mel.eval('doMenuComponentSelection("%s", "edge")' % mesh)
     cmds.select(selected_edges)
     if selected_vertices:

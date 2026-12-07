@@ -46,6 +46,34 @@ def _load_command_plugin():
     cmds.loadPlugin(path, quiet=True)
 
 
+RUN_MAX = 20000     # UVs per setAttr call
+
+
+def _tweaks(node):
+    """{uv: (u, v)} offsets already in a polyTweakUV (read through the API: one getAttr per UV
+    took most of the time on dense meshes; reading does not need undo)."""
+    sel = om.MSelectionList()
+    sel.add(node)
+    plug = om.MFnDependencyNode(sel.getDependNode(0)).findPlug("uvTweak", False)
+    out = {}
+    for i in plug.getExistingArrayAttributeIndices():
+        e = plug.elementByLogicalIndex(i)
+        out[i] = (e.child(0).asFloat(), e.child(1).asFloat())
+    return out
+
+
+def _runs(ids):
+    """[(first, last)] of runs of consecutive ids (sorted), at most RUN_MAX long: one setAttr
+    with a range (uvTweak[a:b]) per run instead of one per UV, still one undo step."""
+    out = []
+    for i in ids:
+        if out and i == out[-1][1] + 1 and i - out[-1][0] < RUN_MAX:
+            out[-1][1] = i
+        else:
+            out.append([i, i])
+    return [tuple(r) for r in out]
+
+
 def apply_uvs(new_uvs, old_pos):
     """Write {mesh: {uv: (u, v)}} as ONE undo step, without growing the history per cluster:
     - mesh with history: one polyTweakUV node (made by a zero polyEditUV), offsets set per UV.
@@ -64,10 +92,15 @@ def apply_uvs(new_uvs, old_pos):
                 feed = cmds.listConnections(shape + ".inMesh", source=True, destination=False) or []
                 if feed and cmds.nodeType(feed[0]) == "polyTweakUV":
                     node = feed[0]
-                    for uv, (u, v) in table.items():
-                        ou, ov = old_pos[(mesh, uv)]
-                        tu, tv = cmds.getAttr("%s.uvTweak[%d]" % (node, uv))[0]
-                        cmds.setAttr("%s.uvTweak[%d]" % (node, uv), tu + u - ou, tv + v - ov)
+                    have = _tweaks(node)
+                    for a, b in _runs(sorted(table)):
+                        vals = []
+                        for uv in range(a, b + 1):
+                            u, v = table[uv]
+                            ou, ov = old_pos[(mesh, uv)]
+                            tu, tv = have.get(uv, (0.0, 0.0))
+                            vals += [tu + u - ou, tv + v - ov]
+                        cmds.setAttr("%s.uvTweak[%d:%d]" % (node, a, b), *vals)
                     continue
             if _has_history(mesh):
                 cmds.warning("UV Max Power: no polyTweakUV above %s, UVs written to the shape (may be lost when its history re-evaluates)." % mesh)

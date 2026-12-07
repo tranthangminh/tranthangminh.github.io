@@ -40,16 +40,19 @@
   color: var(--gold-primary);
 }
 
-.product-img-col .prod-fragrantica {
+/* Cột icon sát mép phải hàng ảnh, căn giữa theo chiều cao ảnh: Fragrantica trên, Sapo dưới */
+.product-img-col .prod-side-icons {
   position: absolute;
   right: 0;
   top: 50%;
-  margin-top: 0;
   transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
-.product-img-col .prod-fragrantica:hover {
-  transform: translateY(-50%) scale(1.1);
+.product-img-col .prod-fragrantica {
+  margin-top: 0;
 }
 
 /* Nút Fragrantica bên phải tên sản phẩm */

@@ -16,6 +16,41 @@ from max_loop_rebuild_mesh import _fix_pentagons, _increase, _reduce
 _last = {}      # last change: selection before, target, offset, settings (for Shift)
 
 
+def _edge_keys(topo, verts):
+    """Edges touching these vertices, as pairs of positions (vertex ids change with every cut,
+    the old vertices do not move while cutting)."""
+    out = set()
+    for v in verts:
+        for e in topo.vedges(v):
+            a, b = topo.ev(e)
+            out.add(frozenset((_pkey(topo.fn.getPoint(a)), _pkey(topo.fn.getPoint(b)))))
+    return out
+
+
+def _soften_new(node, topo, loop_lists, before):
+    """Every cut the tool made (all start at a loop vertex) becomes a soft edge. Edges that were
+    there before, and the loop's own edges, keep their hard / soft."""
+    along = set()
+    verts = set()
+    for vs, closed in loop_lists:
+        verts.update(vs)
+        for i in range(len(vs) - (0 if closed else 1)):
+            along.add(frozenset((vs[i], vs[(i + 1) % len(vs)])))
+    new, seen = [], set()
+    for v in verts:
+        for e in topo.vedges(v):
+            if e in seen:
+                continue
+            seen.add(e)
+            a, b = topo.ev(e)
+            if frozenset((a, b)) in along:
+                continue
+            if frozenset((_pkey(topo.fn.getPoint(a)), _pkey(topo.fn.getPoint(b)))) not in before:
+                new.append('%s.e[%d]' % (node, e))
+    if new:
+        cmds.polySoftEdge(new, a=180)
+
+
 def _set_pos(node, v, pos):
     """Move a vertex (object space). Positions are worked out from MFnMesh, always in cm; xform reads
     them in the working unit (Preferences > Settings > Linear): convert, or with meters the vertex
@@ -108,9 +143,15 @@ def _opt(value, kind):
     return bool(value.get(kind, False)) if isinstance(value, dict) else bool(value)
 
 
-def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mode=None, corner_deg=CORNER_DEG):
+def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mode=None, corner_deg=CORNER_DEG,
+                  delta=None):
     """Change every selected loop to target edges (same count: only the shape step). Returns True
     when something changed.
+    delta (Relative -1, +2...): instead of one target, each loop goes from its own count by delta
+    (15 / 8 / 9 with -1 -> 14 / 7 / 8); target is then ignored. A closed loop keeps 3 edges, an
+    open one 1. Each loop's final count is kept by the positions of its vertices: the old vertices
+    do not move while cutting, so the loop is found again in the next pass.
+    Every new cut is a soft edge (the loop's own edges and the old edges keep theirs).
     keep_shape: new vertices go on the loop's curve, not in the middle of the straight edge.
     even: Circle / Corners loops get evenly spaced vertices (see the header).
     keep_shape / even / corner_deg: one value for every loop, or a dict per shape (the window's
@@ -124,10 +165,36 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
         return False
     picked = _selected_verts()
     before = cmds.ls(sl=True, long=True)
-    target = int(target)
-    if target < 2:
-        cmds.warning('Loop Rebuild: the edge count must be 2 or more.')
-        return False
+    if delta is None:
+        target = int(target)
+        if target < 2:
+            cmds.warning('Loop Rebuild: the edge count must be 2 or more.')
+            return False
+    else:
+        delta = int(delta)
+        if not delta:
+            if not quiet:
+                cmds.warning('Loop Rebuild: +0 changes nothing.')
+            return False
+    goal_at = {}        # delta: (node, vertex position) -> that loop's final count
+    clamped = set()     # delta: loop sizes that stopped at the minimum
+
+    def final_of(node, topo, l, first):
+        if delta is None:
+            return target
+        for v in l.verts:
+            f = goal_at.get((node, _pkey(topo.fn.getPoint(v))))
+            if f is not None:
+                return f
+        if not first:
+            return l.edges
+        want = l.edges + delta
+        f = max(want, 3 if l.closed else 1)
+        if f != want:
+            clamped.add(l.edges)
+        for v in l.verts:
+            goal_at[(node, _pkey(topo.fn.getPoint(v)))] = f
+        return f
     forced = mode is not None
     if mode is None:        # one kind for the whole Apply when all the loops look the same
         kinds = set()
@@ -148,12 +215,13 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                     cmds.warning('Loop Rebuild: ' + err)
                     continue
                 for l in loops:
-                    if target < l.edges:
+                    final = final_of(node, topo, l, _pass == 0)
+                    if final < l.edges:
                         # removed vertices never touch: closed keeps >= half, open keeps both ends too
                         low = (l.edges + 1) // 2 if l.closed else l.edges - l.edges // 2
-                        l.goal = max(target, low, 3 if l.closed else 1)
+                        l.goal = max(final, low, 3 if l.closed else 1)
                     else:
-                        l.goal = min(target, 2 * l.edges)
+                        l.goal = min(final, 2 * l.edges)
                 kind_of = (lambda l, t=topo: mode or classify(_loop_pts(t, l), l.closed, corner_deg))
                 pick_remove, pick_insert = _picker(topo, kind_of, offset, corner_deg)
                 red = [l for l in loops if l.goal < l.edges]
@@ -163,6 +231,7 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                     # kept vertices are found again by position, not by counting removed ids
                     snap = dict((v, _pkey(topo.fn.getPoint(v))) for l in loops for v in l.verts)
                     snap.update((v, _pkey(topo.fn.getPoint(v))) for v in pk if v < topo.nv)
+                    edges_before = _edge_keys(topo, set(v for l in loops for v in l.verts))
                     removed = _reduce(node, topo, red, pick_remove)
                     gone = set(removed)
                     topo = _Topo(node)
@@ -175,6 +244,8 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                     kept = [([remap(v) for v in l.verts if remap(v) is not None], l.closed) for l in loops]
                     _fix_pentagons(node, kept)
                     topo = _Topo(node)
+                    _soften_new(node, topo, kept, edges_before)
+                    topo = _Topo(node)      # 2018: polySoftEdge leaves the old MFnMesh invalid
                     for keep, closed in kept:
                         new_sel += _loop_edges(topo, node, keep, closed)
                     picked[node] = set(remap(v) for v in pk if remap(v) is not None)
@@ -187,12 +258,10 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                         k = kind_of(l)
                         use = _opt(keep_shape, k) or _opt(even, k)
                         places.append(_shape_points(topo, l, k, _deg(corner_deg, k)) if use else {})
+                    edges_before = _edge_keys(topo, set(v for l in loops for v in l.verts))
                     mids = _increase(node, topo, inc, pick_insert)
-                    for pl in places:
-                        for key, pos in pl.items():
-                            if key in mids:
-                                _set_pos(node, mids[key], pos)
                     topo = _Topo(node)
+                    lists = []
                     for l in loops:
                         vs = []
                         for a, c in l.pairs():
@@ -201,7 +270,15 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                                 vs.append(mids[frozenset((a, c))])
                         if not l.closed:
                             vs.append(l.verts[-1])
-                        new_sel += _loop_edges(topo, node, vs, l.closed)
+                        lists.append((vs, l.closed))
+                    _soften_new(node, topo, lists, edges_before)     # before moving: by position
+                    for pl in places:
+                        for key, pos in pl.items():
+                            if key in mids:
+                                _set_pos(node, mids[key], pos)
+                    topo = _Topo(node)
+                    for vs, closed in lists:
+                        new_sel += _loop_edges(topo, node, vs, closed)
                     moved = moved or bool(mids)
                 else:
                     for l in loops:
@@ -215,7 +292,7 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
         for node, ids in _selected_edges().items():
             topo, loops, err = _loops_of(node, ids, picked.get(node, set()))
             for l in loops:
-                if l.edges != target:
+                if l.edges != final_of(node, topo, l, False):
                     short = True
                 kind = mode or classify(_loop_pts(topo, l), l.closed, corner_deg)
                 for v, pos in _final_positions(topo, l, kind, _opt(even, kind), _deg(corner_deg, kind), forced).items():
@@ -229,11 +306,16 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
     if changed:
         _last.clear()
         _last.update(selection=before, target=target, offset=offset, keep_shape=keep_shape,
-                     even=even, mode=mode_arg, corner_deg=corner_deg)
+                     even=even, mode=mode_arg, corner_deg=corner_deg, delta=delta)
         if not quiet:
-            if short:
+            if clamped:
+                cmds.warning('Loop Rebuild: loops of %s edges stop at the minimum (closed 3, open 1).'
+                             % ', '.join(str(n) for n in sorted(clamped)))
+            elif short and delta is not None:
+                cmds.warning('Loop Rebuild: some loops could not change by %+d (too few vertices between corners).' % delta)
+            elif short:
                 cmds.warning('Loop Rebuild: some loops could not get %d edges (too few vertices between corners).' % target)
-            elif not _is_nice(target):
+            elif delta is None and not _is_nice(target):
                 cmds.warning('Loop Rebuild: %d is not 2^x, 3*2^x or 9*2^x, the mesh is not regular.' % target)
     elif not quiet:
         cmds.warning('Loop Rebuild: nothing to change (same count: turn on Even Spacing, or pick Circle).')
@@ -254,4 +336,4 @@ def shift_last():
     cmds.undo()
     _select_quiet(last['selection'])
     return rebuild_loops(last['target'], last['offset'] + 1, keep_shape=last['keep_shape'], even=last['even'],
-                       mode=last['mode'], corner_deg=last['corner_deg'])
+                         mode=last['mode'], corner_deg=last['corner_deg'], delta=last.get('delta'))

@@ -78,7 +78,7 @@
     if (settings.sources[src.id]?.enabled === false) return ["off", "Đã tắt báo"];
     if (!a) return ["warn", "Chưa mở - bấm Mở để mở trong tab mới"];
     if (a.signedOut) return ["warn", "Chưa đăng nhập - đăng nhập để nhận báo"];
-    const where = src.countFrom === "favicon" ? "icon tab" : "tiêu đề tab";
+    const where = src.countWhere || (src.countFrom === "favicon" ? "icon tab" : "tiêu đề tab");
     const count = !a.titleHasCount ? `${where} không có số tin chưa đọc`
       : a.approx ? `có tin chưa đọc (đọc ${where} không ra số)` : `${a.count} chưa đọc`;
     return ["ok", `Đang theo dõi · ${count} · cập nhật ${ago(now - a.at)}`];

@@ -41,7 +41,11 @@
 # ends and the fixed vertex stay, each run between them evenly along its curve. A forced Circle on
 # a closed loop that is not one makes it round (as Ari Circle Vertex: bounding box centre, mean
 # radius). Apply at the same count: only that.
-# Window: a count button (or Edges + Enter) changes the mesh at once, one undo step. Shift, right
+# Every new cut (transition triangles, fans, cuts between parallel loops) is a soft edge; the old
+# edges and the loop's own edges keep their hard / soft.
+# Relative (-3 -2 -1 +1 +2 +3, or +/- Edges + Enter / OK): each loop goes from its own count, so
+# 15 / 8 / 9 with -1 -> 14 / 7 / 8 (a closed loop keeps 3 edges, an open one 1).
+# Window: a count button (or Edges + Enter / OK) changes the mesh at once, one undo step. Shift, right
 # after it, takes it back and does the same count one vertex further along the loop. Shape buttons
 # light up for the shapes found in the selection and open that shape's own settings (Circle: Even
 # Spacing; Corners and Freeform: Corner angle, Keep Shape, Even Spacing).
@@ -96,6 +100,8 @@ TITLE = 'Loop Rebuild'
 # Controls and optionVars all start with MAXLR_ (Max Loop Rebuild). A checkbox of a shape's settings
 # keeps its value in an optionVar of its own name.
 F_TARGET = 'MAXLR_target'
+F_DELTA = 'MAXLR_delta'         # Relative: +/- edges typed
+DELTAS = (-3, -2, -1, 1, 2, 3)  # Relative buttons
 T_INFO = 'MAXLR_info'
 L_COUNTS = 'MAXLR_counts'
 F_CORNER = 'MAXLR_corner'
@@ -177,8 +183,22 @@ def _ui_run(target):
 
 
 def _ui_enter(*args):
-    """Edges + Enter: any count, also one that is not 2^x / 3*2^x / 9*2^x."""
+    """Edges + Enter (or OK): any count, also one that is not 2^x / 3*2^x / 9*2^x."""
     _ui_run(cmds.intField(F_TARGET, q=True, v=True))
+
+
+def _ui_delta(d):
+    """Relative: each selected loop goes from its own count by d (15 / 8 / 9, -1 -> 14 / 7 / 8)."""
+    def run(*args):
+        keep, even = _ui_settings()
+        rebuild_loops(0, 0, keep_shape=keep, even=even, corner_deg=_ui_deg(), delta=d)
+        _ui_refresh()
+    return run
+
+
+def _ui_delta_enter(*args):
+    """+/- Edges + Enter (or OK): any step, -10 or +5..."""
+    _ui_delta(cmds.intField(F_DELTA, q=True, v=True))()
 
 
 def _ui_slot(name):
@@ -411,16 +431,44 @@ def open_loop_rebuild(*args):
     cmds.formLayout(form, e=True, attachForm=[(sep, 'top', 0), (sep, 'bottom', 0)],
                     attachPosition=[(sep, 'left', -1, 150)])
 
-    # Edges + Enter: any count. Shift: the last change again, one vertex further along the loop.
+    # Edges + Enter / OK: any count. Shift: the last change again, one vertex further along the loop.
     form = cmds.formLayout()
     le = cmds.text(l='Edges', al='right', h=24)
     cmds.intField(F_TARGET, v=0, h=24, ec=_ui_enter,
-                  ann='Type an edge count and press Enter (the same count: only Even Spacing)')
+                  ann='Type an edge count and press Enter or OK (the same count: only Even Spacing)')
+    bo = cmds.button(l='OK', h=24, bgc=plain, c=_ui_enter, ann='Every selected loop to the edge count typed')
     bs = cmds.button(l='Shift', h=24, bgc=plain, c=_ui_shift,
                      ann='Right after a change: the same count again, the removed / added vertices one '
                          'vertex further along the loop (still one undo step)')
     cmds.setParent('..')
-    _form_rows(form, [(24, [(le, 0, 20, 0, 4), (F_TARGET, 20, 50, 0, half), (bs, 50, 100, half, 0)], 0)])
+    _form_rows(form, [(24, [(le, 0, 20, 0, 4), (F_TARGET, 20, 50, 0, half), (bo, 50, 75, half, 0),
+                            (bs, 75, 100, 1, 0)], 0)])
+
+    # Relative: each loop from its own count (15 / 8 / 9, -1 -> 14 / 7 / 8). Same 2 columns as
+    # Reduce | Increase, a line in the middle; a line above and below the whole part.
+    cmds.separator(style='in', h=6)
+    form = cmds.formLayout(nd=300)
+    lm = cmds.text(l=u'Relative \u2212', al='left', fn='smallPlainLabelFont', h=16)
+    lp = cmds.text(l='Relative +', al='left', fn='smallPlainLabelFont', h=16)
+    db = [cmds.button(l=('%+d' % d).replace('-', u'\u2212'), h=24, bgc=plain, c=_ui_delta(d),
+                      ann='Every selected loop %s %d edge%s from its own count (one undo step)'
+                          % ('loses' if d < 0 else 'gains', abs(d), '' if abs(d) == 1 else 's'))
+          for d in DELTAS]
+    sep2 = cmds.separator(style='single', horizontal=False, w=2)
+    cmds.setParent('..')
+    cells = [(db[j], a, b) + red_off[j] for j, (a, b) in enumerate(cols)]
+    cells += [(db[3 + j], a + 150, b + 150) + inc_off[j] for j, (a, b) in enumerate(cols)]
+    _form_rows(form, [(16, [(lm, 0, 150, 0, half), (lp, 150, 300, half, 0)], 0), (24, cells, 2)])
+    cmds.formLayout(form, e=True, attachForm=[(sep2, 'top', 0), (sep2, 'bottom', 0)],
+                    attachPosition=[(sep2, 'left', -1, 150)])
+    form = cmds.formLayout()
+    ld = cmds.text(l=u'\u00b1 Edges', al='right', h=24)
+    cmds.intField(F_DELTA, v=-1, h=24, ec=_ui_delta_enter,
+                  ann='Type a step (-4, +5...) and press Enter or OK: every selected loop changes by it')
+    bd = cmds.button(l='OK', h=24, bgc=plain, c=_ui_delta_enter, ann='Every selected loop changes by the step typed')
+    cmds.setParent('..')
+    _form_rows(form, [(24, [(ld, 0, 20, 0, 4), (F_DELTA, 20, 75, 0, half), (bd, 75, 100, 1, 0)], 0)])
+    cmds.separator(style='in', h=6)
 
     cmds.text(l='Shape settings (lit = found in the selection)', al='left', fn='smallPlainLabelFont')
     tips = {'circle': 'Closed loops on a circle, open loops on an arc (45 deg or more): their own settings',
