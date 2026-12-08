@@ -6,6 +6,12 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-09
+
+#### View Flatten: tool mới, ép điểm theo camera
+- Model > Tools, sau Loop Rebuild (`MAX_Collections/ViewFlatten/`). Squash Horizontal / Perpendicular / Vertical ép vào đường nối 2 đầu (đi ngang / vuông góc với đường / đi dọc), Point ép thành 1 điểm. Icon PNG nằm cạnh code. Độ sâu so với camera giữ nguyên, không merge.
+- Slide along Off / Edge / Surface: bám cạnh hoặc bề mặt, độ cao có thể đổi. Snap to axis (mặc định tắt) dùng hướng front / side / top gần nhất.
+
 ### 2026-12-08
 
 #### Combine: không xoá locator / curve trong group

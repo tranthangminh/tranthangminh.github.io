@@ -112,6 +112,9 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "Loop\nRebuild"
                 -c "MAX_RunPythonModuleCMD(\"MAX_Collections/LoopRebuild\", \"max_loop_rebuild\", \"open_loop_rebuild()\")"
                 -i "polyReduce.png" -style "iconAndTextVertical" -ann "Loop Rebuild: change how many edges the selected edge loops have (20 -> 10...) and rebuild the mesh around them, like Rebuild Curve";
+            iconTextButton -h 70 -l "View\nFlatten"
+                -c "MAX_RunPythonModuleCMD(\"MAX_Collections/ViewFlatten\", \"max_view_flatten\", \"open_view_flatten()\")"
+                -i "alignTool.png" -style "iconAndTextVertical" -ann "View Flatten: press the selected points onto a line or one point as seen in the view, like squashing a lattice";
             iconTextButton -h 70 -l "Flatten\nModel\nby UV" 
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Im3dJoe/flattenModelbyUV.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png") -style "iconAndTextVertical" -ann "";

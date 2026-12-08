@@ -172,6 +172,12 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 
 **Script cho nút** (source là chạy): `Combine.mel`, `Detach.mel`, `Clone.mel`, `SETUP_SaveNBakeUpCMD.mel`, `Screenshot.mel`, `SETUP_ScreenshotCMD.mel`, `HowToUseCMD.mel`, `HowToUse.html`.
 
+**View Flatten (`MAX_Collections/ViewFlatten/`, Model > Tools sau Loop Rebuild, 09/12):** ép vertex / edge / face đang chọn theo view đang dùng, như bóp lattice. 4 file: `max_view_flatten.py` (nút, cửa sổ), `_target.py` (2 đầu, đường / điểm đích), `_slide.py` (trượt), `_base.py` (view, selection, đọc mesh).
+- **Squash Horizontal / Perpendicular / Vertical**: 2 đầu là 2 điểm xa nhau nhất trên màn hình, đứng yên. Điểm đi ngang / vuông góc với đường / đi dọc tới đường nối 2 đầu. Điểm trùng một đầu trên màn hình (khác độ sâu) thì lấy trung bình. Đường gần song song hướng đi thì báo dùng nút khác.
+- **Point**: về giữa bounding box trên màn hình. Icon các nút: `squash-*.png`, `point.png` (24 px) cùng folder.
+- **Slide Edge**: theo cạnh đi ra ngoài selection, cạnh chạm đích trước đầu kia được ưu tiên, đầu hở thì kéo dài cạnh; điểm giữa nắp đi theo hướng của điểm bên cạnh. **Slide Surface**: chỗ trên mesh gần vị trí ép thẳng nhất, hết mặt thì coi như mặt đi tiếp phẳng. Point + Edge chạy như Surface.
+- View chỉ cho hướng nhìn, không tính phối cảnh. optionVar `MAXVF_slide`, `MAXVF_snap`.
+
 **Loop Rebuild (`MAX_Collections/LoopRebuild/`, Model > Tools sau Average; tên cũ Loop Count, `max_loop_count.py`, đổi 03/12):** đổi số cạnh của edge loop đang chọn và nối lại lưới xung quanh, giống Rebuild Curve của Maya nhưng cho edge loop (số cạnh, Keep Shape, Even Spacing). Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/LoopRebuild", "max_loop_rebuild", "open_loop_rebuild()")`, chỉ dùng `maya.cmds` + `maya.api.OpenMaya` (đọc topology, không dùng iterator `next()`). Hàm chính `rebuild_loops()` (tên cũ `apply_count` vẫn gọi được). Undo chunk `MAX Loop Rebuild`, cửa sổ `MAXLoopRebuildWindow`; vị trí đỉnh ghi qua `_set_pos` (đổi cm → Working Unit, 04/12); tên control và optionVar đều prefix `MAXLR_` (đổi từ `MAXLC_` ngày 03/12, cài đặt cũ không chuyển qua, về mặc định; checkbox cài đặt của mỗi shape lưu vào optionVar cùng tên với nó).
 - **File** (6 file phẳng trong 1 folder, tên đều bắt đầu `max_loop_rebuild_` để không đụng module của tool khác trong `sys.path`; mỗi file chỉ import file nằm dưới nó trong danh sách):
 
