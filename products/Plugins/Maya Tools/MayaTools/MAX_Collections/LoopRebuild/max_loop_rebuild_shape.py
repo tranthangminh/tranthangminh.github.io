@@ -6,7 +6,7 @@ import math
 from bisect import bisect_right
 
 from max_loop_rebuild_base import (
-    ARC_MIN_DEG, CIRCLE_TOL, CORNER_DEG, _add, _bbox_center, _cross, _dot, _len, _mul, _newell,
+    ARC_MIN_DEG, BEND_MIN_DEG, CIRCLE_TOL, CORNER_DEG, _add, _bbox_center, _cross, _dot, _len, _mul, _newell,
     _sides, _solve3, _sub, _turn, _unit, reduce_add)
 from max_loop_rebuild_loops import _loop_pts
 
@@ -80,6 +80,34 @@ def _arc(pts):
     if abs(sweep) < math.radians(ARC_MIN_DEG):
         return None
     return cen, r, u, v, ang[0], sweep
+
+
+def _bend_arc(pts):
+    """The arc nearest to an open run that is not one yet, through its 2 ends: same values as _arc.
+    None for a (nearly) straight run, an S with as much on both sides, or ends that meet."""
+    a, b = pts[0], pts[-1]
+    half = _len(_sub(b, a)) / 2.0
+    size = sum(_len(_sub(q, p)) for p, q in zip(pts, pts[1:]))
+    if len(pts) < 3 or half <= 1e-4 * size:
+        return None
+    x = _unit(_sub(b, a))
+    area = (0.0, 0.0, 0.0)          # between the run and its chord: gives the plane and the side
+    for p, q in zip(pts, pts[1:]):
+        area = _add(area, _cross(_sub(q, a), _sub(p, a)))
+    area = _sub(area, _mul(x, _dot(area, x)))
+    nrm = _unit(area)
+    if _len(area) <= 1e-6 * size * size or _len(nrm) < 0.5:
+        return None
+    y = _cross(nrm, x)              # the side the run bulges to
+    mid = _mul(_add(a, b), 0.5)
+    xy = [(_dot(_sub(p, mid), x), _dot(_sub(p, mid), y)) for p in pts]
+    # centre (0, k), through (-half, 0) and (half, 0): x^2 + y^2 - 2 k y = half^2 (least squares)
+    k = sum(v * (u * u + v * v - half * half) for u, v in xy) / (2.0 * sum(v * v for u, v in xy))
+    r = (half * half + k * k) ** 0.5
+    side = math.pi / 2.0 - math.atan2(-k, half)     # from the top of the arc to an end
+    if 2.0 * side < math.radians(BEND_MIN_DEG):
+        return None
+    return _add(mid, _mul(y, k)), r, x, y, math.pi / 2.0 + side, -2.0 * side
 
 
 def _deg(value, kind):
@@ -278,12 +306,22 @@ def _final_positions(topo, loop, kind, even, deg, forced=False):
     n = len(vs)
     out = {}
     if kind == 'circle' and not loop.closed:
-        arc = _arc(pts) if even and n >= 3 else None
+        arc = _arc(pts) if n >= 3 else None
+        m = n - 1
+        at = [float(k) / m for k in range(n)]
+        if arc and not even:
+            arc = None                  # an arc already, its vertices stay
+        elif not arc and forced:        # switched to Circle: bent, the 2 ends stay
+            arc = _bend_arc(pts)
+            if arc and not even:        # each vertex as far along as it was
+                at = [0.0]
+                for p, q in zip(pts, pts[1:]):
+                    at.append(at[-1] + _len(_sub(q, p)))
+                at = [x / at[-1] for x in at]
         if arc:
             cen, r, u, v, a0, sweep = arc
-            m = n - 1
             for k in range(1, m):
-                t = a0 + sweep * k / m
+                t = a0 + sweep * at[k]
                 out[vs[k]] = _add(cen, _add(_mul(u, r * math.cos(t)), _mul(v, r * math.sin(t))))
         return out
     if kind == 'circle' and loop.closed and n >= 3:

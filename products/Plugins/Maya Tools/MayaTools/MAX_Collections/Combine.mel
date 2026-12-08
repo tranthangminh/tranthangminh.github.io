@@ -26,7 +26,7 @@ global proc string ZFlattenCombine()
 	string $layer[] = `listConnections -s 1 -type displayLayer $master`;
 
 	// now we need to clean up the selection list to *only* include single instances of geometry transforms
-	string $selGeomShapes[] = `ls -sl -l -dag -lf -g`;	// list *any* geometry child shapes
+	string $selGeomShapes[] = `ls -sl -l -dag -ni -type mesh`;	// meshes only: locators, curves... in a group are kept (the originals are deleted below)
 	select -cl;
 	for ($shape in $selGeomShapes)
 	{

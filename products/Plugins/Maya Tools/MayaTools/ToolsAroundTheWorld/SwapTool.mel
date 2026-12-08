@@ -22,8 +22,14 @@ global proc SWAPTOOL_ShowLayer (){
 
 global proc SwapToolUI(){
     global float $gMAX_repeatLast[];
-    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    string $maxDir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    if (`filetest -f ($maxDir + "MAX_Collections_Theme.mel")`) { eval("source \"" + $maxDir + "MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD(); }
     global float $gMAX_cOrange[], $gMAX_bgTertiary[], $gMAX_headerModel[];
+    //The same colours without MAX Collections
+    if (size($gMAX_bgTertiary) < 3) $gMAX_bgTertiary = {0.204, 0.204, 0.204};
+    if (size($gMAX_cOrange) < 3) $gMAX_cOrange = {0.859, 0.580, 0.337};
+    if (size($gMAX_headerModel) < 3) $gMAX_headerModel = {0.391, 0.336, 0.287};
+    if (size($gMAX_repeatLast) < 3) $gMAX_repeatLast = {0.314, 0.314, 0.314};
     
     global string $object01;
     global string $object02;

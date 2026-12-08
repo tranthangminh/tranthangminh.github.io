@@ -586,8 +586,12 @@ global proc akNameToolsWindow()
 {
  string $result;
  //MayaTools colours (MAX_Collections_Theme.mel): frames in the Model tab colour
- eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+ string $maxDir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+ if (`filetest -f ($maxDir + "MAX_Collections_Theme.mel")`) { eval("source \"" + $maxDir + "MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD(); }
  global float $gMAX_headerModel[], $gMAX_bgControl[];
+ //The same colours without MAX Collections
+ if (size($gMAX_bgControl) < 3) $gMAX_bgControl = {0.365, 0.365, 0.365};
+ if (size($gMAX_headerModel) < 3) $gMAX_headerModel = {0.391, 0.336, 0.287};
 //If the window are already exists then delete it.  
  if ((`window -ex akNameToolsWindow`) == true){
      	       deleteUI akNameToolsWindow;

@@ -1,6 +1,35 @@
 // Mirror Helper 1.4.2 Maya 2015 Version
 // + now shows up on top when loaded
 
+// MAX: seam tools (Merge seam, Merge X / Y / Z, Check seam, Delete Left / Right) are Python, in
+// ToolsAroundTheWorld/MirrorSeam (max_mh.py). MHpy reloads it, so an edited file works at once.
+global proc MHpy(string $call)
+{
+	string $dir = `internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/MirrorSeam";
+	python("import sys, importlib; _p = r'" + $dir + "'; _p in sys.path or sys.path.insert(0, _p); "
+		+ "import max_mh as _maxmh; _maxmh = (getattr(importlib, 'reload', None) or reload)(_maxmh); _maxmh." + $call);
+}
+
+// Settings: from the window, or (window closed, G repeats a button) the last ones it had.
+// 0 / 1: Local space, Mirror UV, Combine after Mirror, Merge seam
+global proc int MHsetting(string $name)
+{
+	if ($name == "MHsetSpace")
+	{
+		if (`radioButtonGrp -exists MHsetSpace`) return (`radioButtonGrp -q -select MHsetSpace` == 2);
+	}
+	else if (`checkBox -exists $name`) return `checkBox -q -value $name`;
+	return `optionVar -q ("MT_" + $name)`;
+}
+
+// Check range in cm: how far a seam point may be off the mirror plane to be found (never a merge distance)
+global proc float MHcheckRange()
+{
+	if (`floatFieldGrp -exists MHfloatFieldCheckRange`) return `floatFieldGrp -q -value1 MHfloatFieldCheckRange`;
+	if (`optionVar -exists MT_CheckRange`) return `optionVar -q MT_CheckRange`;
+	return 0.1;
+}
+
 // Mirror a selection across an axis.
 
 proc MirrorGeom(int $sx, int $sy, int $sz)
@@ -17,8 +46,8 @@ proc MirrorGeom(int $sx, int $sy, int $sz)
 	duplicate;
 	
 	string $aObj[] = `ls -sl`;
-	int $iSpace = `radioButtonGrp -q -select MHsetSpace`;
-	int $iMirrorUv = `checkBox -q -value MHsetMirrorUv`;
+	int $iSpace = MHsetting("MHsetSpace") + 1;
+	int $iMirrorUv = MHsetting("MHsetMirrorUv");
 
 	if ($iSpace == 1)
 	{
@@ -75,58 +104,71 @@ proc MirrorGeom(int $sx, int $sy, int $sz)
 	DeleteHistory;
 }
 
-global proc MHmirrorX(){
-    if (`checkBox -q -v CombineAfterMirrorCheckBox` == 0) MirrorGeom(-1, 1, 1);
-    else {
-        string $listSelected[] = `ls -sl`;
-        for ($i in $listSelected){
-            select -clear;
-            select -r $i;
-            MirrorGeom(-1, 1, 1);
-            string $mirrorList[] = `ls -sl`;
-            select -clear;
-            select -r $i;
-            select -add $mirrorList;
-    	    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/Combine.mel\"");
-        }
-    }
+// Combine without MAX Collections (no Combine.mel): the result of Combine.mel, name, parent, position,
+// pivot and layer of $obj are kept.
+global proc MHcombine(string $obj, string $copies[])
+{
+	string $name = `match "[^|]*$" $obj`;
+	string $parent[] = `listRelatives -p -f $obj`;
+	float $pos[] = `getAttr ($obj + ".translate")`;
+	float $piv[] = `xform -q -ws -sp $obj`;
+	string $layer[] = `listConnections -s 1 -d 0 -type displayLayer $obj`;
+	string $shapes[] = `ls -l -dag -ni -type mesh $obj $copies`;
+	if (size($shapes) < 2) error "Mirror Helper: no mesh to combine.";
+	string $olds[] = `listRelatives -p -f $shapes`;
+	// an empty node holds the parent's place: Maya deletes a group with its last child
+	string $hold = "";
+	if (size($parent)) $hold = `group -em -p $parent[0]`;
+	string $new[] = `polyUnite -ch 1 $shapes`;
+	delete -ch $new[0];
+	setAttr ($new[0] + ".doubleSided") 0;
+	setAttr ($new[0] + ".opposite") 0;
+	move -a (-$pos[0]) (-$pos[1]) (-$pos[2]) $new[0];
+	xform -ws -piv 0 0 0 $new[0];
+	makeIdentity -a true $new[0];
+	move -a $pos[0] $pos[1] $pos[2] $new[0];
+	xform -ws -piv $piv[0] $piv[1] $piv[2] $new[0];
+	string $made[] = `ls -l $new[0]`;
+	if (size($parent)) $made = `parent -a $made[0] $parent[0]`;
+	select -r $made[0];
+	$made = `ls -sl -l`;
+	for ($old in $olds) if (`objExists $old`) delete $old;	// only the meshes, not other things in a group
+	if (size($hold)) delete $hold;
+	if (size($layer)) editDisplayLayerMembers -noRecurse $layer[0] $made[0];
+	select -r `rename $made[0] $name`;
 }
 
-global proc MHmirrorY()
+// One object + its mirrored copy, combined (Combine.mel). Returns the new object.
+global proc string[] MHmirrorCombineOne(string $obj, int $axis)
 {
-	if (`checkBox -q -v CombineAfterMirrorCheckBox` == 0) MirrorGeom(1, -1, 1);
-	else {
-        string $listSelected[] = `ls -sl`;
-        for ($i in $listSelected){
-            select -clear;
-            select -r $i;
-            MirrorGeom(1, -1, 1);
-            string $mirrorList[] = `ls -sl`;
-            select -clear;
-            select -r $i;
-            select -add $mirrorList;
-    	    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/Combine.mel\"");
-        }
-    }
+	select -r $obj;
+	MirrorGeom(($axis == 0) ? -1 : 1, ($axis == 1) ? -1 : 1, ($axis == 2) ? -1 : 1);
+	string $mirrorList[] = `ls -sl -l`;
+	select -r $obj;
+	select -add $mirrorList;
+	string $combine = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/Combine.mel";
+	if (`filetest -f $combine`) eval("source \"" + $combine + "\"");
+	else MHcombine($obj, $mirrorList);
+	return `ls -sl -l`;
 }
 
-global proc MHmirrorZ()
+// $axis 0 / 1 / 2 = X / Y / Z. Merge seam only works on a combined mesh.
+global proc MHmirrorAxis(int $axis)
 {
-	if (`checkBox -q -v CombineAfterMirrorCheckBox` == 0) MirrorGeom(1, 1, -1);
-	else {
-        string $listSelected[] = `ls -sl`;
-        for ($i in $listSelected){
-            select -clear;
-            select -r $i;
-            MirrorGeom(1, 1, -1);
-            string $mirrorList[] = `ls -sl`;
-            select -clear;
-            select -r $i;
-            select -add $mirrorList;
-    	    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/Combine.mel\"");
-        }
-    }
+	if (!MHsetting("CombineAfterMirrorCheckBox"))
+		MirrorGeom(($axis == 0) ? -1 : 1, ($axis == 1) ? -1 : 1, ($axis == 2) ? -1 : 1);
+	else if (MHsetting("MHsetMergeSeam"))
+		MHpy("mirror_selection(" + $axis + ", " + MHsetting("MHsetSpace") + ", " + MHcheckRange() + ")");
+	else
+	{
+		string $listSelected[] = `ls -sl -l`;
+		for ($i in $listSelected) MHmirrorCombineOne($i, $axis);
+	}
 }
+
+global proc MHmirrorX() { MHmirrorAxis(0); }
+global proc MHmirrorY() { MHmirrorAxis(1); }
+global proc MHmirrorZ() { MHmirrorAxis(2); }
 
 
 
@@ -145,7 +187,7 @@ proc MirrorInstanceGeom(int $sx, int $sy, int $sz)
 	instance;
 	
 	string $aObj[] = `ls -sl`;
-	int $iSpace = `radioButtonGrp -q -select MHsetSpace`;
+	int $iSpace = MHsetting("MHsetSpace") + 1;
 
 	if ($iSpace == 1)
 	{
@@ -189,104 +231,25 @@ global proc MHmirrorInstanceZ()
 
 
 
-// Maya mirror merge tool with some extra steps.
-
-proc MirrorMerge(int $dir)
+// Mirror inside the same object, then join the seam: every open point on the mirror plane with its
+// own mirrored copy (MirrorSeam/max_mh.py). + and - give the same result, as polyMirrorFace did.
+global proc MHmergeAxis(int $axis)
 {
-	float $gMerge = `floatFieldGrp -query -value1 MHfloatFieldMergeTol`;
-	string $aObj[] = `ls -sl`;
-	PolySelectConvert 1;
-	$ogFaces = `ls -sl`;
-	
-	select $aObj;
-	
-	if (size($aObj) == 0)
-	{
-		warning "Nothing is selected.\n";
-		return;
-	}
-	
-	int $iSpace = `radioButtonGrp -q -select MHsetSpace`;
-	int $iMirrorUv = `checkBox -q -value MHsetMirrorUv`;
-	string $obj;
-	
-	select -hierarchy;
-	select -deselect "*Shape*";
-	string $aObjHierarchy[] = `ls -sl`;
-	
-	for ($obj in $aObjHierarchy)
-	{
-		$opposite = $obj + ".opposite";
-		
-		if (`objExists $opposite`) // to bypass error on group nodes
-		{
-			select $obj;
-			float $agCenter[] = `getAttr ($obj + ".rotatePivot")`;
-			
-			if ($iSpace == 1)
-			{
-				// world space
-				
-				polyMirrorFace -ws 1 -direction $dir -mergeMode 1 -mergeThreshold $gMerge;
-			}
-			else
-			{
-				// local space
-				
-				channelBoxCommand -freezeScale;
-				polyMirrorFace -p $agCenter[0] $agCenter[1] $agCenter[2] -direction $dir -mergeMode 1 -mergeThreshold $gMerge;
-			}
-			
-			SelectToggleMode;
-			SelectToggleMode;
-			
-			if ($iSpace == 1)
-			{
-				CenterPivot;
-			}
-		}
-	}
-	
-	if ($iMirrorUv == 1)
-	{
-		select $aObj;
-		PolySelectConvert 1;
-		select -deselect $ogFaces;
-		polyForceUV -flipHorizontal -local;
-		performPolyMergeUV 0;
-	}
-	
-	select $aObj;
+	MHpy("merge_mirror(" + $axis + ", " + MHsetting("MHsetSpace") + ", " + MHcheckRange() + ", " + MHsetting("MHsetMirrorUv") + ")");
 }
 
-global proc MHmergeXpos()
-{
-	MirrorMerge(0);
-}
+global proc MHmergeXpos() { MHmergeAxis(0); }
+global proc MHmergeXneg() { MHmergeAxis(0); }
+global proc MHmergeYpos() { MHmergeAxis(1); }
+global proc MHmergeYneg() { MHmergeAxis(1); }
+global proc MHmergeZpos() { MHmergeAxis(2); }
+global proc MHmergeZneg() { MHmergeAxis(2); }
 
-global proc MHmergeXneg()
+// Half: the axis and left / right come from the view
+global proc MHcheckSeam() { MHpy("check_seam(" + MHsetting("MHsetSpace") + ", " + MHcheckRange() + ")"); }
+global proc MHdeleteHalf(string $side)
 {
-	MirrorMerge(1);
-}
-
-global proc MHmergeYpos()
-{
-	MirrorMerge(2);
-}
-
-global proc MHmergeYneg()
-{
-	MirrorMerge(3);
-}
-
-global proc MHmergeZpos()
-{
-	MirrorMerge(4);
-}
-
-global proc MHmergeZneg()
-{
-	MirrorMerge(5);
+	MHpy("delete_half('" + $side + "', " + MHsetting("MHsetSpace") + ", " + MHcheckRange() + ")");
 }
 
 
@@ -315,7 +278,7 @@ global proc MHrevolve(int $dir)
 	string $aObj[] =`ls -sl`;
 	int $gRevolveCount = `intField -query -value MHintFieldRevolveCount`;
 	int $iInstance = `checkBox -q -value MHsetInstance`;
-	int $iSpace = `radioButtonGrp -q -select MHsetSpace`;
+	int $iSpace = MHsetting("MHsetSpace") + 1;
 	
 	float $rotation = (360.0/$gRevolveCount);
 	
@@ -405,14 +368,6 @@ global proc MHfloatStateSwitch()
 
 
 
-global proc MHtoleranceOptionVar()
-{
-    float $gTolerance = `floatFieldGrp -query -value1 MHfloatFieldMergeTol`;
-    optionVar -floatValue MT_MergeTolerance $gTolerance;
-}
-
-
-
 global proc DAPshelfButton()
 {
 	textToShelf ("MH", "MirrorHelper;");
@@ -451,23 +406,29 @@ global proc MirrorHelper()
 {
 	float $version = `getApplicationVersionAsFloat`;
 	int $fFloatingState = 0;
-    float $gMergeTolerance = .1;
 	
 	if ( `optionVar -exists MT_FloatingState` )
 		$fFloatingState = `optionVar -q MT_FloatingState`;
 	else
 		optionVar -intValue MT_FloatingState $fFloatingState;
 		
-	if ( `optionVar -exists MT_MergeTolerance` )
-        $gMergeTolerance = `optionVar -q MT_MergeTolerance`;
-    else
-        optionVar -floatValue MT_MergeTolerance $gMergeTolerance;
+	float $checkRange = MHcheckRange();
+	int $mergeSeam = (`optionVar -exists MT_MHsetMergeSeam`) ? `optionVar -q MT_MHsetMergeSeam` : 1;
+	//what MHsetting reads when the window is closed: the window opens with these values
+	optionVar -iv MT_MHsetSpace 0 -iv MT_MHsetMirrorUv 0 -iv MT_CombineAfterMirrorCheckBox 1 -iv MT_MHsetMergeSeam $mergeSeam;
 
 	//MayaTools colours (MAX_Collections_Theme.mel): frames in the Model tab colour, X / Y / Z buttons
-	//red / green / blue (Bg level); MAX widgets for the repeat corner of the G-repeatable buttons
-	eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
-	catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\""));
+	//red / green / blue; MAX widgets for the repeat corner of the G-repeatable buttons
+	string $maxDir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+	if (`filetest -f ($maxDir + "MAX_Collections_Theme.mel")`) { eval("source \"" + $maxDir + "MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD(); }
+	if (`filetest -f ($maxDir + "MAX_Collections_Widgets.mel")`) catch(eval("source \"" + $maxDir + "MAX_Collections_Widgets.mel\""));
 	global float $gMAX_headerModel[], $gMAX_cRed[], $gMAX_cGreen[], $gMAX_cBlue[], $gMAX_bgControl[];
+	//The same colours without MAX Collections
+	if (size($gMAX_bgControl) < 3) $gMAX_bgControl = {0.365, 0.365, 0.365};
+	if (size($gMAX_cBlue) < 3) $gMAX_cBlue = {0.471, 0.584, 0.812};
+	if (size($gMAX_cGreen) < 3) $gMAX_cGreen = {0.373, 0.678, 0.533};
+	if (size($gMAX_cRed) < 3) $gMAX_cRed = {0.914, 0.349, 0.361};
+	if (size($gMAX_headerModel) < 3) $gMAX_headerModel = {0.391, 0.336, 0.287};
 	string $window = "MHmirrorWindow";
 	string $dock = "MHmirrorDock";
 	
@@ -499,14 +460,26 @@ global proc MirrorHelper()
 		columnLayout -adj 1 -rs 8;
 			
 			rowColumnLayout -numberOfColumns 2 -cat 1 left 5 -adj 2;
-				radioButtonGrp -numberOfRadioButtons 2 -cw3 65 50 45 -sl 1 -label "Mirror Space" -labelArray2 "World" "Local" MHsetSpace;
-				checkBox -label "Mirror UV" MHsetMirrorUv;
+				radioButtonGrp -numberOfRadioButtons 2 -cw3 65 50 45 -sl 1 -label "Mirror Space" -labelArray2 "World" "Local" -cc "optionVar -iv MT_MHsetSpace (`radioButtonGrp -q -select MHsetSpace` - 1)" MHsetSpace;
+				checkBox -label "Mirror UV" -cc "optionVar -iv MT_MHsetMirrorUv #1" MHsetMirrorUv;
 			setParent ..;
 			
 			
 			
+			frameLayout -label "HALF" -labelAlign "center" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -li 4 layoutHalf;
+				gridLayout -numberOfColumns 3 -cellWidthHeight 85 25;
+					iconTextButton -rpt 1 -style "textOnly" -label "Check seam" -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -ann "Points off the mirror plane, or missing there (the axis that is left / right in the view). Changes nothing." -command "MHcheckSeam";
+					iconTextButton -rpt 1 -style "textOnly" -label "Delete Left" -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -ann "Delete the left half of the selected meshes, as seen in the view. The middle is checked first." -command "MHdeleteHalf(\"left\")";
+					iconTextButton -rpt 1 -style "textOnly" -label "Delete Right" -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] -ann "Delete the right half of the selected meshes, as seen in the view. The middle is checked first." -command "MHdeleteHalf(\"right\")";
+					setParent ..;
+				setParent ..;
+
 			frameLayout -label "SELECTION" -labelAlign "center" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -li 4 layoutSelection;
-			    checkBox -value 1 -label "Combine after Mirror" CombineAfterMirrorCheckBox;
+				rowColumnLayout -numberOfColumns 2 -cw 1 135 -cw 2 120;
+					checkBox -value 1 -label "Combine after Mirror" -cc "optionVar -iv MT_CombineAfterMirrorCheckBox #1; checkBox -e -en #1 MHsetMergeSeam" CombineAfterMirrorCheckBox;
+					checkBox -value $mergeSeam -label "Merge seam" -cc "optionVar -iv MT_MHsetMergeSeam #1"
+						-ann "After Combine: every open point on the mirror plane is merged with its own mirrored copy, nothing else. Needs Combine." MHsetMergeSeam;
+					setParent ..;
 				gridLayout -numberOfColumns 3 -cellWidthHeight 85 25; 
 					iconTextButton -rpt 1 -style "textOnly" -label "Selection  X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Mirror multiple selections across the YZ plane." -command "MHmirrorX";
 					iconTextButton -rpt 1 -style "textOnly" -label "Selection  Y" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -ann "Mirror multiple selections across the XZ plane." -command "MHmirrorY";
@@ -524,7 +497,8 @@ global proc MirrorHelper()
 
 			frameLayout -label "MERGE" -labelAlign "center" -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -li 4 layoutMerge;
 				columnLayout;
-                    floatFieldGrp -label "Merge Tolerance" -nf 1 -precision 3 -cw2 147 40 -cc MHtoleranceOptionVar -value1 $gMergeTolerance MHfloatFieldMergeTol;
+                    floatFieldGrp -label "Check range (cm)" -nf 1 -precision 3 -cw2 147 40 -cc "optionVar -fv MT_CheckRange #1" -value1 $checkRange
+							-ann "How far a seam point may be off the mirror plane and still be found and fixed. Only for the check, points are never merged by distance." MHfloatFieldCheckRange;
 
 					gridLayout -numberOfColumns 3 -cellWidthHeight 85 25;
 						iconTextButton -rpt 1 -style "textOnly" -label "Merge +X" -bgc $gMAX_cRed[0] $gMAX_cRed[1] $gMAX_cRed[2] -ann "Mirror and merge selection in +X." -command "MHmergeXpos";
@@ -594,4 +568,5 @@ showWindow;
 //repeat corner (icon bottom left) on every -rpt button, their X / Y / Z colours kept
 if (`exists maxMarkRepeatCorners`) catch(maxMarkRepeatCorners($window));
 }
- MirrorHelper;
+//mayapy (tests): only the procedures
+if (!`about -batch`) MirrorHelper;

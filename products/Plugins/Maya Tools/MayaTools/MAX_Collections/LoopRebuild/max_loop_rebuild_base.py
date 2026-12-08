@@ -191,3 +191,4 @@ def _turn(prev, p, nxt):
 
 
 ARC_MIN_DEG = 45.0      # an open loop is a Circle (an arc) only from this sweep up
+BEND_MIN_DEG = 10.0     # an open loop switched to Circle: under this sweep it is straight, not bent

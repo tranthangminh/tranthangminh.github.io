@@ -2,7 +2,7 @@
 //(procedures, plus a run-alone line at the end), sourced by MAX_UVGroupsLib.mel; the panel's uiScript sources that file.
 
 //---------------------------------------------------------------- UI
-//Theme colors and MAX widgets from MAX Collections when they are installed (looks only)
+//Theme colors and MAX widgets from MAX Collections when they are installed (looks only), else the same colors
 global proc MAXUVG_LoadLooks()
 {
     string $base = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
@@ -11,12 +11,24 @@ global proc MAXUVG_LoadLooks()
     if (`exists MAX_ThemeInitCMD`) MAX_ThemeInitCMD();
     if (!`exists maxFormLayout` && `filetest -f ($base + "MAX_Collections_Widgets.mel")`)
         catchQuiet(eval("source \"" + $base + "MAX_Collections_Widgets.mel\""));
+    global float $gMAX_headerUV[], $gMAX_cGreen[], $gMAX_repeatLast[];
+    if (size($gMAX_headerUV) < 3) $gMAX_headerUV = {0.294, 0.355, 0.326};
+    if (size($gMAX_cGreen) < 3) $gMAX_cGreen = {0.373, 0.678, 0.533};
+    if (size($gMAX_repeatLast) < 3) $gMAX_repeatLast = {0.314, 0.314, 0.314};
 }
 
-//Equal columns when MAX widgets are there; the form keeps its default layout otherwise
+//Equal columns: MAX widgets when they are there, else attached here (one row)
 global proc MAXUVG_Row(string $form, int $columns)
 {
-    if (`exists maxFormLayout`) catch(maxFormLayout($form, "-columns " + $columns));
+    if (`exists maxFormLayout`)
+    {
+        catch(maxFormLayout($form, "-columns " + $columns));
+        return;
+    }
+    string $kids[] = `formLayout -q -childArray $form`;
+    for ($i = 0; $i < size($kids); $i++)
+        formLayout -e -af $kids[$i] "top" 0 -ap $kids[$i] "left" ($i ? 1 : 0) ($i * 100 / $columns)
+            -ap $kids[$i] "right" 0 (($i + 1) * 100 / $columns) $form;
 }
 
 global proc MAXUVG_Header(string $frame)
@@ -36,22 +48,20 @@ global proc string MAXUVG_Frame(string $title, string $key)
     return $frame;
 }
 
-//Repeat-last look of MAX Collections (corner icon, #505050) on a button, when MAX widgets are there
+//Repeat-last look of MAX Collections on a button: #505050, and the corner icon when MAX widgets are there
 global proc MAXUVG_RepeatLook(string $button)
 {
-    if (!`exists maxButton`) return;
-    catch(maxButton($button, "-repeatCorner 1"));
-    if (`exists maxWidgetColor` && maxWidgetColor("repeatLast"))
-    {
-        global float $gMAX_widgetColor[];
-        button -e -bgc $gMAX_widgetColor[0] $gMAX_widgetColor[1] $gMAX_widgetColor[2] $button;
-    }
+    global float $gMAX_repeatLast[];
+    if (`exists maxButton`) catch(maxButton($button, "-repeatCorner 1"));
+    if (size($gMAX_repeatLast) >= 3) button -e -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] $button;
 }
 
-//The same look on an iconTextButton (-rpt 1), when MAX widgets are there
+//The same look on an iconTextButton (-rpt 1)
 global proc MAXUVG_RepeatLookIcon(string $button)
 {
+    global float $gMAX_repeatLast[];
     if (`exists maxIconTextButton`) catch(maxIconTextButton($button, "-repeatCorner 1 -bgColor repeatLast"));
+    else if (size($gMAX_repeatLast) >= 3) iconTextButton -e -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] $button;
 }
 
 //Option row like BakeSet Name of MAX Collections: label on its own (left), the control fills the

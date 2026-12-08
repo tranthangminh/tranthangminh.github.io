@@ -9,10 +9,11 @@ from max_loop_rebuild_base import CHUNK, CORNER_DEG, MODES, _is_nice, _pick_runs
 from max_loop_rebuild_loops import (
     _Topo, _align_groups, _build_loops, _loop_edges, _loop_pts, _orient, _pkey, _select_quiet,
     _selected_edges, _selected_verts, _undo_on)
-from max_loop_rebuild_shape import _corner_flags, _deg, _final_positions, _shape_points, classify
+from max_loop_rebuild_shape import _arc, _corner_flags, _deg, _final_positions, _shape_points, classify
 from max_loop_rebuild_mesh import _fix_pentagons, _increase, _reduce
 
 
+STRAIGHT = 'an open loop is nearly straight (or an S, or its ends meet): not bent into an arc.'
 _last = {}      # last change: selection before, target, offset, settings (for Shift)
 
 
@@ -62,29 +63,30 @@ def _set_pos(node, v, pos):
 def describe(sel=None, deg=CORNER_DEG):
     """(text for the window, one line per loop size ending in its shape, e.g. '1 loop x 20 edges
     (Circle)'; the edge count the count buttons start from: the one most loops have, the larger on
-    a tie, None without loops; the set of shape kinds found)."""
+    a tie, None without loops; the set of shape kinds found; the set of closed True / False found)."""
     sel = _selected_edges() if sel is None else sel
     if not sel:
-        return 'Select edge loops', None, set()
-    parts, counts, kinds = [], {}, set()
+        return 'Select edge loops', None, set(), set()
+    parts, counts, kinds, ends = [], {}, set(), set()
     labels = dict(MODES)
     for node, ids in sel.items():
         topo = _Topo(node)
         loops, err = _build_loops(topo, ids)
         if err:
-            return 'Loop Rebuild: ' + err, None, set()
+            return 'Loop Rebuild: ' + err, None, set(), set()
         by = {}
         for l in loops:
             counts[l.edges] = counts.get(l.edges, 0) + 1
             kind = classify(_loop_pts(topo, l), l.closed, deg)
             kinds.add(kind)
+            ends.add(bool(l.closed))
             k, ks = by.get((l.edges, l.closed), (0, set()))
             by[(l.edges, l.closed)] = (k + 1, ks | set([kind]))
         for (n, closed), (k, ks) in sorted(by.items()):
             shape = ' / '.join(labels[key] for key, _ in MODES if key in ks)
             parts.append('%d loop%s x %d edges%s (%s)' % (k, 's' if k > 1 else '', n, '' if closed else ', open', shape))
     base = max(counts.items(), key=lambda kv: (kv[1], kv[0]))[0] if counts else None
-    return '\n'.join(parts), base, kinds
+    return '\n'.join(parts), base, kinds, ends
 
 
 def _loops_of(node, ids, picked):
@@ -165,7 +167,8 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
     hard (see the header).
     keep_shape / even / corner_deg: one value for every loop, or a dict per shape (the window's
     own settings).
-    mode: 'circle' / 'corners' / 'freeform', None = what the loops look like.
+    mode: 'circle' / 'corners' / 'freeform', None = what the loops look like. 'circle' makes a closed
+    loop round and bends an open one into an arc between its ends.
     A selected vertex on a loop is its fixed vertex."""
     mode_arg = mode
     sel = _selected_edges()
@@ -208,7 +211,7 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
             for l in _build_loops(topo, ids)[0]:
                 kinds.add(classify(_loop_pts(topo, l), l.closed, corner_deg))
         mode = kinds.pop() if len(kinds) == 1 else None
-    changed, short = False, False
+    changed, short, straight = False, False, False
     cmds.undoInfo(openChunk=True, chunkName=CHUNK)
     try:
         for _pass in range(6):      # more than half / double: 2 passes (or more)
@@ -300,8 +303,10 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                 if l.edges != final_of(node, topo, l, False):
                     short = True
                 kind = mode or classify(_loop_pts(topo, l), l.closed, corner_deg)
-                for v, pos in _final_positions(topo, l, kind, _spacing(even, kind), _deg(corner_deg, kind),
-                                               forced).items():
+                places = _final_positions(topo, l, kind, _spacing(even, kind), _deg(corner_deg, kind), forced)
+                if forced and kind == 'circle' and not l.closed and not places and not _arc(_loop_pts(topo, l)):
+                    straight = True
+                for v, pos in places.items():
                     _set_pos(node, v, pos)
                     changed = True
         fixed = ['%s.vtx[%d]' % (node, v) for node, vs in picked.items() for v in sorted(vs)]
@@ -314,7 +319,9 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
         _last.update(selection=before, target=target, offset=offset, keep_shape=keep_shape,
                      even=even, mode=mode_arg, corner_deg=corner_deg, delta=delta)
         if not quiet:
-            if clamped:
+            if straight:
+                cmds.warning('Loop Rebuild: ' + STRAIGHT)
+            elif clamped:
                 cmds.warning('Loop Rebuild: loops of %s edges stop at the minimum (closed 3, open 1).'
                              % ', '.join(str(n) for n in sorted(clamped)))
             elif short and delta is not None:
@@ -323,6 +330,8 @@ def rebuild_loops(target, offset=0, quiet=False, keep_shape=True, even=False, mo
                 cmds.warning('Loop Rebuild: some loops could not get %d edges (too few vertices between corners).' % target)
             elif delta is None and not _is_nice(target):
                 cmds.warning('Loop Rebuild: %d is not 2^x, 3*2^x or 9*2^x, the mesh is not regular.' % target)
+    elif straight and not quiet:
+        cmds.warning('Loop Rebuild: ' + STRAIGHT)
     elif not quiet:
         cmds.warning('Loop Rebuild: nothing to change (same count or 0: only the vertices are spread, turn on '
                      'Even / Smart Spacing in Shape settings).')

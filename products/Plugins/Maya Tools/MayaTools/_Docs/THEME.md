@@ -13,6 +13,7 @@ global proc MyToolUI(){
 }
 ```
 - Proc nào có thể được mở riêng (cửa sổ tool, UI chính) thì phải source file theme và gọi `MAX_ThemeInitCMD()` trước. Proc nào chạy sau khi UI đã mở thì chỉ cần khai báo `global float`.
+- Tool chạy riêng được (Mirror Helper, Pivot & Transform, Swap Tool, Rename, Assign Textures, Screenshot Set Up Tool, UV MaxPower) chỉ source theme khi file có (`filetest -f`), rồi `if (size($gMAX_x) < 3) $gMAX_x = {...};` (08/12). Đổi giá trị token nào thì sửa luôn số dự phòng trong các tool đó, và `_token('x', ...)` của Loop Rebuild / Mirror Helper, `token('x', ...)` của Shortcut Master.
 - Proc nào dùng token thì proc đó phải khai báo `global float $gMAX_<token>[];`.
 - **Cấm viết số `-bgc` thẳng vào code**, trừ các màu dữ liệu ở mục cuối.
 

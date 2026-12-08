@@ -1,8 +1,17 @@
 MainScreenshotTool();
 
 global proc MainScreenshotTool(){ 
-    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    string $maxDir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    if (`filetest -f ($maxDir + "MAX_Collections_Theme.mel")`) { eval("source \"" + $maxDir + "MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD(); }
     global float $gMAX_bgControl[], $gMAX_bgTertiary[], $gMAX_cCyanBg[], $gMAX_cYellowBg[], $gMAX_cBlue[];
+    global float $gMAX_cActive[];
+    //The same colours without MAX Collections
+    if (size($gMAX_bgControl) < 3) $gMAX_bgControl = {0.365, 0.365, 0.365};
+    if (size($gMAX_bgTertiary) < 3) $gMAX_bgTertiary = {0.204, 0.204, 0.204};
+    if (size($gMAX_cActive) < 3) $gMAX_cActive = {0.263, 1.000, 0.639};
+    if (size($gMAX_cBlue) < 3) $gMAX_cBlue = {0.471, 0.584, 0.812};
+    if (size($gMAX_cCyanBg) < 3) $gMAX_cCyanBg = {0.276, 0.353, 0.362};
+    if (size($gMAX_cYellowBg) < 3) $gMAX_cYellowBg = {0.369, 0.359, 0.265};
     global string $ScreenshotTool = "ScreenshotTool";
     
     if (`window -exists $ScreenshotTool`){

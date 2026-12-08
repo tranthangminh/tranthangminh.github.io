@@ -6,10 +6,29 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-08
+
+#### Combine: không xoá locator / curve trong group
+- `Combine.mel` chỉ lấy mesh (trước đây lấy mọi shape, nên locator, curve trong group hay chọn kèm bị xoá theo). Vật nằm làm con của chính mesh được combine thì vẫn mất.
+
+#### Tool MEL chạy được khi không có MAX Collections
+- Mirror Helper, Pivot & Transform, Swap Tool, Rename, Assign Textures, Screenshot Set Up Tool, UV MaxPower: thiếu file theme / widgets thì dùng màu dự phòng ghi sẵn (cùng giá trị), chỉ mất icon repeat ở góc. Trước đây 6 tool đầu không mở được.
+- Mirror Helper thiếu `Combine.mel` thì dùng `MHcombine` (giữ tên, group, vị trí, pivot, layer). Assign Textures không cần `ScenePath` nữa. UV MaxPower tự chia cột hàng nút nhóm.
+
+#### Mirror Helper: merge seam theo cặp điểm, xoá nửa mesh theo camera, kiểm tra seam
+- Merge X / Y / Z và Selection + Combine (checkbox Merge seam): mỗi điểm hở trên mặt phẳng mirror chỉ gộp với đúng bản mirror của nó, không gộp theo khoảng cách. Bỏ Merge Tolerance, thêm Check range (chỉ để dò điểm lệch). Seam luôn soft. Merge ở Local không freeze scale nữa.
+- Khung HALF mới, nằm trên SELECTION: Check seam, Delete Left / Delete Right theo view đang dùng.
+- Trước khi xoá / merge: kiểm điểm lệch hoặc thiếu trên mặt phẳng, có lỗi thì mở cửa sổ Seam check (Select, Fix & continue, Recheck). Code ở `ToolsAroundTheWorld/MirrorSeam/`.
+
 ### 2026-12-07
 
+#### Loop Rebuild: đổi loại shape, repeat last, nút 0, link web
+- Các loop cùng loại đổi được: kín Circle ↔ Corners, hở Circle ↔ Freeform (loop hở uốn thành cung, 2 đầu đứng yên). Lẫn loại thì tự nhận diện như cũ.
+- Nút Relative và 2 nút OK lặp bằng G. Relative thêm nút 0 và ghi chú "0 = same edge count, only re-spaces the edges".
+- Focus mặc định 75%, slider nhảy 5%. Cuối cửa sổ có link More products.
+
 #### Loop Rebuild: Smart Spacing, Relative 0
-- Corners / Freeform: checkbox Even Spacing thành 3 nút Off / Even / Smart. Smart dồn đỉnh vào khúc cong gắt, Focus 0–90% chỉnh dồn nhiều hay ít. Mặc định: Freeform Smart, Corners Even, Circle Even, Focus 90%.
+- Corners / Freeform: checkbox Even Spacing thành 3 nút Off / Even / Smart. Smart dồn đỉnh vào khúc cong gắt, Focus 0–90% chỉnh dồn nhiều hay ít. Mặc định: Freeform Smart, Corners Even, Circle Even.
 - `± Edges` = 0: mỗi loop giữ số cạnh, không cắt, chỉ rải lại đỉnh theo Even / Smart (trước đây chỉ báo warning).
 - Cửa sổ: bỏ header Loop Rebuild ở trên, thêm header Settings trên phần Shape settings (thay vạch chia).
 

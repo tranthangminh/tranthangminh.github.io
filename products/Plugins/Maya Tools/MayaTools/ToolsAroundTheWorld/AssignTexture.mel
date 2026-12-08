@@ -1,7 +1,16 @@
 AssignTextureTool;
 global proc AssignTextureTool(){
-    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
+    string $maxDir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    if (`filetest -f ($maxDir + "MAX_Collections_Theme.mel")`) { eval("source \"" + $maxDir + "MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD(); }
     global float $gMAX_cGreen[], $gMAX_folder[], $gMAX_bgSecondary[], $gMAX_bgTertiary[], $gMAX_cGreenBg[], $gMAX_cBlueBg[], $gMAX_headerUV[];
+    //The same colours without MAX Collections
+    if (size($gMAX_bgSecondary) < 3) $gMAX_bgSecondary = {0.133, 0.133, 0.133};
+    if (size($gMAX_bgTertiary) < 3) $gMAX_bgTertiary = {0.204, 0.204, 0.204};
+    if (size($gMAX_cBlueBg) < 3) $gMAX_cBlueBg = {0.314, 0.336, 0.382};
+    if (size($gMAX_cGreen) < 3) $gMAX_cGreen = {0.373, 0.678, 0.533};
+    if (size($gMAX_cGreenBg) < 3) $gMAX_cGreenBg = {0.294, 0.355, 0.326};
+    if (size($gMAX_folder) < 3) $gMAX_folder = {0.620, 0.486, 0.180};
+    if (size($gMAX_headerUV) < 3) $gMAX_headerUV = {0.294, 0.355, 0.326};
     if (`window -exists AssignTextureTool`){
         deleteUI AssignTextureTool;}
     window -title "Assign Textures" AssignTextureTool;
@@ -271,7 +280,7 @@ global proc SETUP_AutoAssignTextureCMD(){
 
 global proc SETUP_TextureLocationCMD(){
     SETUP_UpdatePreviewNameCMD;
-    string $TexturePath = `ScenePath`;
+    string $TexturePath = dirname(`file -q -sn`) + "/";
     
     string $dirOpt;
     string $temp[];

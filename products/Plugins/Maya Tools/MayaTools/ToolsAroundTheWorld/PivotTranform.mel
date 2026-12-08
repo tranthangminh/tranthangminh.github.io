@@ -3,9 +3,18 @@ global proc PivotTranformTool(){
     if (`window -exists PivotTranformTool`){
         deleteUI PivotTranformTool;}
     //MayaTools colours (MAX_Collections_Theme.mel): frames in the Model tab colour, X / Y / Z red / green / blue
-    eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD();
-    catch(eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\""));
+    string $maxDir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    if (`filetest -f ($maxDir + "MAX_Collections_Theme.mel")`) { eval("source \"" + $maxDir + "MAX_Collections_Theme.mel\""); MAX_ThemeInitCMD(); }
+    if (`filetest -f ($maxDir + "MAX_Collections_Widgets.mel")`) catch(eval("source \"" + $maxDir + "MAX_Collections_Widgets.mel\""));
     global float $gMAX_headerModel[], $gMAX_cRed[], $gMAX_cGreen[], $gMAX_cBlue[], $gMAX_cYellowBg[], $gMAX_bgControl[], $gMAX_repeatLast[];
+    //The same colours without MAX Collections
+    if (size($gMAX_bgControl) < 3) $gMAX_bgControl = {0.365, 0.365, 0.365};
+    if (size($gMAX_cBlue) < 3) $gMAX_cBlue = {0.471, 0.584, 0.812};
+    if (size($gMAX_cGreen) < 3) $gMAX_cGreen = {0.373, 0.678, 0.533};
+    if (size($gMAX_cRed) < 3) $gMAX_cRed = {0.914, 0.349, 0.361};
+    if (size($gMAX_cYellowBg) < 3) $gMAX_cYellowBg = {0.369, 0.359, 0.265};
+    if (size($gMAX_headerModel) < 3) $gMAX_headerModel = {0.391, 0.336, 0.287};
+    if (size($gMAX_repeatLast) < 3) $gMAX_repeatLast = {0.314, 0.314, 0.314};
     window -title "Pivot & Tranform" PivotTranformTool;
     
     float $tempPiv[]; 
