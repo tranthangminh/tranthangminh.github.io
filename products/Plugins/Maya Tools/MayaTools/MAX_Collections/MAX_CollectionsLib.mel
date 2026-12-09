@@ -314,6 +314,7 @@ global proc MAX_LoadPartsCMD(){
         "MAX_Collections_BakeCmd.mel", "MAX_Collections_BakeUI.mel",
         "MAX_Collections_UVCmd.mel"};
     if (getApplicationVersionAsFloat() < 2019) $parts[size($parts)] = "MAX_Collections_UVMaya2018Fix.mel";
+    $parts[size($parts)] = "UVChecker/UVChecker.mel";
     $parts[size($parts)] = "MAX_Collections_UVUI.mel";
     $parts[size($parts)] = "MAX_Collections_ProjUI.mel";
     $parts[size($parts)] = "GhostStory_Replay_HS_22/_PROJ_Ghost_CMD.mel";

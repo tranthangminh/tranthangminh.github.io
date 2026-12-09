@@ -1,0 +1,110 @@
+//Drag this file into a Maya viewport: installs MayaTools into <Documents>/maya/scripts/MayaTools
+//and adds the MAX Collections button to the open shelf. Maya 2018 and later, Windows.
+//Copies from the first of these that holds MayaTools:
+//  1. the folder this file is in   (the unzipped Maya Tools.zip, a USB stick, any shared folder)
+//  2. U:/minhtran/MayaTools
+//  3. U:/minhtran/MAX_Collections/MayaTools   (where Update Tool / Backup of MAX Collections work)
+//Everything is copied next to the old MayaTools first; only a complete copy replaces it. Your own
+//shortcuts (MAX_Collections/ShortcutMaster/Data) stay, and nobody else's are copied in.
+
+//Folder of this file, with a / at the end; "" when the text was pasted in the Script Editor
+global proc string MAXINST_Here(){
+    string $what = `whatIs MAXINST_Here`;
+    string $file = `match "[A-Za-z]:/.*$" $what`;
+    if ($file == "") $file = `match "//.*$" $what`;    //network folder without a drive letter
+    return `match ".*/" $file`;
+}
+global proc int MAXINST_IsMayaTools(string $folder){
+    return `filetest -f ($folder + "/MAX_Collections/Max_Collections.mel")`;
+}
+//Where to copy from, "" = nowhere. The installed MayaTools itself ($dest) does not count.
+global proc string MAXINST_Source(string $dest, string $here){
+    string $places[];
+    if ($here != "") $places[0] = $here + "MayaTools";
+    $places[size($places)] = "U:/minhtran/MayaTools";
+    $places[size($places)] = "U:/minhtran/MAX_Collections/MayaTools";
+    for ($p in $places) if (tolower($p) != tolower($dest) && MAXINST_IsMayaTools($p)) return $p;
+    return "";
+}
+//robocopy $from to $to (exactly the same after it), without __pycache__ and folder $skip. 1 = done
+global proc int MAXINST_Mirror(string $from, string $to, string $skip){
+    string $paths = "\"" + $from + "\" \"" + $to + "\" /MIR /XD __pycache__ \"" + $skip + "\"";
+    $paths = substituteAllString($paths, "/", "\\");
+    $paths = substituteAllString($paths, "\\MIR \\XD", "/MIR /XD");
+    string $said = system("robocopy " + $paths + " /R:1 /W:1 /NFL /NDL /NJH /NJS /NP >nul & if errorlevel 8 (echo FAILED) else (echo COPIED)");
+    return `gmatch $said "*COPIED*"`;
+}
+//1 = installed. 0 = the old MayaTools was not touched, -1 = replacing it stopped halfway
+global proc int MAXINST_Copy(string $from, string $dest){
+    string $data = "/MAX_Collections/ShortcutMaster/Data";
+    string $temp = $dest + "_temp";
+    int $ok = MAXINST_Mirror($from, $temp, $from + $data) && MAXINST_IsMayaTools($temp);
+    if ($ok) $ok = MAXINST_Mirror($temp, $dest, $dest + $data) ? 1 : -1;
+    if (`filetest -d $temp`) system("rd /Q /S \"" + substituteAllString($temp, "/", "\\") + "\"");
+    return $ok;
+}
+//The MAX Collections button on the open shelf (not twice on the same shelf). Returns 1 when added
+global proc int MAXINST_Shelf(){
+    global string $gShelfTopLevel;
+    string $name = `tabLayout -q -selectTab $gShelfTopLevel`;
+    string $shelf = $gShelfTopLevel + "|" + $name;
+    string $buttons[] = `shelfLayout -q -childArray $shelf`;
+    for ($b in $buttons){
+        string $button = $shelf + "|" + $b;
+        if (!`shelfButton -exists $button`) continue;    //a separator
+        string $command = `shelfButton -q -command $button`;
+        if (`gmatch $command "*MAX_Collections/Max_Collections.mel*"`) return 0;
+    }
+    shelfButton -parent $shelf -annotation "MAX Collections" -label "MAX Collections"
+        -image (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections.png")
+        -command "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Max_Collections.mel\\\"\");"
+        -sourceType "mel";
+    return 1;
+}
+global proc MAXINST_OpenTool(){
+    if (`window -exists MAXINST_Window`) deleteUI -window MAXINST_Window;
+    string $dir = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    eval("source \"" + $dir + "Max_Collections.mel\"");
+    eval("source \"" + $dir + "HowToUseCMD.mel\"");
+}
+global proc MAXINST_Done(string $from, string $shelfText){
+    if (`window -exists MAXINST_Window`) deleteUI -window MAXINST_Window;
+    window -mnb 0 -mxb 0 -rtf 1 -title "Congratulations!" MAXINST_Window;
+    columnLayout -columnOffset "both" 30 -rs 10 -adj 1;
+        text -h 5 -l "";
+        text -l ("Install completed\n" + $shelfText);
+        iconTextButton -style "iconOnly" -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections.png") -c "evalDeferred \"MAXINST_OpenTool\"";
+        text -l "Press this icon to use the MAX Collections tool!";
+        text -l ("Copied from: " + $from);
+        button -l "OK, I understand" -c "evalDeferred \"MAXINST_OpenTool\"";
+        text -h 5 -l "";
+    showWindow MAXINST_Window;
+}
+global proc MAXINST_Run(){
+    string $dest = `internalVar -uad` + "scripts/MayaTools";
+    string $here = MAXINST_Here();
+    string $from = MAXINST_Source($dest, $here);
+    if ($from == ""){
+        confirmDialog -icn "warning" -t "Install Failed" -b "OK"
+            -m ("No MayaTools folder next to this file" + (($here == "") ? "" : (":\n" + $here)) + "\n\nand none in U:/minhtran.\n\nNothing was changed. (Zip file: unzip it first.)");
+        return;
+    }
+    print ("MayaTools: copying " + $from + " to " + $dest + "\n");
+    waitCursor -state 1;
+    int $ok = 0;
+    catch($ok = MAXINST_Copy($from, $dest));
+    waitCursor -state 0;
+    if ($ok != 1){
+        confirmDialog -icn "warning" -t "Install Failed" -b "OK"
+            -m ("Can't copy\n" + $from + "\nto\n" + $dest + "\n\n" + ($ok ? "Some files could not be replaced: close Maya, open it again and drag this file once more." : "Your current tool is unchanged."));
+        return;
+    }
+    rehash;
+    string $shelfText = "This shelf already has the button.";
+    int $added = 0;
+    if (catch($added = MAXINST_Shelf())) $shelfText = "The shelf button could not be made, see Script Editor.";
+    else if ($added) $shelfText = "Shelf button created!";
+    MAXINST_Done($from, $shelfText);
+}
+//after the drop has ended, so the Explorer window does not wait for the copy
+if (!`about -batch`) evalDeferred "MAXINST_Run";

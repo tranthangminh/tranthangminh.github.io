@@ -166,7 +166,7 @@ global proc MAXUVG_UI()
     MAXUVG_MigrateOptions();
     //Responsive like MAX Collections: a form fills the panel; the tabs are scrollable with
     //-cr 1 (each page as wide as the panel, -mcw = narrowest before a horizontal scroll bar);
-    //the status line at the bottom.
+    //the website line at the bottom.
     string $form = `formLayout MAXUVG_MainForm`;
     //selection options above the tabs: they act in every tab
     columnLayout -adj 1 -rowSpacing 2 MAXUVG_TopCL;
@@ -278,12 +278,15 @@ global proc MAXUVG_UI()
         setParent ..;
 
     setParent ..;   //tabs
+    text -hl 1 -al "center" -h 22 -ann "Open the website"
+        -l ("More products: <a href=\"https://tranthangminh.github.io/products\" style=\"color:" + MAXUVG_GreenHex() + "\">tranthangminh.github.io/products</a>") MAXUVG_CreditTX;
     setParent ..;   //form
     //messages go to Maya's command line (bottom of the main window), no status line of its own
     formLayout -e
         -attachForm MAXUVG_TopCL "top" 4 -attachForm MAXUVG_TopCL "left" 6 -attachForm MAXUVG_TopCL "right" 4
         -attachControl MAXUVG_Tabs "top" 4 MAXUVG_TopCL -attachForm MAXUVG_Tabs "left" 0 -attachForm MAXUVG_Tabs "right" 0
-        -attachForm MAXUVG_Tabs "bottom" 2
+        -attachControl MAXUVG_Tabs "bottom" 2 MAXUVG_CreditTX
+        -attachForm MAXUVG_CreditTX "left" 0 -attachForm MAXUVG_CreditTX "right" 0 -attachForm MAXUVG_CreditTX "bottom" 2
         $form;
 
     tabLayout -e -tabLabelIndex 1 "Unwrap" -tabLabelIndex 2 "Group && Pin" -tabLabelIndex 3 "Layout" MAXUVG_Tabs;

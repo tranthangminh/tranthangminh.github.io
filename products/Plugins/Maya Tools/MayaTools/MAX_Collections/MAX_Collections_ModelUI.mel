@@ -74,9 +74,6 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "Assign\nTextures" 
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.png") -style "iconAndTextVertical" -ann "";
-            iconTextButton -h 70 -l "UV Max\nPower"
-                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/UV_MaxPower/MAX_UVGroups.mel\\\"\")"
-                -i "polyLayoutUV.png" -style "iconAndTextVertical" -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
             iconTextButton -h 70 -l "Hotkey\nMemory"
                 -c "MAX_RunPythonModuleCMD(\"MAX_Collections/ShortcutMaster\", \"max_shortcut_master\", \"open_shortcut_master()\")"
                 -i "hotkeySetSettings.png" -style "iconAndTextVertical" -ann "Shortcut Master: keep Maya actions on keys of your own (they work while its window is open)";
@@ -115,10 +112,6 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "View\nFlatten"
                 -c "MAX_RunPythonModuleCMD(\"MAX_Collections/ViewFlatten\", \"max_view_flatten\", \"open_view_flatten()\")"
                 -i "alignTool.png" -style "iconAndTextVertical" -ann "View Flatten: press the selected points onto a line or one point as seen in the view, like squashing a lattice";
-            iconTextButton -h 70 -l "Flatten\nModel\nby UV" 
-                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Im3dJoe/flattenModelbyUV.mel\\\"\")"
-                -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png") -style "iconAndTextVertical" -ann "";
-                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/flattenModelbyUV\"";
             iconTextButton -h 70 -l "Rapid\nPlace\nv2.66"
                 -c "MAX_RunPythonFileCMD(\"Im3dJoe/rapidPlace2_66.py\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/rapidPlace2_66.png") -style "iconAndTextVertical" -ann "";

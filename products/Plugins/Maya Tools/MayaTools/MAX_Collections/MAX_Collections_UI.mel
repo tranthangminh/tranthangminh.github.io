@@ -134,8 +134,8 @@ string $mainTabs = `tabLayout -scr 1 -cr 1 -mcw 275`;
     //the five tabs, in this order (tab label = the name of each tab's columnLayout)
     MAX_TabUICMD($mainTabs, "MAX_SetupTabUI");
     MAX_TabUICMD($mainTabs, "MAX_ModelTabUI");
-    MAX_TabUICMD($mainTabs, "MAX_BakeTabUI");
     MAX_TabUICMD($mainTabs, "MAX_UVTabUI");
+    MAX_TabUICMD($mainTabs, "MAX_BakeTabUI");
     MAX_TabUICMD($mainTabs, "MAX_ProjTabUI");
 
     //This setParent end tabLayout

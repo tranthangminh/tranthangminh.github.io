@@ -1,11 +1,11 @@
-# Pack Maya Tools zip: maya_YEAR, MayaTools and "Install all scripts.bat" (plus Install.bat and
-# _install_paths.ps1, which "Install all scripts.bat" calls) -> ..\Maya Tools.zip, next to this
+# Pack Maya Tools zip: maya_YEAR, MayaTools, "Drag this into Maya to Install.mel" and "Install all
+# scripts.bat" (plus Install.bat and _install_paths.ps1, which the bat calls) -> ..\Maya Tools.zip, next to this
 # folder, replacing the old zip. The old zip is kept in %TEMP%\MayaToolsZip_backup first.
 # Left out: __pycache__ / .pyc, and MAX_Collections\ShortcutMaster\Data (a user's own shortcuts).
 $ErrorActionPreference = 'Stop'
 $src = $PSScriptRoot
 $dest = Join-Path (Split-Path $src -Parent) 'Maya Tools.zip'
-$items = @('maya_YEAR', 'MayaTools', 'Install all scripts.bat', 'Install.bat', '_install_paths.ps1')
+$items = @('maya_YEAR', 'MayaTools', 'Drag this into Maya to Install.mel', 'Install all scripts.bat', 'Install.bat', '_install_paths.ps1')
 Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 

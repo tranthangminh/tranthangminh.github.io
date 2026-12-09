@@ -8,9 +8,25 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ### 2026-12-09
 
+#### Kéo thả để cài: `Drag this into Maya to Install.mel`
+- Nằm cạnh thư mục `MayaTools` (thay `MAX_Collections/Drag this to Maya to Install.mel`). Kéo vào Maya: chép `MayaTools` cạnh file, không có thì `U:/minhtran/MayaTools`, rồi `U:/minhtran/MAX_Collections/MayaTools`; thêm nút vào shelf đang mở.
+- Chép đủ ra thư mục tạm rồi mới thay bản cũ; giữ `ShortcutMaster/Data` của máy. `Pack Maya Tools zip.bat` đóng gói kèm file này.
+
+#### UV Checker trong tab UV
+- `MAX_Collections/UVChecker/UVChecker.mel` (MEL), thay bản HS Tool: 18 ảnh, bấm ảnh là gán cho mesh / face đang chọn, Repeat, Remove Checker.
+- Remove trả lại material cũ (cả gán theo face, cả khi đã sửa lưới): mỗi shading group cũ có một shading group checker riêng, nối bằng attribute `maxCheckerFrom`. Bản HS đưa hết về lambert1.
+
+#### Dọn tab, credit UV Max Power
+- Tab UV đứng trước Bake. UV Max Power chỉ còn ở tab UV; Flatten Model by UV chuyển từ Model > Tools sang UV > Tools.
+- UV Max Power có dòng More products ở cuối panel.
+
+#### Icon repeat mất khi mở lại cửa sổ
+- `MAX_Collections_Widgets.py` nhớ icon theo tên nút, mở lại Loop Rebuild / View Flatten thì nút mới trùng tên, lấy nhầm icon đã xoá ("_Corner already deleted"). Giờ kiểm icon còn sống và đúng nút mới dùng lại.
+
 #### View Flatten: tool mới, ép điểm theo camera
-- Model > Tools, sau Loop Rebuild (`MAX_Collections/ViewFlatten/`). Squash Horizontal / Perpendicular / Vertical ép vào đường nối 2 đầu (đi ngang / vuông góc với đường / đi dọc), Point ép thành 1 điểm. Icon PNG nằm cạnh code. Độ sâu so với camera giữ nguyên, không merge.
-- Slide along Off / Edge / Surface: bám cạnh hoặc bề mặt, độ cao có thể đổi. Snap to axis (mặc định tắt) dùng hướng front / side / top gần nhất.
+- Model > Tools, sau Loop Rebuild (`MAX_Collections/ViewFlatten/`). Squash Horizontal / Perpendicular / Vertical ép vào đường nối 2 đầu (đi ngang / vuông góc với đường / đi dọc), Point ép thành 1 điểm. Icon PNG nằm cạnh code. Hình nút theo hướng ép: Horizontal dẹt ngang, Vertical cao dọc, Perpendicular ô lớn. Độ sâu so với camera giữ nguyên, không merge.
+- Slide along Off / Edge / Surface: bám cạnh hoặc bề mặt, độ cao có thể đổi. Snap to axis (mặc định bật) dùng hướng front / side / top gần nhất.
+- Multi Point: mỗi cụm điểm gần nhau trên màn hình ép về 1 điểm riêng, tự tìm cụm theo chỗ khoảng cách nhảy vọt, hoặc theo Group distance. Điểm lẻ đứng yên.
 
 ### 2026-12-08
 

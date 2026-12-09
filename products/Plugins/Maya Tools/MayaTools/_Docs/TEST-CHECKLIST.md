@@ -30,14 +30,14 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 ## 2. MAX Collections
 
 ### 2.1 Mở tool, update, restore
-- [ ] Bấm shelf: tool mở, không lỗi đỏ, không warning `MAX Collections: ... failed`. Đủ 5 tab Setup / Model / Bake / UV / Proj.
+- [ ] Bấm shelf: tool mở, không lỗi đỏ, không warning `MAX Collections: ... failed`. Đủ 5 tab Setup / Model / UV / Bake / Proj.
 - [ ] Đóng mở lại vài lần: không lỗi, không chậm dần.
 - [ ] Dock, tắt Maya, mở lại: panel tự dựng đủ nội dung, chỉ 1 panel, không hỏi update lúc restore.
 - [ ] Dán riêng `MAX_CollectionsLib.mel`, `MAX_Collections_UI.mel`, `MAX_Collections_UVUI.mel`, `MAX_Collections_ProjUI.mel` vào Script Editor, Run: panel mở. Đang mở mà Run lại: vẫn 1 panel.
 - [ ] Không có U:: lần mở đầu có thể chậm, các lần sau mở ngay.
 - [ ] U: có bản mới: hỏi update 1 lần mỗi phiên. Later: không hỏi lại. Yes: "Update Completed", tự mở lại; lỗi thì "Update Failed", bản cũ vẫn dùng được.
 - [ ] Menu File > Update Tool, File > How to use? chạy.
-- [ ] `Drag this to Maya to Install.mel` khi có U:: cài, tạo nút shelf. Khi không có U:: "Install Failed", không xoá gì.
+- [ ] `Drag this into Maya to Install.mel` (09/12): kéo từ thư mục có `MayaTools` → cài, nút hiện ở shelf đang mở, cửa sổ ghi đúng nguồn; kéo lần 2 không thêm nút trùng. File nằm một mình: lấy từ U:; không có U:: "Install Failed", không xoá gì.
 
 ### 2.2 Giao diện
 - [ ] Sub tab đúng bảng README 3.2; chọn sub tab, đóng mở tool: mở lại đúng tab đó.
@@ -83,9 +83,14 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Loop Rebuild Keep Shape: cylinder 10 cạnh tăng 20 → tròn đều (tắt thì ra 10 góc có điểm giữa); cylinder scale X 2 → elip; hình chữ D / box bo góc → cạnh thẳng vẫn thẳng, góc giữ; checkbox nhớ sau khi mở lại; 1 Ctrl+Z về như cũ (02/12).
 - [ ] Loop Rebuild: cylinder mặc định (nắp n-gon) chọn viền nắp 20 → 40: nắp không bị cắt tam giác mỏng, cả 20 đỉnh mới nằm trên vòng tròn, chọn lại đủ 40 cạnh; chọn viền trên + dưới cùng lúc đủ 40 đỉnh mới (02/12).
 - [ ] Loop Rebuild Shape: chọn loop tròn → nút Circle cam (hiện Even Spacing), Corners sáng, Freeform tối; viền plane vuông → Corners cam, Circle sáng, hiện Corner angle + Keep Shape + Spacing (Off / Even / Smart); loop hở → Freeform (cũng vậy); chọn cả tròn + vuông → 2 nút sáng, bấm qua lại đổi bảng cài đặt, cửa sổ cao / thấp theo; không chọn gì → tối hết; mỗi shape nhớ cài đặt riêng sau khi mở lại (03/12).
-- [ ] View Flatten giao diện (09/12, Maya 2019 + 2027): nút ở Model > Tools sau Loop Rebuild có icon; cửa sổ không cắt chữ, 4 nút có icon riêng và icon repeat ở góc, G lặp được; Slide along sáng cam nút đang chọn và nhớ sau khi mở lại.
-- [ ] View Flatten ép (09/12): front view, đường zigzag: Horizontal giữ độ cao, Vertical giữ vị trí ngang, Perpendicular đi vuông góc với đường, 2 đầu đứng yên; nhìn từ side độ sâu không đổi; Point ra 1 điểm trong view; Ctrl+Z 1 lần về. Persp hơi nghiêng + Snap to axis ra như front.
+- [ ] UV Checker giao diện (09/12): UV > Tools có khung UV Checker, 18 nút có ảnh và nhãn, kéo rộng panel thì số cột đổi theo, không thanh cuộn ngang. Dán riêng `UVChecker.mel`: mở cửa sổ.
+- [ ] UV Checker lệnh (09/12): chọn mesh nhiều material → bấm ảnh: viewport hiện checker; kéo Repeat đổi ngay; Remove Checker trả đúng material từng face. Không chọn gì: bấm ảnh chỉ đổi texture, Remove gỡ hết.
+- [ ] Tab (09/12): Model > Tools không còn UV Max Power, Flatten Model by UV; nút Flatten Model by UV ở UV > Tools chạy được. Cuối panel UV Max Power có dòng More products, bấm mở web.
+- [ ] Icon repeat (09/12): mở → đóng → mở lại Loop Rebuild và View Flatten 3 lần: icon repeat luôn có, Script Editor không lỗi.
+- [ ] View Flatten giao diện (09/12, Maya 2019 + 2027): nút ở Model > Tools sau Loop Rebuild có icon; cửa sổ không cắt chữ, 5 nút có icon riêng và icon repeat ở góc, Horizontal dẹt ngang, Vertical cao bằng 2 hàng, Perpendicular ô lớn, kéo rộng cửa sổ thì giãn theo, G lặp được; header Squash onto Line / Squash into Points / Settings; Settings: Snap to axis (bật sẵn), Slide along, Group distance có nhãn bên trái thẳng hàng nhau; Slide along sáng cam nút đang chọn và nhớ sau khi mở lại.
+- [ ] View Flatten ép (09/12): front view, đường zigzag: Horizontal giữ độ cao, Vertical giữ vị trí ngang, Perpendicular đi vuông góc với đường, 2 đầu đứng yên; nhìn từ side độ sâu không đổi; Point ra 1 điểm trong view; Ctrl+Z 1 lần về. Persp hơi nghiêng + Snap to axis ra như front; tắt Snap thì theo đúng camera.
 - [ ] View Flatten slide (09/12): đầu ống nghiêng lởm chởm + Edge + Perpendicular: đầu ống phẳng, thân ống không méo; mặt cầu + Surface: điểm vẫn nằm trên mặt.
+- [ ] View Flatten Multi Point (09/12): chọn 4 cụm 3 điểm → mỗi cụm thành 1 điểm, viewport hiện số cụm; lưới điểm cách đều → warning, không đổi; gõ Group distance thì chia theo số đó, nhớ sau khi mở lại.
 - [ ] Loop Rebuild Even Spacing: nắp nằm ngang (lệch khỏi gốc toạ độ) 20 → 16: cách đều, 2 đỉnh ±Z đúng trên đường mirror qua tâm nắp; bánh xe dựng → 2 đỉnh ±Y; chọn thêm 1 vertex → vertex đó đứng yên; gõ Edges 20 + Enter trên loop 20 chỉ rải đều; vuông 16 → 8 / 32 góc giữ, cạnh chia đều (02/12, 03/12).
 - [ ] Loop Rebuild: nút số chỉ 2^x / 3·2^x / 9·2^x; 20 → 6 và 20 → 64 chạy 2 lần, 1 Ctrl+Z về; 2 vòng nắp 20 → 6 / 64 không có ngũ giác (02/12).
 - [ ] Loop Rebuild sửa thẳng: nắp tròn 20 bấm 10 → sửa luôn, bấm tiếp 5 → tính từ 10; mỗi lần 1 Ctrl+Z; Shift ngay sau đó lệch 1 đỉnh, 1 Ctrl+Z về số trước; gõ Edges 14 + Enter → 14 (cảnh báo số không đẹp) (03/12).
@@ -141,7 +146,7 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 
 ### 3.1 Mở panel
 - [ ] Cài xong (tắt Maya, mở lại): Documents\maya\scripts\MayaTools có `UV_MaxPower`, không còn `MAX_UVGroups` (01/12).
-- [ ] Nút **UV Max Power** ở Model > Tools (sau Assign Textures) và ở tab UV (bên phải UV Toolkit, 2 nút chia đôi, kéo panel thì giãn đều): panel tiêu đề UV Max Power mở, không `missing` / `could not load`. 3 tab Unwrap · Group & Pin · Layout, nhớ tab cuối (01/12).
+- [ ] Nút **UV Max Power** ở tab UV (chỉ ở đây, bên phải UV Toolkit, 2 nút chia đôi, kéo panel thì giãn đều): panel tiêu đề UV Max Power mở, không `missing` / `could not load`. 3 tab Unwrap · Group & Pin · Layout, nhớ tab cuối (01/12).
 - [ ] Scene cũ có group / pin: vẫn còn đủ trong danh sách (01/12).
 - [ ] Dock, tắt Maya, mở lại: tự dựng lại, 1 panel. Bấm lại nút UV Max Power: panel dựng lại.
 - [ ] Dán riêng `MAX_UVGroupsLib.mel`, `Unwrap/MAX_UVGroups_UnwrapUI.mel` (tab MEL), `Unwrap/max_uvgroups_unwrap.py` (tab Python), Run: panel mở.

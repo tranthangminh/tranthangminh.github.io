@@ -10,6 +10,8 @@ if __name__ == "__main__":
     import max_view_flatten as _tool
     _tool.open_view_flatten()
 
+from bisect import bisect_left, bisect_right
+
 from max_view_flatten_base import add, dot, length, sub
 from max_view_flatten_target import free
 
@@ -94,38 +96,49 @@ def _nearest(cuts, goal, normal):
     return best
 
 
-def _hits(mesh, tris, t, axes):
-    """Where the line of sight through t.spot goes through the mesh: [(place, normal)]."""
+def _hits(mesh, tris, spots, axes):
+    """Where the line of sight through each spot goes through the mesh: {spot: [(place, normal)]}."""
     right, up, back = axes
-    flat = [(dot(sub(p, t.spot), right), dot(sub(p, t.spot), up)) for p in mesh.pts]
-    out = []
+    flat = [(dot(p, right), dot(p, up)) for p in mesh.pts]
+    row = sorted((dot(s, right), dot(s, up), s) for s in spots)
+    xs = [r[0] for r in row]
+    out = dict((s, []) for s in spots)
     for tri in tris:
-        a, b, c = [flat[v] for v in tri]
-        k = [b[0] * c[1] - b[1] * c[0], c[0] * a[1] - c[1] * a[0], a[0] * b[1] - a[1] * b[0]]
-        size = k[0] + k[1] + k[2]
-        if abs(size) < 1e-12 or min(x / size for x in k) < -1e-6:
-            continue
-        p = (0.0, 0.0, 0.0)
-        for x, v in zip(k, tri):
-            p = add(p, mesh.pts[v], x / size)
-        out.append((add(t.spot, back, dot(p, back)), mesh.tri_normal(tri)))
+        corners = [flat[v] for v in tri]
+        x0, x1 = min(f[0] for f in corners), max(f[0] for f in corners)
+        more = 1e-6 * (x1 - x0)
+        for i in range(bisect_left(xs, x0 - more), bisect_right(xs, x1 + more)):
+            x, y, s = row[i]
+            a, b, c = [(f[0] - x, f[1] - y) for f in corners]
+            k = [b[0] * c[1] - b[1] * c[0], c[0] * a[1] - c[1] * a[0], a[0] * b[1] - a[1] * b[0]]
+            size = k[0] + k[1] + k[2]
+            if abs(size) < 1e-12 or min(w / size for w in k) < -1e-6:
+                continue
+            p = (0.0, 0.0, 0.0)
+            for w, v in zip(k, tri):
+                p = add(p, mesh.pts[v], w / size)
+            out[s].append((add(s, back, dot(p, back)), mesh.tri_normal(tri)))
     return out
 
 
-def along_surface(mesh, t, axes):
-    """Each point to the place on the mesh nearest to its straight move. Where the surface ends, the
-    surface is taken as going on flat. Returns ({vertex: place}, how many moved straight)."""
+def along_surface(mesh, goals, axes):
+    """goals: {vertex: its Target}, one line for all or any points. Each vertex to the place on the mesh
+    nearest to its straight move. Where the surface ends, the surface is taken as going on flat.
+    Returns ({vertex: place}, how many moved straight)."""
+    if not goals:
+        return {}, 0
     tris = mesh.triangles()
     normals = mesh.normals(tris)
-    found = _hits(mesh, tris, t, axes) if t.spot else _cut(mesh, tris, t)
+    spots = set(t.spot for t in goals.values() if t.spot)
+    found = _hits(mesh, tris, spots, axes) if spots else _cut(mesh, tris, list(goals.values())[0])
     out, plain = {}, 0
-    for v in mesh.ids:
+    for v, t in goals.items():
         p, normal = mesh.pts[v], normals[v]
         goal = free(t, p, axes[2])
         limit = FAR * length(sub(goal, p)) + 1e-6
         q = None
         if t.spot:
-            hits = [h for h, n in found if dot(n, normal) > 0 and length(sub(h, p)) <= limit]
+            hits = [h for h, n in found[t.spot] if dot(n, normal) > 0 and length(sub(h, p)) <= limit]
             if hits:
                 q = min(hits, key=lambda h: length(sub(h, p)))
         else:

@@ -1,0 +1,321 @@
+//MAX UV Checker: checker textures on the selected meshes / faces, and back to the old materials.
+//In the UV tab of MAX Collections (MAX_LoadPartsCMD sources this file, MAX_UVTabUI calls MAXUVC_UI).
+//Pasted alone in the Script Editor (MEL tab): opens as its own window.
+//  checker/UVChecker_<n>.png   the textures (from HS Tool)
+//  icons/UVChecker_<n>.png     40 px close-ups for the buttons
+//How the old materials come back: each old shading group gets its own checker shading group, linked
+//to it by the message attribute maxCheckerFrom (saved with the scene). Maya keeps the faces of a
+//shading group right while the mesh is edited, so Remove only moves them back along that link.
+
+//---------------------------------------------------------------- scene
+global proc string MAXUVC_Dir(){
+    return (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVChecker/");
+}
+global proc int MAXUVC_OptInt(string $name, int $default){
+    if (`optionVar -exists $name`) return `optionVar -q $name`;
+    return $default;
+}
+global proc int MAXUVC_IsChecker(string $sg){
+    return ($sg != "" && `attributeQuery -node $sg -exists maxCheckerFrom`);
+}
+//Every checker shading group of the scene (imported / referenced ones too)
+global proc string[] MAXUVC_Groups(){
+    return `ls -r 1 -o "*.maxCheckerFrom"`;
+}
+//Texture and repeat as chosen in the UI, onto the checker of this scene
+global proc MAXUVC_SetTexture(){
+    if (!`objExists MAX_UVChecker_file`) return;
+    string $path = MAXUVC_Dir() + "checker/UVChecker_" + MAXUVC_OptInt("MAXUVC_Image", 5) + ".png";
+    if (!`filetest -f $path`) warning ("UV Checker: missing " + $path);
+    setAttr -type "string" MAX_UVChecker_file.fileTextureName $path;
+}
+global proc MAXUVC_SetRepeat(){
+    if (!`objExists MAX_UVChecker_uv`) return;
+    int $repeat = MAXUVC_OptInt("MAXUVC_Repeat", 1);
+    setAttr MAX_UVChecker_uv.repeatU $repeat;
+    setAttr MAX_UVChecker_uv.repeatV $repeat;
+}
+//The checker material (made when a part of it is missing)
+global proc MAXUVC_Material(){
+    if (!`objExists MAX_UVChecker`) shadingNode -ss -asShader -n "MAX_UVChecker" lambert;
+    if (!`objExists MAX_UVChecker_file`) shadingNode -ss -asTexture -n "MAX_UVChecker_file" file;
+    if (!`objExists MAX_UVChecker_uv`) shadingNode -ss -asUtility -n "MAX_UVChecker_uv" place2dTexture;
+    string $same[] = {"coverage", "translateFrame", "rotateFrame", "mirrorU", "mirrorV", "stagger", "wrapU", "wrapV",
+        "repeatUV", "offset", "rotateUV", "noiseUV", "vertexUvOne", "vertexUvTwo", "vertexUvThree", "vertexCameraOne"};
+    string $from[] = $same;
+    string $to[] = $same;
+    appendStringArray($from, {"outUV", "outUvFilterSize"}, 2);
+    appendStringArray($to, {"uv", "uvFilterSize"}, 2);
+    for ($i = 0; $i < size($from); $i++)
+        if (!`isConnected ("MAX_UVChecker_uv." + $from[$i]) ("MAX_UVChecker_file." + $to[$i])`)
+            connectAttr -f ("MAX_UVChecker_uv." + $from[$i]) ("MAX_UVChecker_file." + $to[$i]);
+    if (!`isConnected MAX_UVChecker_file.outColor MAX_UVChecker.color`) connectAttr -f MAX_UVChecker_file.outColor MAX_UVChecker.color;
+}
+//The checker shading group that stands in for shading group $sg
+global proc string MAXUVC_GroupFor(string $sg){
+    string $plugs[] = `listConnections -s 0 -d 1 -p 1 -type shadingEngine ($sg + ".message")`;
+    for ($p in $plugs) if (`gmatch $p "*.maxCheckerFrom"`){
+        string $node = `plugNode $p`;
+        if (!`referenceQuery -isNodeReferenced $node` && `isConnected MAX_UVChecker.outColor ($node + ".surfaceShader")`) return $node;
+    }
+    string $new = `sets -r 1 -nss 1 -em -n "MAX_UVCheckerSG"`;
+    connectAttr MAX_UVChecker.outColor ($new + ".surfaceShader");
+    addAttr -ln maxCheckerFrom -at message $new;
+    if (catch(`connectAttr ($sg + ".message") ($new + ".maxCheckerFrom")`)) warning ("UV Checker: " + $sg + " can't be remembered, Remove gives lambert1.");
+    return $new;
+}
+//The shading group a checker shading group stands in for (deleted meanwhile: initialShadingGroup)
+global proc string MAXUVC_OldGroup(string $checker){
+    string $old[] = `listConnections -s 1 -d 0 ($checker + ".maxCheckerFrom")`;
+    return (size($old) ? $old[0] : "initialShadingGroup");
+}
+
+//---------------------------------------------------------------- faces of a mesh per shading group
+//"f[3:8]" -> {3, 8}, "f[3]" -> {3, 3}, "f[*]" -> every face
+global proc int[] MAXUVC_Range(string $faces){
+    string $in = `match "\\[.*" $faces`;
+    if (`gmatch $in "*[*]*"`) return {0, 2000000000};
+    int $first = `match "[0-9]+" $in`;
+    string $end = `match ":[0-9]+" $in`;
+    int $last = $first;
+    if ($end != "") $last = `match "[0-9]+" $end`;
+    return {$first, $last};
+}
+//Faces that are in both lists (each list sorted, as Maya gives them)
+global proc string[] MAXUVC_Common(string $a[], string $b[]){
+    string $out[];
+    int $i = 0, $j = 0;
+    while ($i < size($a) && $j < size($b)){
+        int $x[] = MAXUVC_Range($a[$i]);
+        int $y[] = MAXUVC_Range($b[$j]);
+        int $first = max($x[0], $y[0]);
+        int $last = min($x[1], $y[1]);
+        if ($first <= $last) $out[size($out)] = ($last == 2000000000) ? "f[*]" : ("f[" + $first + ":" + $last + "]");
+        if ($x[1] < $y[1]) $i++; else $j++;
+    }
+    return $out;
+}
+//Instance number of a shape path (0 = not instanced). ls -ap on the shape itself puts the asked path
+//first; on its parent the paths come in instance order.
+global proc int MAXUVC_Instance(string $shape){
+    string $paths[] = `ls -ap -l $shape`;
+    if (size($paths) < 2) return 0;
+    string $name = `match "[^|]*$" $shape`;
+    string $parent[] = `listRelatives -p -f $shape`;
+    $paths = `ls -l -dag -ap -type mesh $parent[0]`;
+    int $n = 0;
+    for ($p in $paths){
+        if ($p == $shape) return $n;
+        if (`gmatch $p ("*|" + $name)`) $n++;
+    }
+    return 0;
+}
+//Who shades $shape (full path): {shading group, member, shading group, member...}.
+//$faces ("f[2:5]"...): only those faces; empty = the whole mesh. No shading group at all: "".
+global proc string[] MAXUVC_Pieces(string $shape, string $faces[]){
+    string $out[];
+    string $plug = $shape + ".instObjGroups[" + MAXUVC_Instance($shape) + "]";
+    string $sg[] = `listConnections -s 0 -d 1 -type shadingEngine $plug`;
+    int $ids[] = `getAttr -mi ($plug + ".objectGroups")`;
+    int $perFace = 0;
+    for ($id in $ids){
+        string $group = $plug + ".objectGroups[" + $id + "]";
+        string $by[] = `listConnections -s 0 -d 1 -type shadingEngine $group`;
+        if (!size($by)) continue;
+        $perFace = 1;
+        string $list[] = `getAttr ($group + ".objectGrpCompList")`;
+        if (size($faces)) $list = MAXUVC_Common($list, $faces);
+        for ($f in $list){ $out[size($out)] = $by[0]; $out[size($out)] = $shape + "." + $f; }
+    }
+    if ($perFace) return $out;
+    string $owner = size($sg) ? $sg[0] : "";
+    if (!size($faces)) return {$owner, $shape};
+    for ($f in $faces){ $out[size($out)] = $owner; $out[size($out)] = $shape + "." + $f; }
+    return $out;
+}
+//MAXUVC_Pieces of everything selected: objects and groups (their meshes), faces; vertices, edges and
+//UVs count as the faces around them
+global proc string[] MAXUVC_Selected(){
+    string $out[], $objects[], $parts[], $none[];
+    string $sel[] = `ls -sl -l`;
+    for ($s in $sel){
+        if (`gmatch $s "*.*"`) $parts[size($parts)] = $s;
+        else if (size(`ls -dag $s`)) $objects[size($objects)] = $s;
+    }
+    string $meshes[];
+    //listRelatives keeps the path of the selected instance, ls -dag gives the first one
+    for ($o in $objects){
+        string $under[] = `listRelatives -f -ad -ni -type mesh $o`;
+        if (`nodeType $o` == "mesh") $under = {$o};
+        appendStringArray($meshes, $under, size($under));
+    }
+    $meshes = stringArrayRemoveDuplicates($meshes);
+    for ($m in $meshes){
+        string $one[] = MAXUVC_Pieces($m, $none);
+        appendStringArray($out, $one, size($one));
+    }
+    if (!size($parts)) return $out;
+    string $faces[] = `polyListComponentConversion -tf $parts`;
+    if (!size($faces)) return $out;
+    $faces = `ls -l $faces`;
+    //the faces come mesh by mesh
+    string $now = "", $mine[];
+    $faces[size($faces)] = "";
+    for ($f in $faces){
+        string $node = `match "^[^.]*" $f`;
+        if ($node != $now){
+            if ($now != ""){
+                string $shape[] = {$now};
+                if (`nodeType $now` != "mesh") $shape = `listRelatives -f -s -ni -type mesh $now`;
+                if (size($shape) && !stringArrayContains($shape[0], $meshes)){
+                    string $more[] = MAXUVC_Pieces($shape[0], $mine);
+                    appendStringArray($out, $more, size($more));
+                }
+            }
+            clear $mine;
+            $now = $node;
+        }
+        $mine[size($mine)] = `match "f\\[[^]]*\\]$" $f`;
+    }
+    return $out;
+}
+
+//---------------------------------------------------------------- buttons
+//Show textures in the view in use (else in every model view on screen)
+global proc MAXUVC_ShowTextures(){
+    if (`about -batch`) return;
+    string $focus = `getPanel -withFocus`;
+    string $panels[] = {$focus};
+    if ($focus == "" || `getPanel -typeOf $focus` != "modelPanel") $panels = `getPanel -vis`;
+    for ($p in $panels) if (`getPanel -typeOf $p` == "modelPanel")
+        catch(`modelEditor -e -displayAppearance "smoothShaded" -displayTextures 1 -useDefaultMaterial 0 $p`);
+}
+global proc MAXUVC_AssignWork(string $pieces[]){
+    if (size($pieces)) MAXUVC_Material();
+    MAXUVC_SetTexture();
+    MAXUVC_SetRepeat();
+    string $last = "", $group = "", $members[];
+    for ($i = 0; $i <= size($pieces); $i += 2){
+        string $sg = ($i < size($pieces)) ? $pieces[$i] : "";
+        if ($i < size($pieces) && $sg == "") $sg = "initialShadingGroup";
+        if ($sg != $last){    //pieces of one shading group in a row go in one command
+            if (size($members)) sets -e -fe $group $members;
+            clear $members;
+            $group = ($sg == "" || MAXUVC_IsChecker($sg)) ? "" : MAXUVC_GroupFor($sg);
+            $last = $sg;
+        }
+        if ($group != "") $members[size($members)] = $pieces[$i + 1];
+    }
+}
+//A texture button: that texture, on the selection when meshes are selected
+global proc MAXUVC_Image(int $image){
+    string $pieces[] = MAXUVC_Selected();
+    optionVar -iv MAXUVC_Image $image;
+    if (!size($pieces) && !size(MAXUVC_Groups())){
+        warning "UV Checker: select meshes or faces first.";
+        return;
+    }
+    undoInfo -openChunk -chunkName "UV Checker";
+    int $failed = catch(MAXUVC_AssignWork($pieces));
+    undoInfo -closeChunk;
+    if ($failed) warning "UV Checker: not everything got the checker, see Script Editor.";
+    MAXUVC_ShowTextures();
+}
+//Repeat slider: a view setting, not in the undo list (dragging would fill it)
+global proc MAXUVC_Repeat(int $repeat){
+    optionVar -iv MAXUVC_Repeat $repeat;
+    int $undo = `undoInfo -q -state`;
+    undoInfo -swf 0;
+    catch(MAXUVC_SetRepeat());
+    undoInfo -swf $undo;
+}
+global proc MAXUVC_RemoveWork(string $pieces[]){
+    string $groups[] = MAXUVC_Groups();
+    for ($g in $groups){
+        string $members[];
+        clear $members;
+        if (size($pieces)){
+            for ($i = 0; $i < size($pieces); $i += 2) if ($pieces[$i] == $g) $members[size($members)] = $pieces[$i + 1];
+        }
+        else $members = `sets -q $g`;
+        string $old = MAXUVC_OldGroup($g);
+        if (size($members)) sets -e -fe $old $members;
+        if (!size(`sets -q $g`) && !`referenceQuery -isNodeReferenced $g`) delete $g;
+    }
+    string $left[] = `ls MAX_UVChecker MAX_UVChecker_file MAX_UVChecker_uv`;
+    if (!size(MAXUVC_Groups()) && size($left)) delete $left;
+}
+//Remove Checker: from the selection, nothing selected = everywhere
+global proc MAXUVC_Remove(){
+    string $sel[] = `ls -sl`;
+    string $pieces[] = MAXUVC_Selected();
+    if (!size(MAXUVC_Groups())){
+        warning "UV Checker: no checker in this scene.";
+        return;
+    }
+    int $has = 0;
+    for ($i = 0; $i < size($pieces); $i += 2) if (MAXUVC_IsChecker($pieces[$i])) $has = 1;
+    if (size($sel) && !$has){
+        warning "UV Checker: the selection has no checker (select nothing to remove it everywhere).";
+        return;
+    }
+    undoInfo -openChunk -chunkName "Remove UV Checker";
+    int $failed = catch(MAXUVC_RemoveWork($pieces));
+    undoInfo -closeChunk;
+    if ($failed) warning "UV Checker: not everything was removed, see Script Editor.";
+}
+
+//---------------------------------------------------------------- UI
+//Colours and widgets of MAX Collections when they are there, else the same colours
+global proc MAXUVC_LoadLooks(){
+    string $base = `internalVar -uad` + "scripts/MayaTools/MAX_Collections/";
+    if (!`exists MAX_ThemeInitCMD` && `filetest -f ($base + "MAX_Collections_Theme.mel")`)
+        catchQuiet(eval("source \"" + $base + "MAX_Collections_Theme.mel\""));
+    if (`exists MAX_ThemeInitCMD`) MAX_ThemeInitCMD();
+    if (!`exists maxFormLayout` && `filetest -f ($base + "MAX_Collections_Widgets.mel")`)
+        catchQuiet(eval("source \"" + $base + "MAX_Collections_Widgets.mel\""));
+    global float $gMAX_headerUV[];
+    if (size($gMAX_headerUV) < 3) $gMAX_headerUV = {0.294, 0.355, 0.326};
+}
+//The frame: 18 textures, Repeat, Remove. No control names: the tab and the window can both be open.
+global proc MAXUVC_UI(){
+    MAXUVC_LoadLooks();
+    global float $gMAX_headerUV[];
+    string $labels[] = {"Check", "Rings", "256", "512", "1K", "1K 2:1", "2K", "2K x2", "2K 2:1", "4K 2:1", "4K",
+        "ABC", "Colors", "Lines", "Slant", "Slant 2", "Fade V", "Fade U"};
+    string $sizes[] = {"black and white", "rings", "256 x 256", "512 x 512", "1024 x 1024", "1024 x 512", "2048 x 2048", "2048 x 2048, two colours",
+        "2048 x 1024", "4096 x 2048", "4096 x 4096", "letters", "rainbow", "straight lines", "slanted lines", "wide slanted lines",
+        "gradient along V", "gradient along U"};
+    frameLayout -l "UV Checker" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
+    columnLayout -adj 1 -rowSpacing 3;
+        int $form = `exists maxFormLayout`;
+        string $grid = $form ? `formLayout` : `gridLayout -nc 6 -cwh 45 60`;
+            for ($i = 0; $i < size($labels); $i++)
+                iconTextButton -h 60 -style "iconAndTextVertical" -l $labels[$i] -i (MAXUVC_Dir() + "icons/UVChecker_" + ($i + 1) + ".png")
+                    -ann ("Checker: " + $sizes[$i] + ". Meshes / faces selected: put it on them. Nothing selected: only change the texture")
+                    -c ("MAXUVC_Image(" + ($i + 1) + ")");
+        setParent ..;
+        if ($form) catch(maxFormLayout($grid, "-columns 6 -responsive 45")); //columns follow the width
+        rowLayout -nc 2 -adj 2 -cw 1 50 -cat 1 "left" 4 -cat 2 "both" 0;
+            text -l "Repeat" -al "left";
+            intSliderGrp -field 1 -min 1 -max 100 -v (MAXUVC_OptInt("MAXUVC_Repeat", 1)) -cw2 40 60 -adj 2
+                -cc "MAXUVC_Repeat(#1)" -dc "MAXUVC_Repeat(#1)" -ann "How many times the texture repeats in the 0-1 tile";
+        setParent ..;
+        button -h 26 -l "Remove Checker" -c "MAXUVC_Remove" -ann "Give the selected meshes / faces their old materials back. Nothing selected: everywhere";
+    setParent ..;
+    setParent ..;
+}
+global proc MAXUVC_Open(){
+    if (`window -exists MAXUVC_Window`) deleteUI -window MAXUVC_Window;
+    window -t "UV Checker" -rtf 1 -mnb 0 -mxb 0 -w 280 MAXUVC_Window;
+    columnLayout -adj 1;
+        MAXUVC_UI();
+        text -hl 1 -al "center" -h 22 -ann "Open the website"
+            -l "More products: <a href=\"https://tranthangminh.github.io/products\" style=\"color:#5fad88\">tranthangminh.github.io/products</a>";
+    showWindow MAXUVC_Window;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): open the window.
+//Skipped while MAX_CollectionsLib.mel loads the parts ($gMAX_PartsLoading = 1) and in batch mode.
+global int $gMAX_PartsLoading;
+if (!$gMAX_PartsLoading && !`about -batch`) MAXUVC_Open();

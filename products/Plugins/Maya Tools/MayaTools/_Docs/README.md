@@ -26,7 +26,7 @@ Bản đồ của bộ tool: nằm ở đâu, cài thế nào, chạy theo luồ
 | Tool | Loại | Nằm ở | Mở bằng |
 |---|---|---|---|
 | **MAX Collections** | MEL, tự viết | `maya/scripts/MayaTools/MAX_Collections/` | Shelf → `Max_Collections.mel` |
-| **UV Max Power** (trước là MAX UV Groups) | MEL + Python, tự viết | `maya/scripts/MayaTools/UV_MaxPower/` | Nút UV Max Power ở Model > Tools và cạnh UV Toolkit ở tab UV → `MAX_UVGroups.mel` |
+| **UV Max Power** (trước là MAX UV Groups) | MEL + Python, tự viết | `maya/scripts/MayaTools/UV_MaxPower/` | Nút UV Max Power cạnh UV Toolkit ở tab UV → `MAX_UVGroups.mel` |
 | **HS Tool** | Python, của team | `maya/<năm>/scripts/` (`HardSurface_Tool`, `Check_Tools`, `Model_Tools`, `Mirror_Tools`, `Normal_Tools`, `UV_Tools`, `BakeSet_Tools`) | Nút HS Tool cuối panel MAX Collections → `ToolsAroundTheWorld/HSTool_Run.py` → `HardSurfaceTool.GUI()` |
 
 ### 1.2 Các file bat
@@ -36,7 +36,8 @@ Bản đồ của bộ tool: nằm ở đâu, cài thế nào, chạy theo luồ
 | `Install.bat` | Menu: 1 MayaTools, 2 scripts, 3 prefs (đóng Maya trước), 4 tất cả. Hoặc `/tools`, `/scripts`, `/prefs`, `/allscripts`, `/all`. Tham số thứ 2 là thư mục maya giả để test (không kiểm Maya, không pause; `MAXINSTALL_TEST_RUNNING=1` giả Maya đang mở) |
 | `Install maya tools by max.bat` | `Install.bat /tools`. **Sửa xong MayaTools là chạy file này** để Maya nhận |
 | `Install all scripts.bat` | `Install.bat /allscripts`: MayaTools + scripts + chỉ `prefs\shelves` |
-| `Pack Maya Tools zip.bat` | Nén `maya_YEAR` + `MayaTools` + `Install all scripts.bat` (kèm `Install.bat`, `_install_paths.ps1` mà nó gọi) thành `Plugins\Maya Tools.zip`, đè zip cũ (bản cũ vào `%TEMP%\MayaToolsZip_backup`). Bỏ `__pycache__`, `.pyc`, `ShortcutMaster\Data` |
+| `Drag this into Maya to Install.mel` | Kéo vào viewport Maya: cài MayaTools và thêm nút vào shelf đang mở. Nguồn: `MayaTools` cạnh file, rồi `U:/minhtran/MayaTools`, rồi `U:/minhtran/MAX_Collections/MayaTools`. Biết chỗ của mình nhờ `whatIs`. Giữ `ShortcutMaster\Data` |
+| `Pack Maya Tools zip.bat` | Nén `maya_YEAR` + `MayaTools` + `Drag this into Maya to Install.mel` + `Install all scripts.bat` (kèm `Install.bat`, `_install_paths.ps1` mà nó gọi) thành `Plugins\Maya Tools.zip`, đè zip cũ (bản cũ vào `%TEMP%\MayaToolsZip_backup`). Bỏ `__pycache__`, `.pyc`, `ShortcutMaster\Data` |
 | `Fix SVG icons.bat` | Chuyển SVG còn khối `<style>` sang thuộc tính trên từng nét (mục 2) |
 | `maya_YEAR\scripts\Fix HS tool.bat` | Vá HS Tool lấy từ server (mục 5) |
 
@@ -83,7 +84,7 @@ mayapy 2018 (thay cho 2019) với `MAYA_APP_DIR` trỏ vào thư mục maya gi�
 ```
 Shelf ─► Max_Collections.mel               (launcher, chỉ source lib)
            ├─ MAX_CollectionsLib.mel: chỉ proc + MAX_LoadPartsCMD() source các file con
-           │    (UI, từng tab <Tab>Cmd + <Tab>UI: Setup, Model, Bake, UV (+ UVMaya2018Fix khi < 2019), Proj,
+           │    (UI, từng tab <Tab>Cmd + <Tab>UI: Setup, Model, Bake, UV (+ UVMaya2018Fix khi < 2019, UVChecker), Proj,
            │     GhostStory_Replay_HS_22/_PROJ_Ghost_CMD), rồi mở tool nếu MAX_ShouldOpenCMD()
            └─ MAX_CheckUpdateAndStartCMD()
                 ├─ đọc SYS_Version.mel local và trên U: (như dữ liệu, 1 lần mỗi phiên)
@@ -93,7 +94,7 @@ Shelf ─► Max_Collections.mel               (launcher, chỉ source lib)
 MAXCollectionsUI()                         (MAX_Collections_UI.mel)
    ├─ source Theme (màu) + Widgets
    ├─ menu bar: File / Others / Error Fix / Backup (chỉ user minhtran)
-   ├─ tabLayout chính: Setup · Model · Bake · UV · Proj, mỗi tab một proc qua MAX_TabUICMD
+   ├─ tabLayout chính: Setup · Model · UV · Bake · Proj, mỗi tab một proc qua MAX_TabUICMD
    │     (tab lỗi thì warning rồi dựng tab sau); mỗi tab = phần cố định + tabLayout con
    ├─ hàng cuối: HS Tool · Save & Bakeup · mở _mayaBakeup
    │     Save & Bakeup đỏ khi quá 10 phút chưa bakeup (MAX_BakeupReminder*CMD, kiểm ở SelectionChanged)
@@ -172,11 +173,17 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 
 **Script cho nút** (source là chạy): `Combine.mel`, `Detach.mel`, `Clone.mel`, `SETUP_SaveNBakeUpCMD.mel`, `Screenshot.mel`, `SETUP_ScreenshotCMD.mel`, `HowToUseCMD.mel`, `HowToUse.html`.
 
+**UV Checker (`MAX_Collections/UVChecker/`, khung trong UV > Tools, 09/12):** một file `UVChecker.mel`, proc `MAXUVC_*`, nạp trước `MAX_Collections_UVUI.mel`; dán riêng thì mở cửa sổ. `checker/` là texture (từ HS Tool), `icons/` là ảnh cận cảnh 40 px cho nút.
+- Node trong scene: `MAX_UVChecker` (lambert), `_file`, `_uv`, và một `MAX_UVCheckerSG*` cho mỗi shading group cũ, nối `message` → `maxCheckerFrom`. Remove chuyển face về theo đường nối đó, rồi xoá node khi không còn ai dùng. Material cũ bị xoá giữa chừng (VD Delete Unused Nodes) thì về lambert1.
+- `ls -dag` trên instance trả đường dẫn đầu tiên, `ls -ap <shape>` đưa đường dẫn đang hỏi lên đầu: xem `MAXUVC_Instance`.
+- optionVar `MAXUVC_Image`, `MAXUVC_Repeat`. Repeat không vào undo.
+
 **View Flatten (`MAX_Collections/ViewFlatten/`, Model > Tools sau Loop Rebuild, 09/12):** ép vertex / edge / face đang chọn theo view đang dùng, như bóp lattice. 4 file: `max_view_flatten.py` (nút, cửa sổ), `_target.py` (2 đầu, đường / điểm đích), `_slide.py` (trượt), `_base.py` (view, selection, đọc mesh).
 - **Squash Horizontal / Perpendicular / Vertical**: 2 đầu là 2 điểm xa nhau nhất trên màn hình, đứng yên. Điểm đi ngang / vuông góc với đường / đi dọc tới đường nối 2 đầu. Điểm trùng một đầu trên màn hình (khác độ sâu) thì lấy trung bình. Đường gần song song hướng đi thì báo dùng nút khác.
 - **Point**: về giữa bounding box trên màn hình. Icon các nút: `squash-*.png`, `point.png` (24 px) cùng folder.
+- **Multi Point** (`max_view_flatten_groups.py`): nối các điểm bằng đường ngắn nhất (cây khung nhỏ nhất), cắt ở chỗ độ dài nhảy nhiều nhất (từ 2.5 lần). Cách đều quá hoặc trên 3000 điểm thì báo nhập Group distance (scene unit, optionVar `MAXVF_groupDist`, 0 = tự tìm). Điểm chồng nhau theo độ sâu không tính vào khoảng cách.
 - **Slide Edge**: theo cạnh đi ra ngoài selection, cạnh chạm đích trước đầu kia được ưu tiên, đầu hở thì kéo dài cạnh; điểm giữa nắp đi theo hướng của điểm bên cạnh. **Slide Surface**: chỗ trên mesh gần vị trí ép thẳng nhất, hết mặt thì coi như mặt đi tiếp phẳng. Point + Edge chạy như Surface.
-- View chỉ cho hướng nhìn, không tính phối cảnh. optionVar `MAXVF_slide`, `MAXVF_snap`.
+- View chỉ cho hướng nhìn, không tính phối cảnh. optionVar `MAXVF_slide`, `MAXVF_snapAxis` (mặc định bật).
 
 **Loop Rebuild (`MAX_Collections/LoopRebuild/`, Model > Tools sau Average; tên cũ Loop Count, `max_loop_count.py`, đổi 03/12):** đổi số cạnh của edge loop đang chọn và nối lại lưới xung quanh, giống Rebuild Curve của Maya nhưng cho edge loop (số cạnh, Keep Shape, Even Spacing). Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/LoopRebuild", "max_loop_rebuild", "open_loop_rebuild()")`, chỉ dùng `maya.cmds` + `maya.api.OpenMaya` (đọc topology, không dùng iterator `next()`). Hàm chính `rebuild_loops()` (tên cũ `apply_count` vẫn gọi được). Undo chunk `MAX Loop Rebuild`, cửa sổ `MAXLoopRebuildWindow`; vị trí đỉnh ghi qua `_set_pos` (đổi cm → Working Unit, 04/12); tên control và optionVar đều prefix `MAXLR_` (đổi từ `MAXLC_` ngày 03/12, cài đặt cũ không chuyển qua, về mặc định; checkbox cài đặt của mỗi shape lưu vào optionVar cùng tên với nó).
 - **File** (6 file phẳng trong 1 folder, tên đều bắt đầu `max_loop_rebuild_` để không đụng module của tool khác trong `sys.path`; mỗi file chỉ import file nằm dưới nó trong danh sách):
@@ -206,7 +213,7 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 - **Không có xem trước** (03/12): bấm nút số / gõ Edges + Enter là sửa thẳng, mỗi lần 1 undo; bấm tiếp thì tính từ loop hiện tại (20 → 10 → 5). Đã bỏ Apply, ô Offset, Commit, Revert.
 - **Cửa sổ** (từ trên xuống): dòng info · Reduce | Increase · `Edges [ô số] [OK] [Shift]` (Enter hoặc OK = đổi sang số đó, kể cả số không "đẹp") · vạch chia · Relative (7 nút bằng nhau `−3 −2 −1 0 +1 +2 +3`, dòng ghi chú về 0 bên dưới) · `± Edges [ô số] [OK]` (gõ bước tuỳ ý, cả số âm; 0 = chỉ rải lại đỉnh) · header **Settings** (07/12, thay vạch chia; phần trên không có header) · 3 nút shape · cài đặt riêng của shape đang mở · link More products (`PRODUCTS`, không có dấu / cuối: có thì 404). Dựng sẵn mọi control lúc mở (6 nút mỗi cột Reduce | Increase, lưới 3 cột; dãy 2^x / 3·2^x / 9·2^x trong N/4..N và N..4N không bao giờ quá 6 số), xếp bằng `formLayout` theo phần trăm (helper `_form_rows`, khe 1px), form đặt chiều cao cố định nên cửa sổ không bị cắt dưới. 2 cột Reduce | Increase cách nhau `COL_GAP` = 20px, giữa có vạch dọc (`separator` đứng, gắn ở giữa). Lưới số và hàng 3 nút shape dùng `formLayout -nd 300` (1/6 và 1/3 ra số nguyên; 100 phần thì thành 17/16/17%), mỗi nút trừ cùng số px (offset âm / dương bù khe 1px và khe giữa 10px) nên 6 nút rộng bằng nhau. Dòng info là HTML (13px, số cạnh đậm màu `cOrange`, mỗi cỡ loop một dòng kèm shape); đổi số dòng thì text và cửa sổ cao thêm / bớt đúng phần chênh. Nút 12 / 16 / 24 / 32: **chữ màu `cOrange`**, nền thường (Maya `button` không có cờ màu chữ → lấy QWidget qua `MQtUtil.findControl` + shiboken6 / shiboken2, đổi palette ButtonText / WindowText / Text; không lấy được Qt thì nền cam như cũ). Nhiều loop khác số cạnh: nút số tính theo số cạnh nhiều loop có nhất (hoà lấy số lớn), mỗi loop tự lên / xuống số đó.
 
-**Shortcut Master (`MAX_Collections/ShortcutMaster/`, nút "Hotkey Memory" ở Model > Tools sau UV Max Power, thêm 04/12):** lưu thao tác Maya vào phím tắt tuỳ ý. Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/ShortcutMaster", "max_shortcut_master", "open_shortcut_master()")`. Cửa sổ `MAXShortcutMasterWindow`, control prefix `MAXSM_`, undo chunk `MAX Shortcut Master`. Giao diện tiếng Anh.
+**Shortcut Master (`MAX_Collections/ShortcutMaster/`, nút "Hotkey Memory" ở Model > Tools sau Assign Textures, thêm 04/12):** lưu thao tác Maya vào phím tắt tuỳ ý. Gọi bằng `MAX_RunPythonModuleCMD("MAX_Collections/ShortcutMaster", "max_shortcut_master", "open_shortcut_master()")`. Cửa sổ `MAXShortcutMasterWindow`, control prefix `MAXSM_`, undo chunk `MAX Shortcut Master`. Giao diện tiếng Anh.
 - **Chỉ chạy khi cửa sổ mở, chỉ phím của tab đang mở.** Mở cửa sổ / đổi tab / đổi phím / đổi lệnh: `activate()` làm lại từ đầu: lưu bộ phím đang dùng vào optionVar `MAXSM_prevHotkeySet`, tạo bản copy `MAX_ShortcutMaster` (`hotkeySet -source`) làm current, mỗi dòng có phím + lệnh được 1 nameCommand `MAXSM_key<i>` (MEL `python("... max_sm_run.run(i)")`: hotkey luôn chạy nameCommand như MEL, `-sourceType python` bị bỏ qua) gán `hotkey -k ... -releaseName ""` (xoá cả lệnh nhả phím cũ, như marking menu của W). Dòng chưa có lệnh không gán, phím Maya giữ nguyên. `run(i)` đọc dòng lúc bấm, nên sửa lệnh trong bảng là phím chạy lệnh mới.
 - **Gán phím lỗi** thì dòng trên hiện chữ đỏ `cRed` "N key(s) not set: <phím>: <lỗi>" (`STATE['key_errors']`), không im lặng ra 0 phím. Cờ của `cmds.hotkey(**kw)` là `str` (Python 2, mục 2.2).
 - **ON / OFF** (góc phải dòng trên, xanh `cGreen` / đỏ `cRed`): OFF thì `deactivate()`, Maya có lại phím của mình mà cửa sổ vẫn mở; ON thì `activate()` lại. Mỗi lần mở cửa sổ là ON.
@@ -242,7 +249,6 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 | `SYS_Copy.mel` | Source là copy luôn từ U: về máy (`$gSysCopyResult`). Không đổi hành vi |
 | `SYS_SafeMirror.mel` | `SYS_SafeMirrorCMD(src, dest)`: copy vào `_temp`, đếm, đổi chỗ, lỗi thì rollback |
 | `SYS_Backup.mel` | Menu Backup (user minhtran): mirror lên `D:/MULTIMEDIA/...` và `U:/minhtran/MAX_Collections/MayaTools` |
-| `Drag this to Maya to Install.mel` | Cài máy mới từ U: và tạo nút shelf |
 
 **Giữ nhưng không nút nào gọi:** `SETUP_ExportTemp_01-03`, `SETUP_ImportTemp_01-03`, `SETUP_FBXExportNameCMD`, `BAKE_OneClickBakeCMD`, `CurrentCameraName.py`, `CubeSphere.fbx`.
 

@@ -15,10 +15,10 @@ import maya.OpenMayaUI as omui
 
 try:
     from PySide6 import QtCore, QtGui, QtWidgets
-    from shiboken6 import wrapInstance
+    from shiboken6 import getCppPointer, isValid, wrapInstance
 except ImportError:
     from PySide2 import QtCore, QtGui, QtWidgets
-    from shiboken2 import wrapInstance
+    from shiboken2 import getCppPointer, isValid, wrapInstance
 
 try:
     _long = long  # Python 2
@@ -47,6 +47,15 @@ def _widget(name):
     if not ptr:
         return None
     return wrapInstance(_long(ptr), QtWidgets.QWidget)
+
+
+def _on(helper, widget):
+    """helper still belongs to `widget`. A window opened again has new controls with the old names: the
+    helper kept under such a name is deleted, or still sits on the old control."""
+    if helper is None or not isValid(helper):
+        return False
+    parent = helper.parent()
+    return parent is not None and isValid(parent) and getCppPointer(parent)[0] == getCppPointer(widget)[0]
 
 
 # ---------------------------------------------------------------- responsive columns
@@ -94,7 +103,7 @@ def watch_columns(form, cell=88, columns=3):
     if widget is None:
         return False
     old = _watchers.get(form)
-    if old is not None:
+    if _on(old, widget):
         widget.removeEventFilter(old)
     watcher = _ColumnWatcher(form, cell, columns, widget)
     widget.installEventFilter(watcher)
@@ -152,19 +161,19 @@ class _Corner(QtWidgets.QWidget):
 def add_corner(control, r, g, b, size=8, icon=""):
     """Add (or update) the corner mark of `control`. icon = full path of an svg/png, "" = triangle."""
     _prune(_corners)
-    corner = _corners.get(control)
-    if corner is not None:
-        corner.set_look((r, g, b), size, icon)
-        return True
     widget = _widget(control)
     if widget is None:
         return False
+    corner = _corners.get(control)
+    if _on(corner, widget):
+        corner.set_look((r, g, b), size, icon)
+        return True
     _corners[control] = _Corner(widget, (r, g, b), size, icon)
     return True
 
 def remove_corner(control):
     corner = _corners.pop(control, None)
-    if corner is not None:
+    if corner is not None and isValid(corner):
         corner.parentWidget().removeEventFilter(corner)
         corner.hide()
         corner.deleteLater()

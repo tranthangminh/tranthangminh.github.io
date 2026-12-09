@@ -45,8 +45,16 @@ separator -h 20 -style "in";
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.mel\\\"\")"
                 -style "iconAndTextHorizontal" -ann "";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-234.html\"";
+            iconTextButton -l "Flatten\nModel\nby UV" -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png")
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Im3dJoe/flattenModelbyUV.mel\\\"\")"
+                -style "iconAndTextHorizontal" -ann "";
+                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/flattenModelbyUV\"";
          setParent ..;
     setParent ..;
+    	//UV CHECKER (UVChecker/UVChecker.mel); a failure must not stop the rest of the tab
+    	string $checkerParent = `setParent -q`;
+    	if (catch(MAXUVC_UI())) warning "MAX Collections: UV Checker skipped, see Script Editor.";
+    	setParent $checkerParent;
     	//SELECT BY TYPE
     	frameLayout -l "Select by Type" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
     	    gridLayout -numberOfColumns 2 -cellWidthHeight 135 25;
