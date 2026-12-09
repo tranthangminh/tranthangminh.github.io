@@ -1,0 +1,62 @@
+//UV Max Power - Group & Pin tab: the lists of groups and pins (one block per kind), Auto Group Overlapping.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//List + buttons of one kind (groups or pins)
+global proc UVMP_SetBlock(string $kind, string $title, int $listHeight)
+{
+    string $list = UVMP_ListName($kind);
+    string $word = UVMP_Word($kind);
+    string $frame = UVMP_Frame($title, ("Frame_" + $kind));
+    if ($kind == "pin") frameLayout -e -ann "Shells the MAX packer does not move (the Smart / Maya packers ignore pins)" $frame;
+        columnLayout -adj 1 -rowSpacing 2;
+            if ($kind == "pin")
+                checkBox -l "Lock pins" -v (UVMP_OptInt("LockPins", 0)) -cc "UVMP_SaveOptions"
+                    -ann "On: pinned shells cannot be picked (so not moved) in the viewport / UV Editor; pick them from this list to edit them. Commands run on whole objects can still move them."
+                    UVMP_LockPinsCB;
+            textScrollList -h $listHeight -ams 1 -sc ("UVMP_SelectSets(\"" + $kind + "\")")
+                -dcc ("UVMP_RenameSet(\"" + $kind + "\")")
+                -ann ("Click: select the " + $word + "'s UV shells. Double click: rename. A shell is in one " + $word + " only.") $list;
+            string $r1 = `formLayout`;
+                string $newAnn = "Make a " + $word + " of the whole shells of the selection (shells in another " + $word + " move here). G repeats it.";
+                string $newCmd = "UVMP_NewSet(\"" + $kind + "\")";
+                string $new = `button -h 28 -l ("New " + $word) -ann $newAnn -c $newCmd`;
+                button -h 28 -l "Add" -ann ("Move the whole shells of the selection into the picked " + $word) -c ("UVMP_AddTo(\"" + $kind + "\")");
+                button -h 28 -l "Remove" -ann ("Take the whole shells of the selection out of their " + $word + " (an empty one is deleted)") -c ("UVMP_RemoveFrom(\"" + $kind + "\")");
+            setParent ..; UVMP_Row($r1, 3);
+            UVMP_RepeatLook($new);
+            string $r2 = `formLayout`;
+                button -h 24 -l "Rename" -c ("UVMP_RenameSet(\"" + $kind + "\")");
+                button -h 24 -l (($kind == "pin") ? "Unpin" : "Ungroup")
+                    -ann ("Delete the picked " + $word + "(s); the shells stay where they are") -c ("UVMP_DeleteSets(\"" + $kind + "\")");
+            setParent ..; UVMP_Row($r2, 2);
+        setParent ..;
+    setParent ..;
+}
+
+//Tab 2 of the panel: Select UV as, the Groups and Pins lists, Auto Group Overlapping
+global proc UVMP_GroupPinTab()
+{
+    columnLayout -adj 1 -rowSpacing 4;
+        UVMP_RowStart("Select UV as", "");
+            button -h 26 -l "UV Shell" -c "UVMP_ToggleSelectAs"
+                -ann "Click to switch: lists and overlap check select whole UV shells, or the UV vertices of those shells"
+                UVMP_SelectAsBT;
+        UVMP_RowEnd("");
+        UVMP_SetBlock("group", "Groups", 140);
+        UVMP_SetBlock("pin", "Pins", 90);
+        UVMP_Frame("Auto Group Overlapping", "Frame_auto");
+            columnLayout -adj 1 -rowSpacing 2;
+                checkBox -l "Overlapping shells move as one block" -v (UVMP_OptInt("Auto", 1))
+                    -ann "Shells that really lie on top of each other (stacks) are kept together. Touching does not count."
+                    -cc "UVMP_SaveOptions" UVMP_AutoCB;
+                button -h 24 -l "Select overlapping shells" -c "UVMP_ShowOverlaps";
+            setParent ..;
+        setParent ..;
+    setParent ..;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

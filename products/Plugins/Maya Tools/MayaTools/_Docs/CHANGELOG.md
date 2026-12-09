@@ -6,6 +6,45 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-10
+
+#### UV Max Power: Straighten Locked relax và giữ thẳng cùng lúc
+- Bản trước đặt đường thẳng trước rồi ghim, shell bị ép quanh đường: shell chữ Y bị bẹp nhánh, 57 face lật. Giờ 1 lần giải ARAP (`KeepStraight_Solver.py`, Python thuần, chạy cả 2018): mỗi đường U / V là 1 ẩn số chung nên vẫn thẳng nhưng được dời, điểm trượt; nhánh xoay đứng giữ bề rộng, 0 face lật, méo ít hơn UV gốc. Shell giữ diện tích và chỗ cũ.
+
+#### UV Max Power: Lock Edges thành Keep Straight (mỗi dòng 1 UV shell, cạnh viền chỉ 1 bên)
+- Chọn cạnh viền trước đây dính cả shell bên kia (1 cạnh 3D có 2 bên UV). Giờ mỗi dòng là 1 UV shell, lưu cạnh + face của shell nên chỉ giữ bên đó; bên của cạnh viền lấy từ UV / face chọn kèm, dòng đang chọn, hoặc shell mà nhiều cạnh chạm nhất. Bỏ New lock / Rename / Unlock: chỉ Add / Remove / bấm dòng / Straighten Locked.
+- Straighten Locked tách đường ở góc gắt (L) và chỗ giao (T, +), đường gặp nhau vuông thì 1 U 1 V, vòng vuông thành hình chữ nhật; điểm trượt trên đường khi unfold; chỉ unfold shell có đường.
+
+#### UV Max Power: chuyển vào MAX_Collections/UVMaxPower, chia file theo tab, đổi hết tên
+- 3 thư mục ứng 3 tab (Unwrap, GroupPin, Layout), mỗi tính năng một file `Header_Tínhnăng` (vd `AutoUnwrap_Mirror.py`, `StackPack_Unstack.py`); Python thành package `UVMaxPower`. Code không đổi, chỉ dời chỗ.
+- Tên bên trong đổi theo UV Max Power: proc / optionVar `UVMP_*`, panel `UVMaxPowerWS`, set gốc `UVMaxPower_Groups` / `_Pins` / `_Locks`, plugin `uvMaxPowerSetUVs`. Bỏ code chuyển đổi bản cũ (tool chưa public): scene cũ không còn đọc được group / pin.
+
+#### UV Max Power: Straighten chỉ một vùng face
+- Cả 3 nút Straighten (grid rectangle, grid any shape, border): chọn face thì chỉ vùng face đó được duỗi / thành hình chữ nhật, phần còn lại của shell unfold bám theo. Nhiều vùng tách rời trong 1 shell: mỗi vùng một lưới / một hình chữ nhật riêng, các vùng xoay chung quanh tâm shell nên dải nối giữa không bị xô. Chọn UV / cạnh / object vẫn làm cả shell như cũ; Auto Unwrap bước 5 không đổi.
+
+#### UV Max Power: Straighten grid shells chịu tam giác lẻ / n-gon
+- Trước đây 1 tam giác lẻ (edge loop dừng giữa chừng, góc vát) hay 1 n-gon là bỏ cả shell. Giờ phần lưới vẫn duỗi thẳng, chỗ tam giác / n-gon được unfold quanh lưới đã ghim. Lưới phải chiếm ≥ 60% diện tích shell.
+- Dùng chung 1 code cho bước 5 Auto Unwrap, nút rectangle và nút any shape. Rectangle: ô bị chia tam giác bên trong vẫn tính đủ hình chữ nhật, lỗ thủng thật thì không.
+
+#### UV Max Power: khung Lock Edges (cuối tab Unwrap)
+- Danh sách cạnh lock như Group / Pin: New lock, Add, Remove, Rename, Unlock; bấm dòng chọn lại cạnh; mỗi cạnh chỉ ở 1 lock.
+- Straighten Locked: lock đang chọn trong list (không thì cạnh đang chọn, không nữa thì mọi lock của mesh đang chọn) thành đường thẳng theo U / V, rải theo độ dài 3D, rồi unfold phần còn lại; đường gặp nhau vẫn nối liền, vòng kín để nguyên.
+- Đang chọn cạnh thì panel không còn tự đổi thành cả shell của group / pin nữa.
+
+#### UV Max Power: Straighten border (rectangle outline)
+- Nút mới ở khung Straighten, chạy với shell bất kỳ (không cần lưới ô vuông): viền ngoài thành hình chữ nhật, cạnh dài theo 3D, cùng diện tích và chỗ cũ, cạnh nằm theo U / V; bên trong unfold với viền ghim. Góc: chọn 4 UV trên viền, không thì lấy 4 chỗ gấp nhọn nhất. Lỗ bên trong để tự do.
+
+#### UV Max Power: Planar from Camera, Unfold Inside
+- Planar from Camera: face đang chọn chiếu phẳng theo hướng view (không phối cảnh) thành shell riêng, cùng diện tích UV và cùng chỗ như cũ; check box "Planar: snap to axis" (mặc định bật) dùng front / side / top gần nhất. Nhìn từ phía sau thì tự lật để UV không ngược.
+- Unfold Inside: unfold phần trong shell, viền đứng yên (ghim viền tạm, Unfold3D, trả pin như cũ; pin của mày vẫn giữ).
+
+#### UV Max Power: 2 nửa mirror lệch 180° sau Auto Unwrap
+- Bước 11 (xoay lại các shell đang chồng) xoay từng shell theo hướng lên của nó; nửa mirror có hướng lên ngược nên bị xoay thêm 180°, rời khỏi chồng (kể cả hộp thường). Giờ cả chồng xoay một góc, theo shell nằm phía +X+Y+Z.
+
+#### UV Max Power: 5 nút mới ở tab Unwrap
+- Khung Unwrap: Cut / Sew Toggle (có cạnh đã cắt thì soften + Move and Sew, không thì Cut), Soften Inner Edges (mềm mọi cạnh trong shell, đường cắt UV giữ nguyên).
+- Khung Stack / Pack, chạy trên cả mesh: Unstack (bước 12), Stack Similar (bước 10-11), Pack Meshes (bước 13-14). Khung 2 nút Straighten đổi tên thành Straighten.
+
 ### 2026-12-09
 
 #### Kéo thả để cài: `Drag this into Maya to Install.mel`

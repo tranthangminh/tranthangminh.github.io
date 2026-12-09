@@ -15,7 +15,7 @@ global proc MAX_UVTabUI()
     string $uvTopRow = `formLayout`;
         iconTextButton -h 35 -l "UV Toolkit" -c "toggleUVToolkit;" -i "UVtoolKit.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal";
         iconTextButton -h 35 -l "UV Max Power" -i "polyLayoutUV.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal"
-            -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/UV_MaxPower/MAX_UVGroups.mel\\\"\")"
+            -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPower.mel\\\"\")"
             -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
     setParent ..; maxFormLayout($uvTopRow, "-columns 2");
     //Sub tabs (switch tabs), the last opened one is remembered

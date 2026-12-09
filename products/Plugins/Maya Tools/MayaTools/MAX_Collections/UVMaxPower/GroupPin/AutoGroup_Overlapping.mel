@@ -1,0 +1,25 @@
+//UV Max Power - Group & Pin tab, Auto Group Overlapping: Select overlapping shells.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+global proc UVMP_ShowOverlaps()
+{
+    //the tool's own pick: allowed to take locked pins, not widened by the selection follower
+    global int $gUVMP_Quiet;
+    $gUVMP_Quiet = 1;
+    string $msg = UVMP_Python("select_overlaps()");
+    if ($msg == "") $msg = "Check failed, see Script Editor.";
+    else if (`gmatch $msg "*selected*"`)
+    {
+        string $sel[] = `ls -selection`;
+        UVMP_SelectAs($sel);
+    }
+    $gUVMP_Quiet = 0;
+    UVMP_SyncSelection(0);
+    UVMP_Status($msg);
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

@@ -145,11 +145,12 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 ## 3. UV Max Power (trước là MAX UV Groups)
 
 ### 3.1 Mở panel
-- [ ] Cài xong (tắt Maya, mở lại): Documents\maya\scripts\MayaTools có `UV_MaxPower`, không còn `MAX_UVGroups` (01/12).
+- [ ] Cài xong (tắt Maya, mở lại): Documents\maya\scripts\MayaTools\MAX_Collections có `UVMaxPower` (3 thư mục Unwrap / GroupPin / Layout), MayaTools không còn `UV_MaxPower` (10/12).
+- [ ] Bản chia file mới (10/12): bấm từng nút của 3 tab một lần, Script Editor không có lỗi `Cannot find procedure` / `ImportError` / `No module named`.
 - [ ] Nút **UV Max Power** ở tab UV (chỉ ở đây, bên phải UV Toolkit, 2 nút chia đôi, kéo panel thì giãn đều): panel tiêu đề UV Max Power mở, không `missing` / `could not load`. 3 tab Unwrap · Group & Pin · Layout, nhớ tab cuối (01/12).
-- [ ] Scene cũ có group / pin: vẫn còn đủ trong danh sách (01/12).
+- [ ] Scene mới: New group / pin / lock tạo set dưới `UVMaxPower_Groups` / `UVMaxPower_Pins` / `UVMaxPower_Locks` (10/12). Scene cũ (set `MAX_UVGroups`): list trống, đã biết.
 - [ ] Dock, tắt Maya, mở lại: tự dựng lại, 1 panel. Bấm lại nút UV Max Power: panel dựng lại.
-- [ ] Dán riêng `MAX_UVGroupsLib.mel`, `Unwrap/MAX_UVGroups_UnwrapUI.mel` (tab MEL), `Unwrap/max_uvgroups_unwrap.py` (tab Python), Run: panel mở.
+- [ ] Dán riêng `UVMaxPowerLib.mel`, `GroupPin/GroupPin_Sets.mel` (tab MEL), `Unwrap/AutoUnwrap_Mirror.py`, `UVMaxPower_Core.py` (tab Python), Run: panel mở (10/12).
 - [ ] Panel 300px: không thanh cuộn ngang ở mọi tab; chữ dài tự xuống dòng. Thông báo hiện ở dòng lệnh dưới đáy Maya, lỗi màu vàng.
 
 ### 3.2 Auto Unwrap
@@ -168,8 +169,20 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Maya 2019, mesh phức tạp từng bị dừng (07/12): chạy hết 14 step; cửa sổ progress ghi "Step N/14 ..."; Script Editor in số face, thời gian từng step và total. Unfold3D lỗi thì warning "Legacy Unfold used on: ..." và vẫn chạy tiếp. Bấm Esc giữa chừng: warning "cancelled before step ...", Ctrl+Z 1 lần về như cũ.
 - [ ] Mesh nhỏ / đơn giản (07/12): UV ra như trước. Layout (MAX / Smart) và Straighten vẫn đúng, Ctrl+Z 1 lần (ghi UV theo dải).
 
+- [ ] Mirror (10/12): mesh đối xứng trên / dưới và tấm nằm đối xứng trái / phải: sau Auto Unwrap 2 nửa vẫn chồng khít, không nửa nào bị xoay 180°.
+
 ### 3.3 Straighten grid shells
-- [ ] Khung Unwrap thu gọn được; 2 nút có icon rõ nét, nhãn xuống dòng trước dấu ngoặc.
+- [ ] Straighten grid có tam giác (10/12): shell dải dài có góc vát / edge loop dừng giữa chừng → any shape: đường lưới thẳng, chỗ tam giác giãn theo, không lật; hình chữ nhật có 1 ô chia quạt → cả nút rectangle và Auto Unwrap bước 5 đều duỗi; shell nhiều tam giác (đầu sphere) không bị ép thành lưới.
+- [ ] Straighten vùng face (10/12): chọn 1 khối face giữa shell → 2 nút grid: chỉ khối đó thẳng, phần còn lại giãn theo, không lật; nút border: viền khối thành hình chữ nhật đúng tỉ lệ 3D. Chọn hết face của shell = chọn object. Face vẫn được chọn sau khi bấm, Ctrl+Z 1 lần. Chọn 2 vùng tách rời trong 1 shell (như dải dài + khối có lỗ): cả 2 thẳng, dải nối giữa không lật.
+- [ ] Khung Straighten thu gọn được; 2 nút có icon rõ nét, nhãn xuống dòng trước dấu ngoặc.
+- [ ] Khung Unwrap (10/12): Cut / Sew Toggle trên cạnh chưa cắt → cắt; bấm lại → sew + mềm; chọn cạnh của 2 mesh cũng chạy; Ctrl+Z 1 lần. Soften Inner Edges: cạnh trong shell mềm, đường cắt giữ nguyên; chọn 1 face thì chỉ shell đó.
+- [ ] Planar from Camera (10/12): nhìn persp hơi lệch, chọn mặt trước → shell mới thẳng, đúng tỉ lệ, cùng cỡ và cùng chỗ shell cũ; tắt "Planar: snap to axis" thì nghiêng theo camera; mặt nhìn từ sau không bị lật; check box nhớ sau khi mở lại panel.
+- [ ] Unfold Inside (10/12): shell có điểm trong rối → phần trong giãn đều, viền đứng yên; UV mày đã pin vẫn pin, viền không bị pin lại. Ctrl+Z 1 lần.
+- [ ] Straighten border (10/12): shell méo bất kỳ (tam giác, n-gon) → viền thành hình chữ nhật đúng tỉ lệ 3D, cạnh theo U / V, cùng cỡ và chỗ, bên trong không lật face; chọn 4 UV trên viền thì 4 điểm đó thành góc; shell có lỗ thì lỗ tự do; Ctrl+Z 1 lần; nút nằm dưới 2 nút Straighten cũ.
+- [ ] Keep Straight (10/12): khung cuối tab Unwrap (thay Lock Edges, không còn New lock / Rename / Unlock). Chọn cạnh trong 1 shell → Add: dòng "pCube1  UV 3  (n edges)"; Add tiếp cạnh cùng shell: cùng dòng; bấm dòng chọn lại cạnh; Remove cạnh / Remove khi không chọn cạnh (xoá dòng); lưu file mở lại list vẫn còn; Ctrl+Z / Ctrl+Y list cập nhật.
+- [ ] Keep Straight cạnh viền (10/12): chọn cạnh seam + 1 UV của shell A → Add: chỉ dòng của A. Chọn cả viền của A (không chọn UV) → chỉ A. Chỉ chọn đúng đoạn seam chung 2 shell → 2 dòng, có báo "both sides"; Remove dòng thừa. Straighten Locked dòng A: shell bên kia và mesh khác không nhúc nhích. Cut / Sew trong A sau khi Add: vẫn đúng bên.
+- [ ] Straighten Locked (10/12): 1 đường cong → thẳng theo U hoặc V, điểm trượt trên đường, phần còn lại unfold, không lật. Shell chữ Y (BakeSet_5_Low): 2 nhánh đứng thẳng song song, không bẹp, không face lật; shell giữ cỡ và chỗ cũ. Chữ L: 2 nhánh 1 U 1 V, nối nhau; chữ T / +: đường xuyên qua thẳng 1 đường, nhánh vuông góc; vòng vuông 4 góc → hình chữ nhật; vòng tròn không góc để nguyên, có báo. Không chọn dòng nào thì dùng cạnh đang chọn. Có group bật Auto select: chọn cạnh vẫn là cạnh.
+- [ ] Khung Stack / Pack (10/12): Stack Similar chồng các shell giống nhau, không xoay lật; Unstack xếp kín vào ô vuông tại chỗ, chồng đi chung; Pack Meshes nhiều mesh cùng texel trong 0-1. Mỗi nút 1 undo, G lặp, selection giữ nguyên, 3 nút chia đều.
 - [ ] Rectangle shape: shell lưới chữ nhật thẳng; hình L / cong bị bỏ qua (báo skipped).
 - [ ] Any shape: dải cong / L / bậc thang / có lỗ thành lưới thẳng; shell vuốt thon méo đều hơn (UV distortion).
 - [ ] Chọn face 1 shell: chỉ shell đó đổi. Ctrl+Z 1 lần. Bấm G: lặp lệnh vừa bấm.

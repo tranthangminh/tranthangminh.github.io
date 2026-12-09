@@ -1,0 +1,95 @@
+//UV Max Power - Layout tab: Map settings, Layout settings, the Layout button, the sub tabs.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//Tab 3 of the panel: Map settings, Layout settings, the Layout button, the sub tabs
+//Layout Result / Selection Info
+global proc UVMP_LayoutTab()
+{
+    columnLayout -adj 1 -rowSpacing 4;
+        UVMP_Frame("Map settings", "Frame_map");
+            columnLayout -adj 1 -rowSpacing 3;
+                string $annMap = "Texture size. Changing it sets Shell / Tile padding to 1/256 and 1/512 of it.";
+                UVMP_RowStart("Map size", $annMap);
+                    optionMenu -cc "UVMP_MapChanged" -ann $annMap UVMP_MapOM;
+                        menuItem -l "512"; menuItem -l "1024"; menuItem -l "2048"; menuItem -l "4096"; menuItem -l "8192";
+                UVMP_RowEnd("");
+                string $annPad = "Gap between two shells (pixels of the Map size)";
+                UVMP_FieldRow("Shell padding", $annPad);
+                    intField -w 50 -min 0 -max 256 -cc "UVMP_SaveOptions" -ann $annPad UVMP_PaddingIF;
+                UVMP_RowEnd("px");
+                string $annMar = "Gap between the shells and the border of the 0-1 tile (pixels)";
+                UVMP_FieldRow("Tile padding", $annMar);
+                    intField -w 50 -min 0 -max 256 -cc "UVMP_SaveOptions" -ann $annMar UVMP_MarginIF;
+                UVMP_RowEnd("px");
+            setParent ..;
+        setParent ..;
+        UVMP_Frame("Layout settings", "Frame_layout");
+            columnLayout -adj 1 -rowSpacing 3;
+                string $annPacker = "MAX: own exact packer (tightest, keeps pins, keeps 5 results to pick, Maya 2022+). MAX (size tiers): large, then medium, small, tiny pieces (measured a bit looser). Smart: Maya's packer, pieces turned to their smallest box, several passes. Maya: one pass of Maya's packer.";
+                UVMP_RowStart("Packer", $annPacker);
+                    optionMenu -cc "UVMP_SaveOptions" -ann $annPacker UVMP_PackerOM;
+                        menuItem -l "MAX (exact)"; menuItem -l "MAX (size tiers)"; menuItem -l "Smart (Maya + search)"; menuItem -l "Maya";
+                UVMP_RowEnd("");
+                //label in two lines in the label column; small field, the slider takes the rest
+                string $annParts = "MAX packers: shells of the same mesh are put near each other (not grouped, other shells may still go between). 0% = tightest; 100% costs about 5% coverage.";
+                rowLayout -nc 2 -adj 2 -cw 1 92 -cat 1 "left" 2;
+                    text -l "Keep parts\ntogether" -al "left" -ann $annParts;
+                    intSliderGrp -field 1 -min 0 -max 100 -v (UVMP_OptInt("KeepParts", 0))
+                        -cw2 50 60 -adj 2 -cc "UVMP_SaveOptions" -ann $annParts UVMP_PartsSL;
+                    //no -l = only 2 columns (field, slider): -cw3 was ignored, the defaults
+                    //(field 80 + slider 160) made the row 344 px and the tab scrolled sideways
+                setParent ..;
+                string $annTime = "Seconds the MAX / Smart packer may search; the best result found is kept. Esc stops early and keeps the best so far.";
+                UVMP_FieldRow("Layout Time", $annTime);
+                    intField -w 50 -min 1 -max 600 -v (UVMP_OptInt("Time", 60)) -cc "UVMP_SaveOptions" -ann $annTime UVMP_TimeIF;
+                UVMP_RowEnd("seconds");
+                UVMP_RowStart("", "");
+                    checkBox -l "Rotate" -v (UVMP_OptInt("Rotate", 0)) -cc "UVMP_SaveOptions" UVMP_RotateCB;
+                    optionMenu -cc "UVMP_SaveOptions" -ann "Rotation step" UVMP_StepOM;
+                        menuItem -l "90 deg"; menuItem -l "45 deg"; menuItem -l "30 deg"; menuItem -l "15 deg";
+                UVMP_RowEnd("");
+                checkBox -l "Scale to the same texel density" -v (UVMP_OptInt("Scale", 0))
+                    -ann "Off: every shell / group keeps its current size (different texel densities)"
+                    -cc "UVMP_SaveOptions" UVMP_ScaleCB;
+            setParent ..;
+        setParent ..;
+        //label and tooltip follow the Packer (UVMP_LayoutLabel)
+        button -h 40 -l "Layout" -c "UVMP_Layout" UVMP_LayoutBT;
+        UVMP_Green("UVMP_LayoutBT");
+        //sub tabs: the last Layout's result / numbers of the selection as it lies
+        //-cr 1: the pages follow the panel's width (without it the widest child set the width
+        //and the whole Layout tab got a horizontal scroll bar)
+        tabLayout -cr 1 -sc "UVMP_SubTabChanged" UVMP_SubTabs;
+            columnLayout -adj 1 -rowSpacing 2 UVMP_ResultCL;
+            setParent ..;
+            columnLayout -adj 1 -rowSpacing 4 UVMP_InfoPage;
+                text -l "Measures the shells that are selected, as they lie now (nothing is moved). Whole objects: all their shells; UVs / faces / shells: the whole shells they touch. Map size and padding: from the settings above. Hover a row's name for what it means."
+                    -al "left" -ww 1 -w 100 -h 16 UVMP_InfoTX;    //-w: small minimum; height from fit_rows
+                rowLayout -nc 2 -adj 1 -cat 1 "left" 2;
+                    checkBox -l "Update on selection" -v (UVMP_OptInt("InfoAuto", 1))
+                        -ann "On: the numbers follow the selection while this tab is open (big selections leave Gap to Get). Off: click Get."
+                        -cc "UVMP_SaveOptions; UVMP_InfoLater" UVMP_InfoAutoCB;
+                    string $getBT = `button -w 70 -h 26 -l "Get" -c "UVMP_Info(0)"
+                        -ann "Measure the selected shells now (all rows, Gap too)"`;
+                    UVMP_Green($getBT);
+                setParent ..;
+                separator -h 6 -style "in";
+                columnLayout -adj 1 -rowSpacing 2 UVMP_InfoCL;
+                setParent ..;
+            setParent ..;
+        setParent ..;
+    setParent ..;
+}
+
+//Sub tab of Layout switched: remembered; Selection Info measures what is selected now
+global proc UVMP_SubTabChanged()
+{
+    if (`tabLayout -exists UVMP_SubTabs`) optionVar -iv UVMP_SubTab `tabLayout -q -selectTabIndex UVMP_SubTabs`;
+    UVMP_InfoLater();
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

@@ -1,0 +1,120 @@
+//UV Max Power - Layout tab: Layout, and the rows of Layout Result (also used by Selection Info).
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//---------------------------------------------------------------- actions
+global proc UVMP_Layout()
+{
+    UVMP_SaveOptions();
+    string $groups = UVMP_PyList(UVMP_Sets("group"));
+    string $pins = UVMP_PyList(UVMP_Sets("pin"));
+    string $step = `optionMenu -q -v UVMP_StepOM`;
+    $step = substitute("[^0-9]+", $step, "");
+    string $map = `optionMenu -q -v UVMP_MapOM`;
+    string $packer = UVMP_PackerName();
+    float $together = UVMP_OptInt("KeepParts", 0) / 100.0;
+    string $call = "run_layout(" + $groups
+        + ", auto=" + (`checkBox -q -v UVMP_AutoCB` ? "True" : "False")
+        + ", rotate=" + (`checkBox -q -v UVMP_RotateCB` ? "True" : "False")
+        + ", rotate_step=" + $step
+        + ", scale=" + (`checkBox -q -v UVMP_ScaleCB` ? "True" : "False")
+        + ", padding_px=" + `intField -q -v UVMP_PaddingIF`
+        + ", margin_px=" + `intField -q -v UVMP_MarginIF`
+        + ", map_size=" + $map
+        + ", packer='" + $packer + "'"
+        + ", budget=" + `intField -q -v UVMP_TimeIF`
+        + ", together=" + $together
+        + ", pin_sets=" + $pins + ")";
+    waitCursor -state on;
+    string $msg = UVMP_Python($call);
+    waitCursor -state off;
+    if ($msg == "") $msg = "Error\tLayout failed, see Script Editor.";
+    global string $gUVMP_Result;
+    global string $gUVMP_ResultBase;
+    $gUVMP_Result = $msg;
+    $gUVMP_ResultBase = $msg;
+    if (`tabLayout -exists UVMP_SubTabs`)       //show the result
+    {
+        tabLayout -e -selectTabIndex 1 UVMP_SubTabs;
+        optionVar -iv UVMP_SubTab 1;
+    }
+    UVMP_ShowResult();
+    UVMP_Refresh();
+    UVMP_SyncSelection(0);
+    if (`gmatch $msg "Error*"`) UVMP_Status("Layout failed, see Result.");
+    else UVMP_Status("Layout done, see Result.");
+}
+
+//Result frame of the Layout tab: one row per line 'Label<TAB>value' of run_layout (kept until the
+//next Layout, also when the panel is rebuilt)
+global proc UVMP_ShowResult()
+{
+    global string $gUVMP_Result;
+    if (!`columnLayout -exists UVMP_ResultCL`) return;
+    UVMP_ShowRows("UVMP_ResultCL", ($gUVMP_Result == "") ? "\tNo layout yet." : $gUVMP_Result);
+    UVMP_ShowChoices();
+}
+
+//Rows 'Label<TAB>value' (one per line) into a columnLayout, replacing what it showed (Result, Info)
+global proc UVMP_ShowRows(string $layout, string $msg)
+{
+    if (!`columnLayout -exists $layout`) return;
+    string $col = `columnLayout -q -fullPathName $layout`;
+    string $kids[] = `columnLayout -q -childArray $layout`;
+    for ($k in $kids) deleteUI ($col + "|" + $k);
+    setParent $col;
+    string $lines[];
+    tokenize $msg "\n" $lines;
+    for ($line in $lines)
+    {
+        string $label = `match "^[^\t]*" $line`;
+        string $value = (size($line) > size($label)) ? `substring $line (size($label) + 2) (size($line))` : "";
+        if ($label == "Warning" || $label == "Note" || $label == "Error")
+        {
+            //long text: own row, wrapped (core.fit_rows sets the height for the real width)
+            text -l ($label + ": " + $value) -al "left" -ww 1 -w 100 -h 16 -fn "smallBoldLabelFont";
+        }
+        else
+        {
+            //values wrap (up to 2 lines) and ask for little width, so a long one never widens the
+            //panel (a non-wrapping value made the Layout tab scroll sideways)
+            int $h = 16;       //one line; core.fit_rows makes it taller when the text needs it
+            //the main number (+ Padding): bold, MAX green (Qt rich text in the label)
+            if ($label == "+ Padding")
+            {
+                string $pct = `match "^[^ ]*" $value`;
+                string $rest = `substring $value (size($pct) + 1) (size($value))`;
+                $value = "<b><font color=\"" + UVMP_GreenHex() + "\">" + $pct + "</font></b>" + $rest;
+            }
+            string $help = UVMP_RowHelp($label);
+            rowLayout -nc 2 -adj 2 -cw 1 70 -h $h -rowAttach 1 "top" 0 -rowAttach 2 "top" 0 -ann $help;
+                text -l $label -al "left" -fn "boldLabelFont" -ann $help;
+                text -l $value -al "left" -ww 1 -w 60 -h $h -ann $help;
+            setParent ..;
+        }
+    }
+    //text longer than the real width goes on to the next line (Qt measures it; again on resize),
+    //and every text sits at the top so a name and its value share a line
+    UVMP_Python("fit_rows('" + $col + "')");
+}
+
+//What a row of Result / Selection Info means (tooltip of the row)
+global proc string UVMP_RowHelp(string $label)
+{
+    if ($label == "Shells") return "UV shells counted; pieces = blocks that move as one (a stack of overlapping shells, a group); stacks = shells lying on top of each other.";
+    if ($label == "Coverage") return "Part of the 0-1 tile under the shells (UV area only). A stack or an overlap counts once, parts out of the tile do not count.";
+    if ($label == "+ Padding") return "Part of the 0-1 tile in use when the padding is counted too: each shell grown by half the Shell padding, plus the Tile padding border. Packed as tight as possible = close to 100%; the rest is real free space.";
+    if ($label == "Gap") return "Space between neighbouring pieces in pixels of the Map size: the smallest one, and the usual one (nearest neighbour of each piece).";
+    if ($label == "Texel") return "Average texel density of these shells: pixels per cm (Maya's internal unit) and per m, for the Map size.";
+    if ($label == "Outside") return "Shells lying fully out of the 0-1 tile (UDIM copies, overlap copies...).";
+    if ($label == "Time") return "Seconds the layout / the measure took.";
+    if ($label == "Results") return "Layouts kept by the MAX packer: click a thumbnail to apply it.";
+    if ($label == "Result") return "The kept layout that is applied now.";
+    if ($label == "Tiers") return "Pieces per size class of MAX (size tiers).";
+    return "";
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

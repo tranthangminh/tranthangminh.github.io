@@ -26,7 +26,7 @@ Bản đồ của bộ tool: nằm ở đâu, cài thế nào, chạy theo luồ
 | Tool | Loại | Nằm ở | Mở bằng |
 |---|---|---|---|
 | **MAX Collections** | MEL, tự viết | `maya/scripts/MayaTools/MAX_Collections/` | Shelf → `Max_Collections.mel` |
-| **UV Max Power** (trước là MAX UV Groups) | MEL + Python, tự viết | `maya/scripts/MayaTools/UV_MaxPower/` | Nút UV Max Power cạnh UV Toolkit ở tab UV → `MAX_UVGroups.mel` |
+| **UV Max Power** (trước là MAX UV Groups) | MEL + Python, tự viết | `maya/scripts/MayaTools/MAX_Collections/UVMaxPower/` | Nút UV Max Power cạnh UV Toolkit ở tab UV → `UVMaxPower.mel` |
 | **HS Tool** | Python, của team | `maya/<năm>/scripts/` (`HardSurface_Tool`, `Check_Tools`, `Model_Tools`, `Mirror_Tools`, `Normal_Tools`, `UV_Tools`, `BakeSet_Tools`) | Nút HS Tool cuối panel MAX Collections → `ToolsAroundTheWorld/HSTool_Run.py` → `HardSurfaceTool.GUI()` |
 
 ### 1.2 Các file bat
@@ -66,7 +66,7 @@ Không bao giờ tự ghép `~/Documents/...`. Luôn hỏi Maya, không cần bi
 | Qt 5.6 (2018/2019) bỏ qua khối `<style>` mà Illustrator ghi vào SVG: icon đen hoặc trống | Illustrator: Export As → SVG → Styling: **Presentation Attributes**. Quên thì chạy `Fix SVG icons.bat` (bản cũ vào `%TEMP%\FixSVG_<ngày_giờ>`) |
 | ``trunc(`timerX ...` / $n)`` báo `Invalid call to "trunc"` (cả 2018 lẫn 2027) | Gán kết quả backtick vào biến có kiểu trước rồi mới đưa vào hàm toán |
 | `workspaceControl -minimumHeight` không có trong 2018 | Cờ không chắc thì hỏi `help <lệnh>` trước, như `StartToolCMD` |
-| OpenMaya 2.0 `MItMesh*.next()` trên 2019 trở về trước cần 1 tham số | Hàm `_step(it)` trong `max_uvgroups_unwrap.py` |
+| OpenMaya 2.0 `MItMesh*.next()` trên 2019 trở về trước cần 1 tham số | Hàm `_step(it)` trong `UVMaxPower_MeshData.py` |
 | 2018/2019 không có numpy | Code numpy phải có đường lui. Info / Result của UV Max Power khi đó chỉ ước lượng Coverage ("whole shells"), không có Padding / Gap |
 | `listRelatives` không có `-f` / `-pa` trả tên trơn: object trùng tên báo `More than one object matches name` | Luôn `fullPath=True` hoặc `pa=True` |
 | Maya ghi đường dẫn đầy đủ vào shelf / userPrefs | `_install_paths.ps1` sửa lúc cài (mục 1.2) |
@@ -265,27 +265,35 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 
 ## 4. UV Max Power
 
-Thư mục UV_MaxPower/ (đổi từ MAX_UVGroups/ ngày 01/12). Tên hiển thị là **UV Max Power** (nút, panel, thông báo). Tên bên trong giữ nguyên: file MAX_UVGroups*.mel, max_uvgroups_*.py, proc / optionVar MAXUVG_*, panel MAX_UVGroupsWS, và 2 set gốc MAX_UVGroups / MAX_UVPinned trong scene (đổi thì scene cũ mất group / pin).
+Thư mục `MAX_Collections/UVMaxPower/` (01/12: MAX_UVGroups/ → UV_MaxPower/; 10/12: chuyển vào MAX_Collections, đổi hết tên bên trong). Proc / control / optionVar `UVMP_*`, panel `UVMaxPowerWS`, set gốc trong scene `UVMaxPower_Groups` / `UVMaxPower_Pins` / `UVMaxPower_Locks` (set con vẫn `Group_NN` / `Pin_NN` / `Lock_NN`), plugin `uvMaxPowerSetUVs`. Scene làm bằng bản trước 10/12 không đọc được group / pin / lock cũ (tool chưa public, không chuyển đổi).
 
 ### 4.1 Cấu trúc
 
-- Gốc: `MAX_UVGroups.mel` (launcher), `MAX_UVGroupsLib.mel` (cầu Python `MAXUVG_Python`, `MAXUVG_Status`, `MAXUVG_OptInt`, `MAXUVG_LoadParts`, `MAXUVG_ShouldOpen`), `MAX_UVGroups_UI.mel` (panel `workspaceControl MAX_UVGroupsWS`), `max_uvgroups_core.py` (cửa cho MEL, tự reload khi file đổi).
-- Mỗi tab một thư mục chứa cả MEL lẫn Python: `Unwrap/`, `Groups/`, `Layout/`, `Info/`; dùng chung ở `Common/`. Python import bằng tên trần nhờ `_FOLDERS` / `_FOLDER_OF` trong core.
-- File mới: đặt vào thư mục của tab, thêm vào `_PARTS` + `_FOLDER_OF` (Python) hoặc danh sách `MAXUVG_LoadParts` (MEL). Mọi file dán riêng vào Script Editor đều mở được tool.
+- Gốc: `UVMaxPower.mel` (launcher), `UVMaxPowerLib.mel` (cầu Python `UVMP_Python`, `UVMP_Status`, `UVMP_OptInt`, `UVMP_LoadParts`, `UVMP_ShouldOpen`), `UVMaxPower_Panel.mel` (panel `workspaceControl UVMaxPowerWS`, look chung, `UVMP_UI` dựng 3 tab), `UVMaxPower_Core.py` (cửa cho MEL, tự reload khi file đổi). Python dùng chung: `UVMaxPower_Shells.py` (đọc shell), `UVMaxPower_WriteUV.py` (ghi UV 1 bước undo), `UVMaxPower_SetUVsPlugin.py` (plugin `uvMaxPowerSetUVs`), `UVMaxPower_MeshData.py` (topology mesh / UV, selection thành mesh / face / UV, ghi UV 1 mesh).
+- 3 thư mục ứng với 3 tab: `Unwrap/`, `GroupPin/`, `Layout/`. File đặt tên `<Header>_<Tínhnăng>` (header = khung / phần trong tab, vd `AutoUnwrap_Mirror.py`, `StackPack_Unstack.py`), MEL và Python cùng thư mục.
+- Python là package `UVMaxPower` (`MAX_Collections` nằm trong `sys.path`, `__init__.py` ở gốc và mỗi tab): `from UVMaxPower.Unwrap.AutoUnwrap_Unfold import _unfold`. Core reload tất cả theo thứ tự `_PARTS` (file chỉ import file đứng trước nó).
+- File mới: đặt vào thư mục của tab, thêm vào `_PARTS` (+ hàm cửa trong core nếu MEL gọi) hoặc danh sách `UVMP_LoadParts` (MEL). Mọi file dán riêng vào Script Editor đều mở được tool.
 
 | File | Vai trò |
 |---|---|
-| `Unwrap/MAX_UVGroups_UnwrapUI.mel` | Tab Unwrap: khung Auto Unwrap (3 check box, nút Auto Unwrap + nút info vuông `icons/info.svg` mở cửa sổ các step `MAXUVG_UnwrapStepsWindow`, chữ ở `MAXUVG_UnwrapStepsText`), khung Unwrap (2 nút Straighten grid shells, lặp bằng G, icon trong `icons/`) |
-| `Unwrap/MAX_UVGroups_UnwrapCmd.mel` | `MAXUVG_AutoUnwrap` (14 bước, 1 undo), `MAXUVG_UnwrapStraighten(anyShape)`, `MAXUVG_UnwrapMeshes`. Lệnh mới đặt tên `MAXUVG_Unwrap<Tên>` |
-| `Unwrap/max_uvgroups_unwrap.py` | `sew_soft`, `unfold_meshes`, `close_slits`, `mirror_uvs`, `straighten_grids`, `straighten_selected`, `orient_shells`, `stack_similar`, `pack_shells`, `grid_layout` |
-| `Groups/MAX_UVGroups_Sets.mel`, `_Select.mel` | Group / pin (`Group_01`... dưới `MAX_UVGroups` / `MAX_UVPinned`), chọn theo danh sách, scriptJob |
-| `Groups/max_uvgroups_sets.py` | `assign_shells`, `refresh`, `on_selection`, `select_overlaps`, `set_stats` |
-| `Layout/MAX_UVGroups_Layout.mel` | Option (optionVar `MAXUVG_*`), Layout, Result, 5 mẫu |
-| `Layout/max_uvgroups_layout.py` | `run_layout`, bộ Smart / Maya (`u3dLayout`), `auto_grid` |
-| `Layout/max_uvgroups_raster.py`, `_search.py`, `_tighten.py` | Bộ xếp MAX (numpy): vẽ lưới, tìm scale, mài mép, kéo sát, đo khe |
-| `Layout/max_uvgroups_choices.py` | 5 kết quả `_CHOICES`, hình thu nhỏ, `apply_choice` |
-| `Info/MAX_UVGroups_Info.mel`, `max_uvgroups_info.py` | Selection Info: Shells, Coverage, Padding, Gap, Texel |
-| `Common/max_uvgroups_shells.py`, `_write.py`, `_cmd.py` | Đọc shell, ghi UV 1 bước undo, plugin `maxUVGroupsSetUVs` |
+| `Unwrap/Unwrap_Tab.mel` | Tab Unwrap: khung Auto Unwrap (3 check box, nút Auto Unwrap + nút info vuông `icons/info.svg` mở cửa sổ các step `UVMP_UnwrapStepsWindow`, chữ ở `UVMP_UnwrapStepsText`), khung Unwrap (Planar from Camera, Unfold Inside, check box Planar: snap to axis, Cut / Sew Toggle, Soften Inner Edges), khung Straighten (2 nút Straighten grid shells, icon trong `icons/`, và Straighten border (rectangle outline)), khung Stack / Pack (Unstack, Stack Similar, Pack Meshes), khung Keep Straight (list `UVMP_LockList` mỗi dòng 1 UV shell, Add / Remove, Straighten Locked). Mọi nút lặp bằng G |
+| `Unwrap/AutoUnwrap_Run.mel` | `UVMP_AutoUnwrap` (14 bước, 1 undo), `UVMP_UnwrapMeshes`, progress `UVMP_UnwrapProgress` / `UVMP_UnwrapStep`, cửa sổ step |
+| `Unwrap/Unwrap_Buttons.mel` | `UVMP_UnwrapCutSew`, `UVMP_UnwrapSoftenInner`, `UVMP_UnwrapPython("unfold|planar|border")` (optionVar `UVMP_PlanarSnap`) |
+| `Unwrap/Straighten_Buttons.mel`, `StackPack_Buttons.mel`, `KeepStraight_Buttons.mel` | `UVMP_UnwrapStraighten(anyShape)`; `UVMP_UnwrapPack("unstack|stack|pack")` (đúng hàm của bước 12 / 10-11 / 13-14); `UVMP_Keep*` (Add / Remove / Select / Refresh / Straighten) |
+| `Unwrap/AutoUnwrap_*.py` | `SewSoft` (`sew_soft`), `CloseSlits` (`close_slits`), `Unfold` (`unfold_meshes`, `_unfold_pinned`), `Mirror` (`mirror_uvs`), `Orient` (`orient_shells`) |
+| `Unwrap/Straighten_GridShells.py`, `Straighten_Border.py` | `straighten_grids` (bước 5), `straighten_selected`; `straighten_border_rect` |
+| `Unwrap/StackPack_StackSimilar.py`, `_Unstack.py`, `_PackMeshes.py` | `stack_similar`, `_stacks`; `pack_shells`; `grid_layout` |
+| `Unwrap/Unwrap_PlanarFromCamera.py`, `_UnfoldInside.py`, `_SoftenInnerEdges.py` | `planar_from_camera`, `unfold_inside`, `soften_inner_edges` |
+| `Unwrap/KeepStraight_Straighten.py`, `KeepStraight_Solver.py` | `keep_add`, `keep_remove`, `keep_rows`, `straighten_locked`; bộ giải `arap` (Python thuần, không Maya / numpy) |
+| `GroupPin/GroupPin_Tab.mel` | Tab Group & Pin (`UVMP_GroupPinTab`), khối list `UVMP_SetBlock` |
+| `GroupPin/GroupPin_Sets.mel`, `.py` | Group / pin / lock (`Group_01`... dưới `UVMaxPower_Groups` / `UVMaxPower_Pins` / `UVMaxPower_Locks`), New / Add / Remove / Rename; `assign_shells`, `set_stats` |
+| `GroupPin/GroupPin_SelectFollow.mel`, `.py` | Select UV as, bấm dòng list, chọn theo (`on_selection`, `refresh`), scriptJob |
+| `GroupPin/AutoGroup_Overlapping.mel`, `.py` | `select_overlaps` |
+| `Layout/Layout_Tab.mel`, `Layout_Settings.mel` | Tab Layout (`UVMP_LayoutTab`), option (optionVar `UVMP_*`) |
+| `Layout/Layout_Run.mel`, `Layout_Run.py` | Layout, Result; `run_layout`, bộ Smart / Maya (`u3dLayout`), `auto_grid` |
+| `Layout/Layout_MaxRaster.py`, `_MaxSearch.py`, `_MaxTighten.py` | Bộ xếp MAX (numpy): vẽ lưới, tìm scale, mài mép, kéo sát, đo khe |
+| `Layout/LayoutResult_Choices.mel`, `.py` | 5 kết quả `_CHOICES`, hình thu nhỏ `UVMP_choice_*.png`, `apply_choice` |
+| `Layout/SelectionInfo_Measure.mel`, `.py` | Selection Info: Shells, Coverage, Padding, Gap, Texel |
 
 ### 4.2 Auto Unwrap (14 bước)
 
@@ -293,21 +301,29 @@ Automatic Mapping → cắt UV ở hard edge → may soft edge theo kiểu cây 
 
 - Block ở step 13–14 tính **theo mesh** (object): chọn nhiều mesh thì mỗi mesh một block; chọn 1 mesh (hoặc mesh đã combine) thì nó lấp cả ô 0-1, các mảnh bên trong chỉ được pack vuông ở step 12.
 - Straighten (any shape): bề rộng cột / chiều cao hàng khớp log 50/50 giữa diện tích và kích thước ô (`GRID_FIT_SHAPE`); Unfold 1 chiều chỉ giữ khi giảm méo (`_grid_area_error`).
-- **Progress** (07/12): cửa sổ progress ghi step đang chạy, Esc huỷ giữa các step (`MAXUVG_UnwrapProgress` / `MAXUVG_UnwrapStep`). Thời gian từng step + tổng in ra Script Editor, dừng ở đâu thì warning ghi tên step đó. Không có cửa sổ trong batch (mayapy).
+- **Bước 11 xoay theo chồng** (10/12): mỗi chồng (`_stacks`) xoay một góc, tính từ shell có tâm 3D lớn nhất theo x+y+z (`_centre_sum`, `_turn`). Xoay từng shell thì nửa mirror / bản sao xoay trong 3D có hướng lên khác, bị xoay thêm 180° hay 90°.
+- **Unfold Inside** (10/12): Unfold3D và Legacy Unfold đều giữ UV đã ghim (`polyPinUV`), nên ghim viền shell (cạnh seam / viền mesh), unfold, rồi chỉ bỏ ghim những UV trước đó chưa ghim. Unfold3D lỗi thì Legacy Unfold `-pub 1`.
+- **Planar from Camera** (10/12): `polyProjection` để tách thành shell riêng, rồi ghi lại toạ độ = vị trí world chiếu lên trục phải / lên của camera (snap giống View Flatten), scale theo căn diện tích UV cũ, đặt vào tâm box cũ. Face chưa có UV: lấy texel của phần còn lại của mesh, không có nữa thì lấp 0-1.
+- **Straighten border** (10/12): viền shell lấy từ cạnh seam / viền mesh, nối thành vòng (`_border_loops`; điểm UV nằm 2 lần trên viền thì bỏ qua shell). Vòng ngoài = vòng có diện tích lớn nhất, quay về ngược chiều kim đồng hồ. 4 góc (`_corners`): 4 UV đang chọn nằm trên vòng, không thì 4 góc rẽ trái gắt nhất trong UV (so với điểm cách n/32), cách nhau ít nhất n/8. `_rectangle`: cạnh gần +U nhất nằm theo U, rộng / cao = trung bình 2 cạnh đối diện theo độ dài 3D, scale theo diện tích UV cũ, điểm rải theo độ dài cạnh 3D. Sau đó `_unfold_pinned` (chung với Unfold Inside).
+- **Keep Straight** (10/12, thay Lock Edges): mỗi dòng = 1 UV shell = set `Lock_NN` (root `UVMaxPower_Locks`, kind `lock` của `GroupPin_Sets.mel`) chứa **cạnh giữ thẳng + face của shell đó**. Cạnh seam có 2 bên UV; giữ bên có face trong set, nên không dính shell bên kia; lưu face vì id shell đổi khi Cut / Sew. Add chọn bên cho cạnh seam: (1) shell của UV / face chọn kèm, (2) shell của dòng đang chọn, (3) shell mà nhiều cạnh đang chọn chạm nhất; hoà thì lấy cả 2 bên và báo. Remove: cạnh ra khỏi dòng; không chọn cạnh thì xoá dòng đang chọn; dòng hết cạnh tự xoá. `UVMP_Refresh` gọi `UVMP_KeepRefresh`.
+- **Straighten Locked** (10/12): relax và giữ thẳng **trong 1 lần giải** (`KeepStraight_Solver.arap`, ARAP: mỗi tam giác giữ hình 3D, chỉ được xoay). Đường thẳng nằm sẵn trong ẩn số: mọi điểm của 1 đường U chung 1 biến v, đường V chung 1 biến u (điểm giao thuộc cả 2), nên đường luôn thẳng nhưng được dời, điểm trượt dọc đường; pin của user giữ nguyên. Các bước: Unfold3D tự do (điểm bắt đầu) → xoay shell cho các đường nằm gần U / V (góc ×4, đường vuông góc không lệch nhau; shell có pin thì không xoay) → tách đường ở T / + và góc > `CORNER` 45° (3D), đường đi thẳng qua điểm giao gộp 1 nhóm, nhóm vuông góc (trong `JOINT` 30°) thì 1 U 1 V → giải (local: góc xoay từng tam giác; global: 2 hệ tuyến tính u / v, conjugate gradient, dừng khi không điểm nào dịch quá `SETTLED`) → trả diện tích UV và tâm cũ của shell. Cách xen kẽ Unfold3D + kéo thẳng đã thử: kéo thẳng ép nhánh chéo bẹp lại thay vì xoay đứng, bỏ. Thời gian (shell 1681 / 3721 UV): 2027 0.6 / 1.5 s, 2018 3.5 / 6.4 s.
+- **Grid có tam giác lẻ** (10/12): `_grid_cells` trả (cells, extra): tam giác không ghép được thành ô và n-gon vào extra thay vì bỏ shell. Lưới = mảng ô liền nhau lớn nhất (`_cell_pieces`), cần ≥ `GRID_MIN_COVER` (0.6) diện tích 3D của shell. Rectangle: ô thiếu chấp nhận khi 4 góc đều thuộc face extra (quad chia quạt). UV ngoài lưới (`g["free"]`) unfold với lưới ghim (`_unfold_pinned`) ngay sau lần đặt lưới đầu và ở cuối; unfold 1 chiều chạy trên cả shell. Một code cho bước 5 và 2 nút.
+- **Vùng face** (10/12): vùng chọn tách thành từng mảng nối nhau bằng cạnh UV (`_uv_pieces`, không vượt seam), mỗi mảng làm riêng. Grid: nhiều mảng cùng shell thì tâm mỗi mảng xoay quanh tâm shell theo góc snap trung bình (`g["turn"]`). `straighten_selected` / `straighten_border_rect` đọc face đang chọn (`_face_items`). Grid: `_straighten(region=...)` dựng lưới chỉ từ face trong vùng (`_shell_data(with_ids=True)`), `g["shell"]` = cả shell, phần ngoài vùng là `free` và được unfold với lưới ghim như tam giác lẻ. Border: `_border_loops(region=...)` lấy viền vùng (cạnh giữa face trong và ngoài vùng, seam, viền mesh), diện tích theo vùng, unfold cả shell với viền chữ nhật ghim.
+- **Progress** (07/12): cửa sổ progress ghi step đang chạy, Esc huỷ giữa các step (`UVMP_UnwrapProgress` / `UVMP_UnwrapStep`). Thời gian từng step + tổng in ra Script Editor, dừng ở đâu thì warning ghi tên step đó. Không có cửa sổ trong batch (mayapy).
 - **Unfold3D lỗi** (07/12): `u3dUnfold` có thể báo "Unfold3D process error" (mayapy 2018 lỗi với mọi mesh từ khoảng 700 face). Trước đây cả chuỗi dừng ở step 3. Giờ `_unfold` thử Unfold3D, lỗi thì dùng Legacy Unfold (`unfold`) cho mesh đó + warning; cả hai lỗi thì giữ mảnh như lúc project, vẫn chạy tiếp (step 3 `unfold_meshes`, step 4 `close_slits`).
 - **Mesh dày** (07/12): stack similar so điểm bằng lưới ô `tol` (`_all_near`, trước là so mọi điểm với mọi điểm); đọc face bằng 2 mảng `getVertices` / `getAssignedUVs` (`_faces`) thay vì iterator `getUVIndex`; zip khe không còn `list.remove`; `apply_uvs` đọc polyTweakUV qua API và ghi theo dải `uvTweak[a:b]` (trước 1 getAttr + 1 setAttr mỗi UV), vẫn 1 bước undo. 160k face trên 2027: 210 s → 48 s, UV ra y như cũ.
 
 ### 4.3 Group, pin, Layout
 
 - Group theo **face**, không theo id shell (id đổi khi cắt / may). 1 shell chỉ ở 1 group và 1 pin; New / Add / Remove đi qua `assign_shells()` (1 bước undo, xoá set rỗng).
-- scriptJob khi panel mở (gắn `-parent MAXUVG_MainForm`): `SelectionChanged` → `on_selection`; lần chọn lại của panel tắt ghi undo bằng `undoInfo -stateWithoutFlush 0`. `Undo` / `Redo` chỉ đếm lại.
+- scriptJob khi panel mở (gắn `-parent UVMP_MainForm`): `SelectionChanged` → `on_selection`; lần chọn lại của panel tắt ghi undo bằng `undoInfo -stateWithoutFlush 0`. `Undo` / `Redo` chỉ đếm lại.
 - **Shell padding** = khe giữa shell; **Tile padding** = khe tới mép 0-1 (px theo Map size).
 - **4 bộ xếp:** MAX (exact, khít nhất, giữ ghim, cần numpy), MAX (size tiers), Smart, Maya (1 lượt `u3dLayout`). Chỉ bộ MAX giữ được ghim.
 - Layout theo vùng chọn: chọn object thì xếp mọi shell; chọn UV / face / shell thì chỉ các khối chạm tới. Group giữ bằng mesh tạm nối cầu mỏng, `u3dLayout`, rồi áp phép biến đổi lên UV thật; tự kiểm đè nhau, khối lỗi xếp lại bằng bao lồi (tối đa 3 lượt).
 - `u3dLayout -res` là độ phân giải lưới tính, không phải cỡ texture. Không truyền `-ls`.
 - Lưới bộ MAX (`auto_grid`): ô ≥ 1px, khoảng 512 ô, tối đa 1024. Mask nở hình vuông (`_dilate`).
-- Coverage (Result và Info): `max_uvgroups_info.coverage()`, lưới 2048, chỗ đè tính 1 lần.
-- Đổi heuristic bộ MAX: `orders()` / `_mutate` (search), `_place` (raster), `auto_grid()`, hằng `STEPS`, `POLISH_*`, `VARIANT_SHARE`, `TOGETHER`. `max_uvgroups_raster.DEBUG = True` để in từng lượt.
+- Coverage (Result và Info): `SelectionInfo_Measure.coverage()`, lưới 2048, chỗ đè tính 1 lần.
+- Đổi heuristic bộ MAX: `orders()` / `_mutate` (search), `_place` (raster), `auto_grid()`, hằng `STEPS`, `POLISH_*`, `VARIANT_SHARE`, `TOGETHER`. `Layout_MaxRaster.DEBUG = True` để in từng lượt.
 
 ## 5. HS Tool (code của team)
 
@@ -352,8 +368,8 @@ Không có mạng công ty: MAX Collections bỏ qua update (chỉ chậm lần 
 
 - Quy tắc code: `D:\Installer\Rules for AI\_RULE-maya-mel.md`.
 - Lib chỉ chứa proc, cộng dòng nạp ở cuối. File con chỉ chứa proc, cộng dòng chạy riêng ở cuối. Code chạy ngay khi source thì để ở launcher hoặc script cho nút.
-- Tên file: `<Tool>_<Phần>.mel`; Python `max_uvgroups_<phần>.py`. Launcher và Lib giữ tên cũ (shelf, installer, layout dock gọi đúng tên). File con mới thì thêm vào `MAX_LoadPartsCMD` / `MAXUVG_LoadParts`.
-- Sửa giao diện tab → `<Tab>UI.mel`; sửa lệnh nút → `<Tab>Cmd.mel`.
+- Tên file: `<Tool>_<Phần>.mel`; UV Max Power: `<Header>_<Tínhnăng>.mel` / `.py` trong thư mục tab. Launcher và Lib giữ tên (shelf, installer, layout dock gọi đúng tên). File con mới thì thêm vào `MAX_LoadPartsCMD` / `UVMP_LoadParts` (Python: `_PARTS` trong `UVMaxPower_Core.py`).
+- Sửa giao diện tab → `<Tab>UI.mel`; sửa lệnh nút → `<Tab>Cmd.mel` (UV Max Power: `<Tab>_Tab.mel`, `<Header>_Buttons.mel`).
 - Không tự tăng `SYS_Version.mel`.
 - **Ghi docs:**
   - CHANGELOG: dưới `## [Unreleased]` → `### <ngày>` → `#### <thay đổi>`, 1–3 dòng: sửa gì, vì sao.

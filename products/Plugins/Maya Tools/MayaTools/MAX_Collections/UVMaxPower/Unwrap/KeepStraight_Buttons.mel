@@ -1,0 +1,91 @@
+//UV Max Power - Unwrap tab, Keep Straight frame: Add / Remove of kept edges (one row per UV shell,
+//kind "lock" of GroupPin_Sets.mel), clicking a row, Straighten Locked.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//KEEP STRAIGHT frame: rows are objectSets Lock_NN under UVMaxPower_Locks holding the kept edges and
+//the faces of their UV shell (so a seam edge is kept on that shell's side only, see
+//Unwrap/KeepStraight_Straighten.py). Rows are made and deleted by Add / Remove, never named by hand.
+
+//Add: the selected edges into the row of their UV shell. One undo step.
+global proc UVMP_KeepAdd()
+{
+    string $root = UVMP_Root("lock");
+    undoInfo -openChunk -chunkName "MAX Keep Straight add";
+    string $msg = UVMP_Python("keep_add(" + UVMP_PyList(UVMP_Picked("lock")) + ", "
+        + UVMP_PyList(UVMP_Sets("lock")) + ", '" + $root + "')");
+    undoInfo -closeChunk;
+    UVMP_KeepRefresh();
+    repeatLast -ac "UVMP_KeepAdd()" -acl "Keep Straight add";
+    if ($msg == "") $msg = "Keep Straight add failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//Remove: the selected edges out of their rows (the picked rows only, when some are picked); no
+//edge selected: the picked rows are deleted. Rows left without edges are deleted. One undo step.
+global proc UVMP_KeepRemove()
+{
+    undoInfo -openChunk -chunkName "MAX Keep Straight remove";
+    string $msg = UVMP_Python("keep_remove(" + UVMP_PyList(UVMP_Picked("lock")) + ", "
+        + UVMP_PyList(UVMP_Sets("lock")) + ")");
+    undoInfo -closeChunk;
+    UVMP_KeepRefresh();
+    if ($msg == "") $msg = "Keep Straight remove failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//Click in the list: select the kept edges of the picked rows
+global proc UVMP_KeepSelect()
+{
+    string $edges[];
+    for ($s in UVMP_Picked("lock"))
+    {
+        if (!`objExists $s`) continue;
+        string $members[] = `sets -q $s`;
+        if (size($members)) $edges = stringArrayCatenate($edges, `filterExpand -sm 32 -ex 0 $members`);
+    }
+    if (!size($edges)) return;
+    global int $gUVMP_Quiet;
+    $gUVMP_Quiet = 1;
+    select -r $edges;
+    $gUVMP_Quiet = 0;
+    UVMP_Status("");
+}
+
+//Rows "pCube1  UV 3  (12 edges)", the set name as tag; picked rows stay picked
+global proc UVMP_KeepRefresh()
+{
+    string $list = UVMP_ListName("lock");
+    if (!`textScrollList -exists $list`) return;
+    string $sets[] = UVMP_Sets("lock");
+    string $picked[] = `textScrollList -q -selectUniqueTagItem $list`;
+    string $lines[];
+    if (size($sets)) tokenize (UVMP_Python("keep_rows(" + UVMP_PyList($sets) + ")")) "\n" $lines;
+    textScrollList -e -ra $list;
+    for ($line in $lines)
+    {
+        string $f[];
+        tokenize $line "\t" $f;
+        if (size($f) == 2) textScrollList -e -a $f[1] -uniqueTag $f[0] $list;
+    }
+    for ($p in $picked) if (`objExists $p`) catchQuiet(`textScrollList -e -selectUniqueTagItem $p $list`);
+}
+
+//Straighten Locked: the picked rows, else the selected edges, else every row of the selected
+//meshes (Unwrap/KeepStraight_Straighten.py straighten_locked). One undo step, the selection stays.
+global proc UVMP_KeepStraighten()
+{
+    string $keep[] = `ls -sl -l`;
+    undoInfo -openChunk -chunkName "MAX Straighten Locked";
+    string $msg = UVMP_Python("straighten_locked(" + UVMP_PyList(UVMP_Picked("lock")) + ", "
+        + UVMP_PyList(UVMP_Sets("lock")) + ")");
+    undoInfo -closeChunk;
+    if (size($keep)) select -r $keep;
+    if ($msg == "") $msg = "Straighten locked failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

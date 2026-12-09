@@ -1,0 +1,269 @@
+//UV Max Power - Group & Pin tab, Groups / Pins: kinds (group, pin, and the Keep Straight rows of the
+//Unwrap tab), root sets, names, New / Add / Remove (whole shells, one set per kind per shell),
+//Rename, Ungroup / Unpin, empty sets, the lists.
+//- A group is an objectSet of FACES (Group_01...), member of the set UVMaxPower_Groups; a pin the same
+//  (Pin_01...) in UVMaxPower_Pins. Faces, not shell ids: shell ids change when UVs are cut / sewn.
+//  A shell belongs to a group / pin when one of its faces is in it; it is in one of each at most.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//---------------------------------------------------------------- kinds: "group", "pin", "lock" (edges, Unwrap tab)
+global proc string UVMP_RootName(string $kind)
+{
+    if ($kind == "lock") return "UVMaxPower_Locks";
+    return ($kind == "pin") ? "UVMaxPower_Pins" : "UVMaxPower_Groups";
+}
+
+global proc string UVMP_Prefix(string $kind)
+{
+    if ($kind == "lock") return "Lock_";
+    return ($kind == "pin") ? "Pin_" : "Group_";
+}
+
+global proc string UVMP_ListName(string $kind)
+{
+    if ($kind == "lock") return "UVMP_LockList";
+    return ($kind == "pin") ? "UVMP_PinList" : "UVMP_List";
+}
+
+global proc string UVMP_Word(string $kind)
+{
+    if ($kind == "lock") return "lock";
+    return ($kind == "pin") ? "pin" : "group";
+}
+
+//Root set of a kind (created when missing)
+global proc string UVMP_Root(string $kind)
+{
+    string $root = UVMP_RootName($kind);
+    if (!`objExists $root` || `nodeType $root` != "objectSet")
+        $root = `sets -empty -name $root`;
+    return $root;
+}
+
+global proc string[] UVMP_Sets(string $kind)
+{
+    string $sets[];
+    string $root = UVMP_RootName($kind);
+    if (!`objExists $root`) return $sets;
+    string $members[] = `sets -q $root`;
+    for ($m in $members)
+        if (`nodeType $m` == "objectSet") $sets[size($sets)] = $m;
+    return sort($sets);
+}
+
+global proc string UVMP_NextName(string $kind)
+{
+    string $prefix = UVMP_Prefix($kind);
+    int $i = 1;
+    string $name = $prefix + "01";
+    while (`objExists $name`)
+    {
+        $i++;
+        $name = $prefix + (($i < 10) ? "0" : "") + $i;
+    }
+    return $name;
+}
+
+//Faces of the current selection (UVs, UV shells, edges, vertices, faces or whole objects)
+global proc string[] UVMP_SelectedFaces()
+{
+    string $faces[];
+    string $sel[] = `ls -selection`;
+    if (!size($sel)) return $faces;
+    $faces = `polyListComponentConversion -toFace $sel`;
+    return $faces;
+}
+
+//Take faces out of every set of a kind (a face belongs to one group / one pin only)
+global proc UVMP_RemoveFromAll(string $kind, string $faces[])
+{
+    for ($s in UVMP_Sets($kind)) sets -remove $s $faces;
+}
+
+//Set names picked in a list (the list shows labels, every row carries its set name as tag)
+global proc string[] UVMP_Picked(string $kind)
+{
+    string $picked[];
+    string $list = UVMP_ListName($kind);
+    if (`textScrollList -exists $list`) $picked = `textScrollList -q -selectUniqueTagItem $list`;
+    return $picked;
+}
+
+//---------------------------------------------------------------- group / pin actions
+//New / Add / Remove: whole UV shells of the selection (UVMaxPower_Core.assign_shells).
+//A shell is in one group and one pin at most: shells in another set of the kind are moved,
+//sets left without shells are deleted. Returns the set that got the shells ("" = none).
+global proc string UVMP_Assign(string $kind, string $target, string $mode)
+{
+    string $root = ($mode == "add") ? UVMP_Root($kind) : "";
+    string $r = UVMP_Python("assign_shells(" + UVMP_PyList(UVMP_Sets($kind)) + ", '" + $target
+        + "', '" + $root + "', '" + UVMP_Word($kind) + "', '" + $mode + "')");
+    if ($r == "")
+    {
+        UVMP_Status("Failed, see Script Editor.");
+        return "";
+    }
+    string $set = `match "^[^\t]*" $r`;
+    string $msg = substring($r, size($set) + 2, size($r));
+    if ($kind == "pin" && $mode == "add" && $set != "") $msg += " Only the MAX packer keeps pins.";
+    UVMP_Refresh();
+    if ($set != "") UVMP_PickInList($kind, $set);
+    UVMP_SyncSelection(0);
+    UVMP_Status($msg);
+    return $set;
+}
+
+//New group / New pin. Registered for Repeat Last (G): select other shells, G makes the next one.
+global proc UVMP_NewSet(string $kind)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel))
+    {
+        UVMP_Status("Select UVs / shells / faces to " + UVMP_Word($kind) + " first.");
+        return;
+    }
+    UVMP_Assign($kind, UVMP_NextName($kind), "add");
+    repeatLast -ac ("UVMP_NewSet(\"" + $kind + "\")") -acl ("New UV " + UVMP_Word($kind));
+}
+
+//The row Add / Rename work on: the only picked row, or the row clicked last when several are lit
+global proc string UVMP_TargetRow(string $kind)
+{
+    global string $gUVMP_Clicked[];
+    int $k = ($kind == "pin") ? 1 : 0;
+    string $picked[] = UVMP_Picked($kind);
+    if (size($picked) == 1) return $picked[0];
+    if (size($picked) > 1 && size($gUVMP_Clicked) > $k && stringArrayContains($gUVMP_Clicked[$k], $picked))
+        return $gUVMP_Clicked[$k];
+    return "";
+}
+
+global proc UVMP_AddTo(string $kind)
+{
+    string $target = UVMP_TargetRow($kind);
+    string $sel[] = `ls -selection`;
+    if ($target == "" || !size($sel))
+    {
+        UVMP_Status("Pick ONE " + UVMP_Word($kind) + " in the list and select the shells to add.");
+        return;
+    }
+    UVMP_Assign($kind, $target, "add");
+}
+
+global proc UVMP_RemoveFrom(string $kind)
+{
+    string $sel[] = `ls -selection`;
+    if (!size($sel))
+    {
+        UVMP_Status("Select the shells to take out of their " + UVMP_Word($kind) + ".");
+        return;
+    }
+    UVMP_Assign($kind, "", "remove");
+}
+
+//Ungroup / Unpin: delete the picked sets, the shells stay where they are
+global proc UVMP_DeleteSets(string $kind)
+{
+    string $picked[] = UVMP_Picked($kind);
+    string $word = UVMP_Word($kind);
+    if (!size($picked))
+    {
+        UVMP_Status("Pick the " + $word + "(s) in the list first.");
+        return;
+    }
+    for ($s in $picked) if (`objExists $s`) delete $s;
+    UVMP_Refresh();
+    UVMP_SyncSelection(0);
+    UVMP_Status("Deleted " + size($picked) + " " + $word + "(s).");
+}
+
+global proc UVMP_RenameSet(string $kind)
+{
+    string $current = UVMP_TargetRow($kind);
+    if ($current == "") return;
+    string $picked[] = {$current};
+    string $answer = `promptDialog -title ("Rename " + UVMP_Word($kind)) -message "New name:" -text $current
+        -button "OK" -button "Cancel" -defaultButton "OK" -cancelButton "Cancel" -dismissString "Cancel"`;
+    if ($answer != "OK") return;
+    string $name = strip(`promptDialog -q -text`);
+    if ($name == "") return;
+    $name = substituteAllString($name, " ", "_");
+    string $new = `rename $picked[0] $name`;
+    UVMP_Refresh();
+    UVMP_PickInList($kind, $new);
+}
+
+//Delete sets that lost all their faces (faces deleted outside the tool). Not run on Undo / Redo:
+//deleting there would add a step and cut the redo chain. Returns how many were deleted.
+global proc int UVMP_DeleteEmpty()
+{
+    int $removed = 0;
+    string $kinds[] = {"group", "pin", "lock"};
+    for ($k in $kinds)
+        for ($s in UVMP_Sets($k))
+        {
+            string $members[] = `sets -q $s`;
+            if (!size($members))
+            {
+                delete $s;
+                $removed++;
+            }
+        }
+    return $removed;
+}
+
+//---------------------------------------------------------------- lists
+global proc UVMP_PickInList(string $kind, string $set)
+{
+    string $list = UVMP_ListName($kind);
+    if (!`textScrollList -exists $list`) return;
+    textScrollList -e -da $list;
+    catchQuiet(`textScrollList -e -selectUniqueTagItem $set $list`);
+}
+
+//Rebuild both lists: "name  (3 shells)", or "(3 shells, 1 also in Group_01)" when a shell is in
+//two sets of the kind (scenes made before the one-set rule). The set name is the row's tag.
+//Also rebuilds the face index that the selection follower uses (UVMaxPower_Core.refresh).
+global proc UVMP_Refresh()
+{
+    if (!`textScrollList -exists UVMP_List`) return;
+    string $groups[] = UVMP_Sets("group");
+    string $pins[] = UVMP_Sets("pin");
+    string $stats = UVMP_Python("refresh(" + UVMP_PyList($groups) + ", " + UVMP_PyList($pins) + ")");
+    string $lines[];
+    tokenize $stats "\n" $lines;
+    string $kinds[] = {"group", "pin"};
+    for ($k in $kinds)
+    {
+        string $list = UVMP_ListName($k);
+        if (!`textScrollList -exists $list`) continue;
+        string $picked[] = `textScrollList -q -selectUniqueTagItem $list`;
+        textScrollList -e -ra $list;
+        for ($s in UVMP_Sets($k))
+        {
+            string $label = $s;
+            for ($line in $lines)
+            {
+                string $f[];
+                tokenize $line "\t" $f;
+                if (size($f) >= 4 && $f[0] == $k && $f[1] == $s)
+                {
+                    $label = $s + "  (" + $f[2] + (($f[2] == "1") ? " shell" : " shells");
+                    if ($f[3] != "0" && size($f) >= 5)
+                        $label += ", " + $f[3] + " also in " + substituteAllString($f[4], ",", ", ");
+                    $label += ")";
+                    break;
+                }
+            }
+            textScrollList -e -a $label -uniqueTag $s $list;
+        }
+        for ($p in $picked) if (`objExists $p`) catchQuiet(`textScrollList -e -selectUniqueTagItem $p $list`);
+    }
+    UVMP_KeepRefresh();       //the Keep Straight list of the Unwrap tab (Unwrap/KeepStraight_Buttons.mel)
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

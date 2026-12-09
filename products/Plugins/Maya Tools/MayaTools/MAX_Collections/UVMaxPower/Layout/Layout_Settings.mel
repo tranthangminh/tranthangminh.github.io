@@ -1,0 +1,83 @@
+//UV Max Power - Layout tab, Map / Layout settings: options (optionVar UVMP_*), map size and padding,
+//the Layout button's label.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//Packer menu items -> run_layout names
+global proc string UVMP_PackerName()
+{
+    string $packers[] = {"raster", "tiers", "smart", "maya"};
+    int $i = `optionMenu -q -sl UVMP_PackerOM`;
+    return $packers[$i - 1];
+}
+
+//Shell padding / tile padding for a map size: 1/256 and 1/512 of the map
+//(4096: 16 / 8, 2048: 8 / 4, 1024: 4 / 2, 512: 2 / 1)
+global proc int[] UVMP_MapPadding(int $map)
+{
+    int $pad = $map / 256;
+    int $mar = $map / 512;
+    if ($pad < 1) $pad = 1;
+    if ($mar < 1) $mar = 1;
+    int $result[] = {$pad, $mar};
+    return $result;
+}
+
+//Map size changed: shell / tile padding follow it (they can still be typed in afterwards)
+global proc UVMP_MapChanged()
+{
+    int $map = `optionMenu -q -v UVMP_MapOM`;
+    int $p[] = UVMP_MapPadding($map);
+    intField -e -v $p[0] UVMP_PaddingIF;
+    intField -e -v $p[1] UVMP_MarginIF;
+    UVMP_SaveOptions();
+}
+
+global proc UVMP_SaveOptions()
+{
+    if (!`checkBox -exists UVMP_AutoCB`) return;
+    optionVar -iv UVMP_Auto `checkBox -q -v UVMP_AutoCB`;
+    if (`checkBox -exists UVMP_AutoSelectCB`) optionVar -iv UVMP_AutoSelect `checkBox -q -v UVMP_AutoSelectCB`;
+    if (`checkBox -exists UVMP_AutoStackCB`)
+    {
+        optionVar -iv UVMP_AutoSelectStack `checkBox -q -v UVMP_AutoStackCB`;
+        checkBox -e -en `checkBox -q -v UVMP_AutoCB` UVMP_AutoStackCB;     //stacks exist only with Auto group on
+    }
+    if (`checkBox -exists UVMP_LockPinsCB`) optionVar -iv UVMP_LockPins `checkBox -q -v UVMP_LockPinsCB`;
+    if (`checkBox -exists UVMP_InfoAutoCB`) optionVar -iv UVMP_InfoAuto `checkBox -q -v UVMP_InfoAutoCB`;
+    optionVar -iv UVMP_Rotate `checkBox -q -v UVMP_RotateCB`;
+    optionVar -iv UVMP_Step `optionMenu -q -sl UVMP_StepOM`;
+    optionVar -iv UVMP_Scale `checkBox -q -v UVMP_ScaleCB`;
+    optionVar -iv UVMP_Padding `intField -q -v UVMP_PaddingIF`;
+    optionVar -iv UVMP_Margin `intField -q -v UVMP_MarginIF`;
+    optionVar -iv UVMP_MapSize `optionMenu -q -sl UVMP_MapOM`;
+    optionVar -iv UVMP_Packer `optionMenu -q -sl UVMP_PackerOM`;
+    optionVar -iv UVMP_Time `intField -q -v UVMP_TimeIF`;
+    optionMenu -e -en `checkBox -q -v UVMP_RotateCB` UVMP_StepOM;
+    if (`intSliderGrp -exists UVMP_PartsSL`)
+    {
+        optionVar -iv UVMP_KeepParts `intSliderGrp -q -v UVMP_PartsSL`;
+        //only the MAX packers place pieces themselves
+        string $packer = UVMP_PackerName();
+        intSliderGrp -e -en ($packer == "raster" || $packer == "tiers") UVMP_PartsSL;
+    }
+    UVMP_LayoutLabel();
+}
+
+//The Layout button says what the picked Packer keeps: every packer keeps groups and stacks
+//(Smart / Maya through the bridged temporary mesh), only the MAX packers keep pins.
+global proc UVMP_LayoutLabel()
+{
+    if (!`button -exists UVMP_LayoutBT` || !`optionMenu -exists UVMP_PackerOM`) return;
+    string $packer = UVMP_PackerName();
+    string $what = "Lays out what is selected: whole objects, or only the picked UVs / faces / shells (with their group and stack). Groups and stacks move as one block.";
+    if ($packer == "raster" || $packer == "tiers")
+        button -e -l "Layout\n(keeps groups and pins)" -ann ($what + " Pinned shells stay where they are.") UVMP_LayoutBT;
+    else
+        button -e -l "Layout\n(keeps groups, NOT pins)" -ann ($what + " Pins are not kept by Maya's packer: use a MAX packer to keep them.") UVMP_LayoutBT;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

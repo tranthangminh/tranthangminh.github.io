@@ -1,0 +1,113 @@
+//UV Max Power - library. Sourcing this file defines the whole tool (it sources the parts below)
+//and opens the panel. Every file of the tool can run on its own (pasted in the Script Editor, or
+//sourced alone): a part file sources this one, this one opens the panel - see the end of the file.
+//The panel is NOT opened while the parts load, in batch mode, nor during the workspace restore at
+//Maya startup (the panel's uiScript sources this file to build the panel it is restoring).
+//Folders: one per tab (Unwrap, GroupPin, Layout), files named Header_Feature (.mel: UI and button
+//commands, .py: the UV math). Next to this file: the launcher, the panel, and the shared Python
+//modules (UVMaxPower_*.py). The Python side is the package UVMaxPower (MAX_Collections on sys.path),
+//called through UVMP_Python -> UVMaxPower_Core.py.
+
+//Was the panel's UI already defined before this file was sourced? (no = first load; with the
+//panel already there that is Maya's startup restore, which must not open it again)
+global int $gUVMP_Loading;            //1 while UVMP_LoadParts sources the parts
+global int $gUVMP_HadUI;
+$gUVMP_HadUI = `exists UVMP_UI`;
+
+global proc string UVMP_Dir()
+{
+    return (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/");
+}
+
+//---------------------------------------------------------------- Python bridge
+//Runs UVMaxPower_Core.<call> and returns its result as a string ("" on error, see Script Editor).
+//The module is reloaded when the .py file changed, so edits work without restarting Maya.
+global proc string UVMP_Python(string $call)
+{
+    //_uvmp* names only: the call runs in __main__ (a script's own variables there must not be overwritten)
+    string $dir = UVMP_Dir();
+    string $cmd = "import sys, os; _uvmp_root = os.path.dirname(r'" + $dir + "'.rstrip('/')); "
+        + "_uvmp_root in sys.path or sys.path.append(_uvmp_root); "
+        + "import UVMaxPower.UVMaxPower_Core as _uvmp; _uvmp_t = os.path.getmtime(os.path.join(r'" + $dir + "', 'UVMaxPower_Core.py')); "
+        + "getattr(_uvmp, '_mtime', None) != _uvmp_t and (getattr(__import__('importlib'), 'reload', None) or reload)(_uvmp); "
+        + "_uvmp._mtime = _uvmp_t; _uvmp._last = str(_uvmp." + $call + ")";
+    if (catch(python($cmd)))
+        return "";
+    string $result = python("_uvmp._last");
+    return $result;
+}
+
+//Python list literal of set names
+global proc string UVMP_PyList(string $names[])
+{
+    string $out = "[";
+    for ($n in $names) $out += "'" + $n + "', ";
+    return ($out + "]");
+}
+
+//Messages go to Maya's command line at the bottom of the main window (no status line in the
+//panel): failures as a warning (yellow, also in the Script Editor), the rest printed.
+global proc UVMP_Status(string $msg)
+{
+    if ($msg == "") return;
+    string $low = tolower($msg);
+    if (`gmatch $low "*fail*"` || `gmatch $low "error*"` || `gmatch $low "select *"` || `gmatch $low "no *"`
+        || `gmatch $low "*cannot*"` || `gmatch $low "*changed since*"`)
+        warning ("UV Max Power: " + $msg);
+    else
+        print ("UV Max Power: " + $msg + "\n");
+}
+
+//---------------------------------------------------------------- options (optionVar UVMP_*)
+global proc int UVMP_OptInt(string $name, int $default)
+{
+    if (`optionVar -exists ("UVMP_" + $name)`) return `optionVar -q ("UVMP_" + $name)`;
+    return $default;
+}
+
+//---------------------------------------------------------------- parts
+//Source one part of the library (a path relative to this file's folder, e.g. "Unwrap/x.mel")
+global proc UVMP_SourcePart(string $file)
+{
+    string $path = UVMP_Dir() + $file;
+    if (!`filetest -f $path`)
+    {
+        warning ("UV Max Power: missing " + $path);
+        return;
+    }
+    eval("source \"" + $path + "\"");
+}
+
+global proc UVMP_LoadParts()
+{
+    //the panel next to this file, then each tab's folder (its MEL files; the Python ones are imported)
+    string $parts[] = {"UVMaxPower_Panel.mel",
+                       "Unwrap/Unwrap_Tab.mel", "Unwrap/AutoUnwrap_Run.mel", "Unwrap/Unwrap_Buttons.mel",
+                       "Unwrap/Straighten_Buttons.mel", "Unwrap/StackPack_Buttons.mel", "Unwrap/KeepStraight_Buttons.mel",
+                       "GroupPin/GroupPin_Tab.mel", "GroupPin/GroupPin_Sets.mel", "GroupPin/GroupPin_SelectFollow.mel",
+                       "GroupPin/AutoGroup_Overlapping.mel",
+                       "Layout/Layout_Tab.mel", "Layout/Layout_Settings.mel", "Layout/Layout_Run.mel",
+                       "Layout/LayoutResult_Choices.mel", "Layout/SelectionInfo_Measure.mel"};
+    //while they load, a part does not source this file again (its own run-alone line, at its end)
+    global int $gUVMP_Loading;
+    int $was = $gUVMP_Loading;
+    $gUVMP_Loading = 1;
+    for ($p in $parts)
+        if (catch(UVMP_SourcePart($p))) warning ("UV Max Power: could not load " + $p);
+    $gUVMP_Loading = $was;
+}
+
+//Open the panel after sourcing this file? Not in batch mode (mayapy), not while the parts load,
+//and not during Maya's startup restore: the panel exists already but its UI was not defined yet
+//(the panel's uiScript is sourcing this file and builds the panel itself right after).
+global proc int UVMP_ShouldOpen()
+{
+    global int $gUVMP_Loading, $gUVMP_HadUI;
+    if (`about -batch` || $gUVMP_Loading) return 0;
+    if (`workspaceControl -exists UVMaxPowerWS` && !$gUVMP_HadUI) return 0;
+    return 1;
+}
+
+//Top-level (the only lines, see the top): define the parts, then open the tool
+UVMP_LoadParts();
+if (UVMP_ShouldOpen()) UVMP_Open();

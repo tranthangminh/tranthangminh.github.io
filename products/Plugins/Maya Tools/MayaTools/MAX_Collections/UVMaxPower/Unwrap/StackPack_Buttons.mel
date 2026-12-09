@@ -1,0 +1,46 @@
+//UV Max Power - Unwrap tab, Stack / Pack frame: Unstack, Stack Similar, Pack Meshes.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//STACK / PACK frame, one undo step each, on the selected meshes (whole meshes, also when components
+//are selected); the selection stays. Same code as the Auto Unwrap steps:
+//  "unstack" = step 12: the mesh's pieces packed into a square at its place (stacks move as one)
+//  "stack"   = steps 10-11: similar shells stacked by moving only, the stacks oriented again
+//  "pack"    = steps 13-14: one scale for all the meshes, each into its block in 0-1
+global proc string UVMP_UnwrapPackWork(string $what, string $meshes[]){
+    string $list = UVMP_PyList($meshes);
+    if ($what == "unstack"){
+        string $n = UVMP_Python("pack_shells(" + $list + ")");
+        return ($n == "") ? "" : ($n + " pieces packed (stacks kept together).");
+    }
+    if ($what == "stack"){
+        string $n = UVMP_Python("stack_similar(" + $list + ")");
+        if ($n == "" || UVMP_Python("orient_shells(" + $list + ", True)") == "") return "";
+        return ($n + " shells stacked on a similar shell.");
+    }
+    string $b[];
+    tokenize (UVMP_Python("grid_layout(" + $list + ")")) " " $b;
+    if (size($b) != 3) return "";
+    return (size($meshes) + " mesh(es) packed into 0-1, biggest " + $b[1] + "x" + $b[1] + " of " + $b[2] + " cells per tile.");
+}
+
+global proc UVMP_UnwrapPack(string $what){
+    string $meshes[] = UVMP_UnwrapMeshes();
+    if (!size($meshes)){
+        warning "UV Max Power: select one or more meshes.";
+        return;
+    }
+    string $keep[] = `ls -sl -l`;
+    string $msg = "";
+    undoInfo -openChunk -chunkName ("MAX UV " + $what);
+    catch($msg = UVMP_UnwrapPackWork($what, $meshes));
+    undoInfo -closeChunk;
+    if (size($keep)) select -r $keep;
+    if ($msg == "") $msg = "Stack / pack failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

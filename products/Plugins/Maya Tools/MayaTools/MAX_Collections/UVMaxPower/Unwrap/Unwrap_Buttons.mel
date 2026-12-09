@@ -1,0 +1,91 @@
+//UV Max Power - Unwrap tab, Unwrap frame: Cut / Sew Toggle, Soften Inner Edges, and the runner of
+//Planar from Camera / Unfold Inside / Straighten border (UVMP_UnwrapPython).
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//CUT / SEW TOGGLE (Unwrap frame, one undo step): selected edges. One of them is a UV seam (more
+//than 2 UVs on it) -> all are made soft and sewn (Move and Sew, its option box settings); none is
+//-> all are cut. The edges stay selected.
+global proc UVMP_UnwrapCutSewWork(string $edges[], int $sew){
+    select -r $edges;
+    if ($sew){
+        //polySoftEdge takes one mesh per call
+        string $done[];
+        for ($e in $edges){
+            string $node = `match "^[^.]*" $e`;
+            if (stringArrayContains($node, $done)) continue;
+            $done[size($done)] = $node;
+            string $mine[];
+            clear $mine;
+            for ($f in $edges) if (`match "^[^.]*" $f` == $node) $mine[size($mine)] = $f;
+            polySoftEdge -a 180 -ch 1 $mine;
+        }
+        select -r $edges;
+        performPolyMapSewMove 0;
+    }
+    else CutUVs;
+    select -r $edges;
+}
+
+global proc UVMP_UnwrapCutSew(){
+    string $edges[] = `filterExpand -sm 32 -ex 1`;
+    if (!size($edges)){
+        warning "UV Max Power: Cut / Sew: select edges.";
+        return;
+    }
+    int $sew = 0;
+    for ($e in $edges){
+        string $uvs[] = `polyListComponentConversion -fe -tuv $e`;
+        $uvs = `ls -fl $uvs`;
+        if (size($uvs) > 2){
+            $sew = 1;
+            break;
+        }
+    }
+    undoInfo -openChunk -chunkName ($sew ? "MAX Sew UV Edges" : "MAX Cut UV Edges");
+    int $failed = catch(UVMP_UnwrapCutSewWork($edges, $sew));
+    undoInfo -closeChunk;
+    if ($failed) UVMP_Status("Cut / Sew failed, see Script Editor.");
+    else UVMP_Status(size($edges) + " edge(s) " + ($sew ? "sewn and softened." : "cut."));
+}
+
+//SOFTEN INNER EDGES (Unwrap frame, one undo step): soft normals on every edge inside the UV shells
+//of the selection (the Unwrap/*.py modules soften_inner_edges); UV seams stay as they are.
+global proc UVMP_UnwrapSoftenInner(){
+    string $keep[] = `ls -sl -l`;
+    undoInfo -openChunk -chunkName "MAX Soften Inner Edges";
+    string $msg = UVMP_Python("soften_inner_edges()");
+    undoInfo -closeChunk;
+    if (size($keep)) select -r $keep;
+    if ($msg == "") $msg = "Soften inner edges failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//UNFOLD INSIDE / PLANAR FROM CAMERA (Unwrap frame) / STRAIGHTEN BORDER (Straighten frame), one undo
+//step each (the Unwrap/*.py modules unfold_inside / planar_from_camera / straighten_border_rect).
+//The selection stays. $what: "unfold", "planar" or "border"; Planar snaps to the nearest front /
+//side / top direction when the check box is on (UVMP_PlanarSnap).
+global proc UVMP_UnwrapPython(string $what){
+    string $keep[] = `ls -sl -l`;
+    string $call = "unfold_inside()";
+    string $name = "Unfold inside";
+    if ($what == "planar"){
+        $call = "planar_from_camera(" + (UVMP_OptInt("PlanarSnap", 1) ? "True" : "False") + ")";
+        $name = "Planar from camera";
+    }
+    if ($what == "border"){
+        $call = "straighten_border_rect()";
+        $name = "Straighten border";
+    }
+    undoInfo -openChunk -chunkName ("MAX " + $name);
+    string $msg = UVMP_Python($call);
+    undoInfo -closeChunk;
+    if (size($keep)) select -r $keep;
+    if ($msg == "") $msg = $name + " failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

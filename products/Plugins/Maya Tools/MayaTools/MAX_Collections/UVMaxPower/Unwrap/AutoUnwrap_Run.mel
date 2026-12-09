@@ -1,0 +1,292 @@
+//UV Max Power - Unwrap tab, Auto Unwrap: the 14 steps (one undo step), the progress window, the
+//steps window of the info button. The Python steps: Unwrap/AutoUnwrap_*.py, StackPack_*.py, Straighten_GridShells.py.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//Mesh transforms (long names) of the selection: objects, their children, or the objects of
+//selected components. Each mesh once, in selection order.
+global proc string[] UVMP_UnwrapMeshes(){
+    string $out[];
+    string $nodes[] = `ls -sl -o -l`;
+    for ($n in $nodes){
+        string $shapes[] = `listRelatives -ad -type "mesh" -f -ni $n`;
+        if (`nodeType $n` == "mesh") $shapes[size($shapes)] = $n;
+        for ($s in $shapes){
+            if (`getAttr ($s + ".intermediateObject")`) continue;
+            string $parent[] = `listRelatives -p -f $s`;
+            if (size($parent) && stringArrayFind($parent[0], 0, $out) < 0) $out[size($out)] = $parent[0];
+        }
+    }
+    return $out;
+}
+
+//AUTO UNWRAP (one undo step), on the selected meshes:
+// 1. Automatic Mapping (polyAutoProjection, Maya's default options)
+// 2. select the hard edges and cut the UVs there
+// 3. sew the soft edges back as a tree (no tube / closed ball), then Unfold (u3dUnfold; a mesh where
+//    Unfold3D fails gets Legacy Unfold, with a warning, and the steps go on)
+// 4. close the slits left inside a piece: the edges that must stay cut are found first (hard edges,
+//    seams between pieces, what keeps a piece flat), the other cut edges of each piece are sewn,
+//    then the mesh is unfolded again (close_slits)
+// 5. straighten grid shells: straight, Unfold along one direction, straight again (check box)
+// 6. the same texel density on every shell (texSetTexelDensity 10 2048, only to even them out)
+// 7. orient the shells: Maya's Orient Shells, then tightest angle and up = +V (orient_shells)
+// 8. unstack the shells (UVUnstackShells)
+// 9. mirror: a symmetric mesh's negative half takes the UVs of the positive half (stacked)
+// 10-12 (check box Stack similar; off = none of them), each mesh on its own:
+// 10. stack similar shells, moved only (stack_similar)
+// 11. orient again, only the stacked shells (orient_shells stacked_only)
+// 12. pack the mesh's pieces (a stack = one piece) into the smallest square, MaxRects (pack_shells)
+// 13-14. one scale for all, each mesh into the smallest block it fits, packed big first; the block of
+//    the biggest mesh starts from the mesh count (100 -> 1x1, 25 -> 2x2, 9 -> 3x3, 4 -> 5x5 cells of
+//    10 per tile) and grows while every mesh still fits in 0-1 (the Unwrap/*.py modules grid_layout)
+//The meshes stay selected at the end; the texel reached is printed (px per scene unit at 2048).
+//Keep the list in the Unwrap tab (Unwrap_Tab.mel) in step with these steps.
+global proc UVMP_AutoUnwrap(){
+    string $meshes[] = UVMP_UnwrapMeshes();
+    if (size($meshes) == 0){
+        warning "UV Max Power: Unwrap: select one or more meshes.";
+        return;
+    }
+    global int $gUVMP_Quiet;
+    global float $gUVMP_UnwrapScale;
+    global string $gUVMP_UnwrapSewn, $gUVMP_UnwrapMirror, $gUVMP_UnwrapBlock, $gUVMP_UnwrapOrient;
+    $gUVMP_UnwrapScale = 1.0;
+    $gUVMP_UnwrapSewn = "";
+    $gUVMP_UnwrapMirror = "";
+    $gUVMP_UnwrapBlock = "";
+    $gUVMP_UnwrapOrient = "";
+    $gUVMP_Quiet = 1;                                     //the panel's selection follower keeps still
+    UVMP_UnwrapProgress(1, $meshes);
+    undoInfo -openChunk -chunkName "MAX Auto Unwrap";
+    int $failed = catch(UVMP_AutoUnwrapSteps($meshes));
+    UVMP_UnwrapStep("");                                  //time of the last step
+    UVMP_UnwrapProgress(0, $meshes);
+    polySelectConstraint -m 0;                              //never leave the constraint on
+    undoInfo -closeChunk;
+    selectMode -object;
+    select -r $meshes;
+    $gUVMP_Quiet = 0;
+    global int $gUVMP_UnwrapCancel;
+    global string $gUVMP_UnwrapAt;
+    if ($gUVMP_UnwrapCancel) warning ("UV Max Power: Unwrap: cancelled before step " + $gUVMP_UnwrapAt + " (Ctrl+Z undoes all of it).");
+    else if ($failed) warning ("UV Max Power: Unwrap: step " + $gUVMP_UnwrapAt + " failed, see Script Editor (Ctrl+Z undoes all of it).");
+    else {
+        string $s[];
+        tokenize $gUVMP_UnwrapSewn " " $s;
+        string $sew = (size($s) >= 2) ? (", " + $s[0] + " soft edges sewn, " + $s[1] + " seams kept cut") : "";
+        global string $gUVMP_UnwrapSlits;
+        if ($gUVMP_UnwrapSlits != "" && $gUVMP_UnwrapSlits != "0") $sew += ", " + $gUVMP_UnwrapSlits + " slit edges sewn";
+        global string $gUVMP_UnwrapStraight;
+        if ($gUVMP_UnwrapStraight != "") $sew += ", " + $gUVMP_UnwrapStraight + " grid shells straightened";
+        if ($gUVMP_UnwrapOrient != "") $sew += ", " + $gUVMP_UnwrapOrient + " shells turned";
+        global string $gUVMP_UnwrapStacked;
+        if ($gUVMP_UnwrapStacked != "") $sew += ", " + $gUVMP_UnwrapStacked + " shells stacked";
+        string $mi[];
+        tokenize $gUVMP_UnwrapMirror " " $mi;
+        if (size($mi) == 2) $sew += ", " + $mi[0] + " mirrored";
+        string $bl[];
+        tokenize $gUVMP_UnwrapBlock " " $bl;
+        if (size($bl) == 3) $sew += ", biggest mesh " + $bl[1] + "x" + $bl[1] + " of " + $bl[2] + " cells per tile";
+        print ("UV Max Power: Unwrap: " + size($meshes) + " mesh(es)" + $sew + ", texel " + (10.0 * $gUVMP_UnwrapScale) + " px per unit at 2048.\n");
+    }
+}
+
+//PROGRESS of Auto Unwrap: a progress window (Esc cancels between steps) and the time of each step
+//printed in the Script Editor, so a long run shows where it is and a stop shows where it stopped.
+//$on 1 = open (prints the mesh / face count), 0 = close. No window in batch mode (mayapy).
+global proc UVMP_UnwrapProgress(int $on, string $meshes[]){
+    global int $gUVMP_UnwrapCancel, $gUVMP_UnwrapCount;
+    global string $gUVMP_UnwrapAt;
+    global float $gUVMP_UnwrapT0;
+    if ($on){
+        $gUVMP_UnwrapCancel = 0;
+        $gUVMP_UnwrapCount = 0;
+        $gUVMP_UnwrapAt = "";
+        $gUVMP_UnwrapT0 = `timerX`;
+        int $faces = 0;
+        for ($m in $meshes){
+            int $f[] = `polyEvaluate -f $m`;
+            $faces += $f[0];
+        }
+        print ("UV Max Power: Unwrap: " + size($meshes) + " mesh(es), " + $faces + " faces.\n");
+        if (!`about -batch`)
+            progressWindow -title "Auto Unwrap" -min 0 -max 15 -progress 0 -status "Starting..." -isInterruptable true;
+        return;
+    }
+    if (!`about -batch`) progressWindow -endProgress;
+    print ("UV Max Power: Unwrap: total " + `timerX -st $gUVMP_UnwrapT0` + " s.\n");
+}
+
+//One step of Auto Unwrap begins: prints the time of the step before, shows $label in the progress
+//window, and stops (error) when Esc was pressed. "" = only print the time of the last step.
+global proc UVMP_UnwrapStep(string $label){
+    global int $gUVMP_UnwrapCancel, $gUVMP_UnwrapCount;
+    global string $gUVMP_UnwrapAt;
+    global float $gUVMP_UnwrapT;
+    if ($gUVMP_UnwrapCancel) return;
+    if ($gUVMP_UnwrapAt != "")
+        print ("UV Max Power: Unwrap: step " + $gUVMP_UnwrapAt + ": " + `timerX -st $gUVMP_UnwrapT` + " s\n");
+    if ($label == "") return;                               //the last one: the name stays for the warning
+    int $batch = `about -batch`;
+    if (!$batch && `progressWindow -q -isCancelled`){
+        $gUVMP_UnwrapCancel = 1;
+        $gUVMP_UnwrapAt = $label;
+        error ("Unwrap: cancelled before step " + $label + ".");
+    }
+    $gUVMP_UnwrapAt = $label;
+    $gUVMP_UnwrapCount++;
+    if (!$batch) progressWindow -e -progress $gUVMP_UnwrapCount -status ("Step " + $label + "   (Esc: cancel)");
+    $gUVMP_UnwrapT = `timerX`;
+}
+
+//The steps of UVMP_AutoUnwrap (kept apart so an error still closes the undo chunk)
+global proc UVMP_AutoUnwrapSteps(string $meshes[]){
+    //1. Automatic Mapping. polyAutoProjection on the faces of each mesh (one mesh per call, it
+    //   refuses several; Maya's default options: 6 planes, layout packed). The menu command
+    //   UVAutomaticProjection depends on the option box and the viewport manip, and made no
+    //   projection when run from a script.
+    UVMP_UnwrapStep("1/14 Automatic Mapping");
+    for ($m in $meshes) polyAutoProjection -lm 0 -pb 0 -ibd 1 -cm 0 -l 2 -sc 1 -o 1 -p 6 -ps 0.2 -ws 0 ($m + ".f[*]");
+    //2. hard edges -> cut UVs. All edges of the meshes, kept only where hard (-m 2 = filter the
+    //   current selection, -sm 1 = hard). Same result as SelectEdgeMask + constraint -m 3, without
+    //   switching the selection mode of the UI (SelectEdgeMask fails when run from a script).
+    UVMP_UnwrapStep("2/14 cut hard edges");
+    string $edges[];
+    for ($m in $meshes) $edges[size($edges)] = $m + ".e[*]";
+    select -r $edges;
+    polySelectConstraint -m 2 -t 0x8000 -sm 1;
+    polySelectConstraint -m 0;
+    string $hard[] = `filterExpand -sm 32`;
+    if (size($hard)) CutUVs;              //several meshes at once (polyMapCut takes one)
+    //3. sew the soft edges back as a tree: a seam that would close a loop (tube, ball) stays cut
+    //   (the Unwrap/*.py modules sew_soft, answer "sewn kept"). Then Unfold flattens the pieces.
+    UVMP_UnwrapStep("3/14 sew soft edges");
+    selectMode -object;
+    global string $gUVMP_UnwrapSewn;
+    $gUVMP_UnwrapSewn = UVMP_Python("sew_soft(" + UVMP_PyList($meshes) + ")");
+    if ($gUVMP_UnwrapSewn == "") error "Unwrap: sewing the soft edges failed, see Script Editor.";
+    UVMP_UnwrapStep("3/14 Unfold");
+    //   Unfold3D per mesh; a mesh where it fails gets Legacy Unfold, with a warning, instead of
+    //   stopping here (the Unwrap/*.py modules unfold_meshes, answer "unfold3d legacy failed";
+    //   it loads the Unfold3D plugin)
+    if (UVMP_Python("unfold_meshes(" + UVMP_PyList($meshes) + ")") == "") error "Unwrap: unfolding failed, see Script Editor.";
+    //4. close the slits left inside a piece (a seam of step 3 that dead-ends inside one piece): the
+    //   edges to keep cut are found first (hard edges, seams between pieces, inside a piece what keeps
+    //   it a flat sheet), every other cut edge of a piece is sewn (= UV shell > contained edges > sew,
+    //   then cut the kept edges again), and those meshes are unfolded again (the Unwrap/*.py modules
+    //   close_slits, answer "slit edges sewn")
+    UVMP_UnwrapStep("4/14 close slits");
+    global string $gUVMP_UnwrapSlits;
+    $gUVMP_UnwrapSlits = UVMP_Python("close_slits(" + UVMP_PyList($meshes) + ")");
+    if ($gUVMP_UnwrapSlits == "") error "Unwrap: closing the slits failed, see Script Editor.";
+    //5. straighten the grid shells (a full rectangle of quads / split quads): straight grid,
+    //   Unfold along one direction, straight again (the Unwrap/*.py modules straighten_grids,
+    //   answer "straightened"). Before the texel density, which evens out the new sizes.
+    global string $gUVMP_UnwrapStraight;
+    $gUVMP_UnwrapStraight = "";
+    if (UVMP_OptInt("UnwrapStraight", 1)){                //check box "Straighten grid shells"
+        UVMP_UnwrapStep("5/14 straighten grid shells");
+        selectMode -object;
+        $gUVMP_UnwrapStraight = UVMP_Python("straighten_grids(" + UVMP_PyList($meshes) + ")");
+        if ($gUVMP_UnwrapStraight == "") error "Unwrap: straightening the grid shells failed, see Script Editor.";
+    }
+    //6. one texel density for every shell (the value itself does not matter, step 13 rescales)
+    UVMP_UnwrapStep("6/14 texel density");
+    selectMode -object;
+    select -r $meshes;
+    ConvertSelectionToUVs;
+    texSetTexelDensity 10 2048;
+    //7. orient: Maya's Orient Shells, then each shell at its tightest angle and the object's up
+    //   (+Y; lying shells +X -> +U) to +V (the Unwrap/*.py modules orient_shells, answer "turned").
+    //   Before the unstack: turned shells may overlap their neighbours.
+    UVMP_UnwrapStep("7/14 orient shells");
+    global string $gUVMP_UnwrapOrient;
+    $gUVMP_UnwrapOrient = UVMP_Python("orient_shells(" + UVMP_PyList($meshes) + ")");
+    if ($gUVMP_UnwrapOrient == "") error "Unwrap: orienting the shells failed, see Script Editor.";
+    //8. unstack the shells
+    UVMP_UnwrapStep("8/14 unstack");
+    select -r $meshes;
+    ConvertSelectionToUVs;
+    UVUnstackShells;
+    //9. mirror after the unstack (it would pull the stacked halves apart again) and before the
+    //   pack (the 2 halves are packed as one piece, no hole left where the negative half was).
+    //   the Unwrap/*.py modules mirror_uvs, answer "mirrored skipped".
+    selectMode -object;
+    global string $gUVMP_UnwrapMirror;
+    if (UVMP_OptInt("UnwrapMirror", 1)){                  //check box "Auto detect mirror meshes"
+        UVMP_UnwrapStep("9/14 mirror");
+        $gUVMP_UnwrapMirror = UVMP_Python("mirror_uvs(" + UVMP_PyList($meshes) + ")");
+        if ($gUVMP_UnwrapMirror == "") error "Unwrap: mirroring the UVs failed, see Script Editor.";
+    }
+    //10-12, check box "Stack similar shells" (off: all three skipped), each mesh on its own (shells of
+    //   different meshes never stack: each mesh is placed as a whole in steps 13-14):
+    //10.  stack similar shells by MOVING only (stack_similar, answer "stacked"); Maya's Stack Similar
+    //    turns shells to fit and would undo the up direction of step 7
+    //11. orient again, only the stacked shells (orient_shells stacked_only)
+    //12. pack each mesh's pieces (a stack = one piece) into the smallest square (pack_shells)
+    global string $gUVMP_UnwrapStacked;
+    $gUVMP_UnwrapStacked = "";
+    if (UVMP_OptInt("UnwrapStack", 1)){
+        string $list = UVMP_PyList($meshes);
+        UVMP_UnwrapStep("10/14 stack similar");
+        $gUVMP_UnwrapStacked = UVMP_Python("stack_similar(" + $list + ")");
+        if ($gUVMP_UnwrapStacked == "") error "Unwrap: stacking similar shells failed, see Script Editor.";
+        UVMP_UnwrapStep("11/14 orient stacked");
+        if (UVMP_Python("orient_shells(" + $list + ", True)") == "") error "Unwrap: orienting the stacked shells failed, see Script Editor.";
+        UVMP_UnwrapStep("12/14 pack shells");
+        if (UVMP_Python("pack_shells(" + $list + ")") == "") error "Unwrap: packing the shells failed, see Script Editor.";
+    }
+    //13-14. one scale for all, blocks grown from the mesh count, packed (the Unwrap/*.py modules
+    //   grid_layout, answer "scale k cells")
+    global string $gUVMP_UnwrapBlock;
+    global float $gUVMP_UnwrapScale;
+    UVMP_UnwrapStep("13-14/14 place meshes");
+    $gUVMP_UnwrapBlock = UVMP_Python("grid_layout(" + UVMP_PyList($meshes) + ")");
+    if ($gUVMP_UnwrapBlock == "") error "Unwrap: placing the meshes failed, see Script Editor.";
+    string $b[];
+    tokenize $gUVMP_UnwrapBlock " " $b;
+    $gUVMP_UnwrapScale = (float)$b[0];
+}
+
+//The steps of UVMP_AutoUnwrap, one per line (keep in step with the Unwrap/*_Buttons.mel files)
+global proc string UVMP_UnwrapStepsText()
+{
+    return ("On the selected meshes (each mesh is one object; its parts stay together):\n"
+        + "1. Automatic Mapping (each mesh)\n"
+        + "2. Select hard edges > Cut UVs\n"
+        + "3. Sew soft edges back (never into a tube / ball) > Unfold\n"
+        + "4. Close slits inside a shell (hard edges stay cut) > Unfold again\n"
+        + "5. Straighten grid shells > Unfold one direction > straighten again\n"
+        + "6. Same texel density for all\n"
+        + "7. Orient shells: tightest angle, up (+Y) to +V\n"
+        + "8. Unstack shells\n"
+        + "9. Mirror: a symmetric mesh's 2 halves share (stack) UVs\n"
+        + "10. Stack similar shells (inside each mesh, moved only)\n"
+        + "11. Orient the stacked shells again\n"
+        + "12. Pack each mesh into a square (fills the gaps, keeps stacks)\n"
+        + "13. One scale for all: the biggest mesh's block starts from the mesh count (100 > 1x1, 25 > 2x2, 9 > 3x3, 4 > 5x5 of 10x10 cells), grows while all fit in 0-1\n"
+        + "14. Each mesh into the smallest block it fits, packed big first\n\n"
+        + "Blocks are per mesh: select several meshes together. One mesh alone fills the 0-1 tile.");
+}
+
+//Info button: the steps in a small window (400 px wide at most), OK closes it. One window only.
+global proc UVMP_UnwrapStepsWindow()
+{
+    string $win = "UVMP_UnwrapStepsWin";
+    if (`window -exists $win`) deleteUI $win;
+    if (`windowPref -exists $win`) windowPref -remove $win;      //always open at 400 px, not a saved size
+    window -t "What Auto Unwrap does" -w 400 -h 380 -mnb 0 -mxb 0 -s 0 $win;
+    string $form = `formLayout`;
+        string $txt = `text -l (UVMP_UnwrapStepsText()) -al "left" -ww 1`;
+        string $ok = `button -l "OK" -h 30 -c ("deleteUI " + $win)`;
+    setParent ..;
+    formLayout -e -af $txt "top" 10 -af $txt "left" 10 -af $txt "right" 10 -ac $txt "bottom" 10 $ok
+        -af $ok "left" 10 -af $ok "right" 10 -af $ok "bottom" 10 $form;
+    showWindow $win;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

@@ -1,0 +1,45 @@
+//UV Max Power - Layout tab, Selection Info: numbers of the selected shells as they lie.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//Measure now. $quick (updates on selection): Gap only for small selections.
+global proc UVMP_Info(int $quick)
+{
+    if (!`columnLayout -exists UVMP_InfoCL`) return;
+    string $map = `optionMenu -q -v UVMP_MapOM`;
+    string $call = "info(padding_px=" + `intField -q -v UVMP_PaddingIF`
+        + ", margin_px=" + `intField -q -v UVMP_MarginIF`
+        + ", map_size=" + $map
+        + ", quick=" + ($quick ? "True" : "False") + ")";
+    if (!$quick) waitCursor -state on;
+    string $msg = UVMP_Python($call);
+    if (!$quick) waitCursor -state off;
+    if ($msg == "") $msg = "Error\tInfo failed, see Script Editor.";
+    UVMP_ShowRows("UVMP_InfoCL", $msg);
+}
+
+//Measure once Maya is idle, when the Info tab is open and Update on selection is on. Many
+//selection changes in a row (dragging, the follower's own reselect) give one measure.
+global proc UVMP_InfoLater()
+{
+    global int $gUVMP_InfoPending;
+    if ($gUVMP_InfoPending) return;
+    if (!`tabLayout -exists UVMP_Tabs` || !`tabLayout -exists UVMP_SubTabs`) return;
+    if (!`checkBox -exists UVMP_InfoAutoCB`) return;
+    if (`tabLayout -q -selectTabIndex UVMP_Tabs` != 3 || `tabLayout -q -selectTabIndex UVMP_SubTabs` != 2) return;
+    if (!`checkBox -q -v UVMP_InfoAutoCB`) return;
+    $gUVMP_InfoPending = 1;
+    evalDeferred -lowestPriority "UVMP_InfoRun()";
+}
+
+global proc UVMP_InfoRun()
+{
+    global int $gUVMP_InfoPending;
+    $gUVMP_InfoPending = 0;
+    UVMP_Info(1);
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

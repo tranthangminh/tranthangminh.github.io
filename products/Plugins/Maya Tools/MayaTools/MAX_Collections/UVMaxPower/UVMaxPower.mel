@@ -1,0 +1,3 @@
+//UV Max Power - launcher (the UV Max Power button in MAX Collections' UV tab). Sourcing the
+//library defines the tool and opens the panel.
+eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

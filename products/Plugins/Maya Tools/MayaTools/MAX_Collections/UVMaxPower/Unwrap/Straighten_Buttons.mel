@@ -1,0 +1,23 @@
+//UV Max Power - Unwrap tab, Straighten frame: Straighten grid shells (rectangle / any shape).
+//Straighten border runs through UVMP_UnwrapPython("border") (Unwrap_Buttons.mel).
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//STRAIGHTEN GRID SHELLS (Unwrap frame, one undo step): the grid shells of the selected meshes, or
+//only the shells of the selected faces / UVs, laid as straight grids (the Unwrap/*.py modules
+//straighten_selected). $anyShape 0 = full rectangles only (like step 5 of Auto Unwrap), 1 = a
+//square grid of any shape. The selection stays.
+global proc UVMP_UnwrapStraighten(int $anyShape){
+    string $keep[] = `ls -sl -l`;
+    undoInfo -openChunk -chunkName "MAX Straighten Grid Shells";
+    string $msg = UVMP_Python("straighten_selected(" + ($anyShape ? "True" : "False") + ")");
+    undoInfo -closeChunk;
+    if (size($keep)) select -r $keep;
+    if ($msg == "") $msg = "Straighten grid shells failed, see Script Editor.";
+    UVMP_Status($msg);
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

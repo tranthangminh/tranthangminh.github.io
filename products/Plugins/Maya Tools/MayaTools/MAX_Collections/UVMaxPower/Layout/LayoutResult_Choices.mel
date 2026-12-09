@@ -1,0 +1,77 @@
+//UV Max Power - Layout tab, Layout Result: the results the MAX packer kept, applying one.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//The results the MAX packer kept (UVMaxPower_Core.choices_info): a thumbnail per result, the
+//applied one lit; click = apply it (one undo step). They wrap to the panel width.
+global proc UVMP_ShowChoices()
+{
+    if (!`columnLayout -exists UVMP_ResultCL`) return;
+    string $info = UVMP_Python("choices_info()");
+    string $lines[];
+    tokenize $info "\n" $lines;
+    if (size($lines) < 2) return;          //one result only: nothing to choose
+    setParent UVMP_ResultCL;
+    flowLayout -wrap 1 -columnSpacing 4 -h 160 UVMP_ChoicesFL;
+    for ($line in $lines)
+    {
+        string $f[];
+        tokenize $line "\t" $f;
+        if (size($f) < 3) continue;
+        string $image = (size($f) >= 4) ? $f[2] : "";
+        int $current = (size($f) >= 4) ? (int)$f[3] : (int)$f[2];
+        string $label = "#" + $f[0] + "  " + $f[1] + "%";
+        string $cmd = "UVMP_ApplyChoice(" + $f[0] + ")";
+        string $ann = "Apply result #" + $f[0] + " (Ctrl+Z goes back). Colours = meshes.";
+        string $b;
+        if ($image != "" && `filetest -f $image`)
+            $b = `iconTextButton -style "iconAndTextVertical" -image $image -l $label -w 124 -h 136 -c $cmd -ann $ann`;
+        else
+            $b = `iconTextButton -style "textOnly" -l $label -w 124 -h 26 -c $cmd -ann $ann`;
+        if ($current) iconTextButton -e -ebg 1 -bgc 0.27 0.45 0.62 $b;
+    }
+    setParent ..;
+    //height: rows of 2 (2 fit at the narrowest panel) - the flow layout does not grow by itself
+    int $rows = (size($lines) + 1) / 2;
+    flowLayout -e -h (140 * $rows) UVMP_ChoicesFL;
+}
+
+global proc UVMP_ApplyChoice(int $number)
+{
+    global string $gUVMP_Result;
+    global string $gUVMP_ResultBase;
+    waitCursor -state on;
+    string $rows = UVMP_Python("apply_choice(" + $number + ")");
+    waitCursor -state off;
+    if ($rows == "" || `gmatch $rows "Error*"`)
+    {
+        UVMP_Status(($rows == "") ? "Failed, see Script Editor." : substitute("^Error\t", $rows, ""));
+        return;
+    }
+    //the Layout report in its order, with the picked result's own rows in place of the old values
+    //(Result #n first; Results dropped: the thumbnails show them)
+    string $new[];
+    tokenize $rows "\n" $new;
+    string $out = $new[0];
+    string $lines[];
+    tokenize $gUVMP_ResultBase "\n" $lines;
+    for ($line in $lines)
+    {
+        string $label = `match "^[^\t]*" $line`;
+        if ($label == "Results") continue;
+        string $put = $line;
+        for ($n in $new)
+            if (`match "^[^\t]*" $n` == $label) $put = $n;
+        $out += "\n" + $put;
+    }
+    $gUVMP_Result = $out;
+    UVMP_ShowResult();
+    UVMP_Refresh();
+    UVMP_SyncSelection(0);
+    UVMP_Status("Result #" + $number + " applied (Ctrl+Z goes back).");
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");
