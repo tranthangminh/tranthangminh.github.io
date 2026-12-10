@@ -22,11 +22,8 @@ global proc UVMP_UnwrapTab()
                     string $autoBT = `button -h 40 -l "Auto Unwrap (per mesh)"
                         -ann "One undo step. More than 100 meshes: the 4 tiles U / V 0-2, 0-1 first. A progress window shows the step (Esc cancels between steps); the time of each step is printed in the Script Editor."
                         -c "UVMP_AutoUnwrap()"`;
-                    string $infoBT = `iconTextButton -w 40 -h 40 -style "iconOnly" -i (UVMP_Dir() + "icons/info.svg")
-                        -ann "What Auto Unwrap does (the steps)" -c "UVMP_UnwrapStepsWindow()"`;
+                    UVMP_InfoButton($autoRow, $autoBT, 40, "What Auto Unwrap does (the steps)", "UVMP_UnwrapStepsWindow()");
                 setParent ..;
-                formLayout -e -af $autoBT "left" 0 -af $autoBT "top" 0 -ac $autoBT "right" 2 $infoBT
-                    -af $infoBT "right" 0 -af $infoBT "top" 0 $autoRow;
                 UVMP_Green($autoBT);
             setParent ..;
         setParent ..;
@@ -113,9 +110,13 @@ global proc UVMP_UnwrapTab()
                     button -h 28 -l "Remove" -c "UVMP_KeepRemove()" -ann "Take the selected edges out (of the picked rows only, when some are picked). No edge selected: delete the picked rows. A row without edges is deleted.";
                 setParent ..; UVMP_Row($lr1, 2);
                 UVMP_RepeatLook($keepAdd);
-                string $straightLock = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Straighten Locked"
-                    -ann "The picked rows (else the selected edges, else every row of the selected meshes): each line of kept edges laid straight on U or V at the shell's texel, where it was. Lines split at corners (L) and joints (T, +); lines meeting square get U and V. The shell is relaxed with those lines kept straight: lines may move and their points slide; only those shells change, their size and place stay. Round loops without a corner are left alone. G repeats it."
-                    -c "UVMP_KeepStraighten()"`;
+                //Straighten Locked (stretches) + square info button on its right: how it works
+                string $lockRow = `formLayout`;
+                    string $straightLock = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Straighten Locked"
+                        -ann "The picked rows (else the selected edges, else every row of the selected meshes): each line of kept edges laid straight on U or V at the shell's texel, where it was. Lines split at corners (L) and joints (T, +); lines meeting square get U and V. The shell is relaxed with those lines kept straight: lines may move and their points slide; only those shells change, their size and place stay. Round loops without a corner are left alone. G repeats it."
+                        -c "UVMP_KeepStraighten()"`;
+                    UVMP_InfoButton($lockRow, $straightLock, 36, "What Straighten Locked does (how to use it, the steps)", "UVMP_KeepStepsWindow()");
+                setParent ..;
                 UVMP_RepeatLookIcon($straightLock);
             setParent ..;
         setParent ..;

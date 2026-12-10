@@ -8,6 +8,9 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ### 2026-12-10
 
+#### UV Max Power: nút info cho Straighten Locked
+- Nút info vuông bên phải Straighten Locked mở cửa sổ "What Straighten Locked does": cách dùng (Add, chọn dòng) và 5 bước. Nút info và cửa sổ giờ dùng chung với Auto Unwrap (`UVMP_InfoButton`, `UVMP_InfoWindow` trong `UVMaxPower_Panel.mel`).
+
 #### UV Max Power: Straighten Locked relax và giữ thẳng cùng lúc
 - Bản trước đặt đường thẳng trước rồi ghim, shell bị ép quanh đường: shell chữ Y bị bẹp nhánh, 57 face lật. Giờ 1 lần giải ARAP (`KeepStraight_Solver.py`, Python thuần, chạy cả 2018): mỗi đường U / V là 1 ẩn số chung nên vẫn thẳng nhưng được dời, điểm trượt; nhánh xoay đứng giữ bề rộng, 0 face lật, méo ít hơn UV gốc. Shell giữ diện tích và chỗ cũ.
 

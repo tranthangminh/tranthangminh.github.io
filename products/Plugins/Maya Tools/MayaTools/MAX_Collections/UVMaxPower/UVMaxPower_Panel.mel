@@ -88,6 +88,33 @@ global proc UVMP_RowEnd(string $unit)
     setParent ..;
 }
 
+//Square info button (icons/info.svg) on the right of $main, which stretches. Call it inside $form
+//(a formLayout holding $main only). Used by Auto Unwrap and Straighten Locked.
+global proc string UVMP_InfoButton(string $form, string $main, int $size, string $ann, string $cmd)
+{
+    string $info = `iconTextButton -p $form -w $size -h $size -style "iconOnly"
+        -i (UVMP_Dir() + "icons/info.svg") -ann $ann -c $cmd`;
+    formLayout -e -af $main "left" 0 -af $main "top" 0 -ac $main "right" 2 $info
+        -af $info "right" 0 -af $info "top" 0 $form;
+    return $info;
+}
+
+//What an info button shows: the text in a small window (400 px wide, $height tall), OK closes it.
+//One window per name, always opened at that size (not a saved one).
+global proc UVMP_InfoWindow(string $win, string $title, string $text, int $height)
+{
+    if (`window -exists $win`) deleteUI $win;
+    if (`windowPref -exists $win`) windowPref -remove $win;
+    window -t $title -w 400 -h $height -mnb 0 -mxb 0 -s 0 $win;
+    string $form = `formLayout`;
+        string $txt = `text -l $text -al "left" -ww 1`;
+        string $ok = `button -l "OK" -h 30 -c ("deleteUI " + $win)`;
+    setParent ..;
+    formLayout -e -af $txt "top" 10 -af $txt "left" 10 -af $txt "right" 10 -ac $txt "bottom" 10 $ok
+        -af $ok "left" 10 -af $ok "right" 10 -af $ok "bottom" 10 $form;
+    showWindow $win;
+}
+
 //MAX Collections' green (UV tools, OK) on a button, when its theme is loaded
 global proc UVMP_Green(string $button)
 {

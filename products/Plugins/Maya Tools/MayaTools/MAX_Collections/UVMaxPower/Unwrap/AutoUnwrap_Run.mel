@@ -269,20 +269,10 @@ global proc string UVMP_UnwrapStepsText()
         + "Blocks are per mesh: select several meshes together. One mesh alone fills the 0-1 tile.");
 }
 
-//Info button: the steps in a small window (400 px wide at most), OK closes it. One window only.
+//Info button: the steps in a small window (UVMP_InfoWindow, UVMaxPower_Panel.mel)
 global proc UVMP_UnwrapStepsWindow()
 {
-    string $win = "UVMP_UnwrapStepsWin";
-    if (`window -exists $win`) deleteUI $win;
-    if (`windowPref -exists $win`) windowPref -remove $win;      //always open at 400 px, not a saved size
-    window -t "What Auto Unwrap does" -w 400 -h 380 -mnb 0 -mxb 0 -s 0 $win;
-    string $form = `formLayout`;
-        string $txt = `text -l (UVMP_UnwrapStepsText()) -al "left" -ww 1`;
-        string $ok = `button -l "OK" -h 30 -c ("deleteUI " + $win)`;
-    setParent ..;
-    formLayout -e -af $txt "top" 10 -af $txt "left" 10 -af $txt "right" 10 -ac $txt "bottom" 10 $ok
-        -af $ok "left" 10 -af $ok "right" 10 -af $ok "bottom" 10 $form;
-    showWindow $win;
+    UVMP_InfoWindow("UVMP_UnwrapStepsWin", "What Auto Unwrap does", UVMP_UnwrapStepsText(), 380);
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

@@ -84,6 +84,34 @@ global proc UVMP_KeepStraighten()
     UVMP_Status($msg);
 }
 
+//How to use Keep Straight and what Straighten Locked does (keep in step with
+//Unwrap/KeepStraight_Straighten.py _straighten_mesh and KeepStraight_Solver.py)
+global proc string UVMP_KeepStepsText()
+{
+    return ("Lays chosen edge lines straight on U or V and relaxes the rest of the UV shell around them. "
+        + "The lines may move and their points slide along them, so the shell lies flat without flipped faces.\n\n"
+        + "How to use:\n"
+        + "1. Select the edges to keep straight > Add. One row per UV shell. "
+        + "A UV seam has two sides: also select a UV / face of the shell you want (or pick its row).\n"
+        + "2. Pick rows (or select edges, or the meshes) > Straighten Locked.\n\n"
+        + "On each shell with kept edges:\n"
+        + "1. Unfold the shell freely (Unfold3D)\n"
+        + "2. Turn the shell so most kept lines are near U or V\n"
+        + "3. Split the kept edges into lines: at corners (over 45 degrees in 3D) and joints (T, +). "
+        + "Lines going straight on through a joint stay one line; lines meeting square get U and V\n"
+        + "4. Relax the shell (ARAP: each face keeps its 3D shape as well as it can) with every line held straight: "
+        + "all its points share one V (a U line) or one U (a V line)\n"
+        + "5. Put the shell back to its UV area and place\n\n"
+        + "Only shells with kept edges change. Pinned UVs stay where they are (that shell is not turned or moved). "
+        + "Round loops without a corner are left alone. One undo step; G repeats it.");
+}
+
+//Info button of Straighten Locked: the text above in a small window
+global proc UVMP_KeepStepsWindow()
+{
+    UVMP_InfoWindow("UVMP_KeepStepsWin", "What Straighten Locked does", UVMP_KeepStepsText(), 440);
+}
+
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
 //Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
 //here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
