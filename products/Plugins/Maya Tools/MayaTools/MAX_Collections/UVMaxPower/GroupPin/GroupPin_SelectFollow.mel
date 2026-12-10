@@ -139,6 +139,7 @@ global proc UVMP_OnSelection()
     UVMP_InfoLater();
     if ($gUVMP_Quiet) return;
     UVMP_SyncSelection(1);
+    UVMP_KeepLight();          //Keep Straight rows of the UV shells selected whole
 }
 
 //scriptJob SceneOpened / NewSceneOpened: the lists show the new scene's sets

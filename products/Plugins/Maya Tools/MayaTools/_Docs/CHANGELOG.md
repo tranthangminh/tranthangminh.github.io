@@ -8,6 +8,14 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ### 2026-12-10
 
+#### UV Max Power: ô Corner angle cho Straighten Locked (mặc định 60°)
+- Góc tách đường (đường gãy hơn góc này trong 3D thì tách thành 2 đường, 1 U 1 V) trước cố định 45°, giờ chỉnh được trong khung Keep Straight, mặc định 60°, nhớ qua optionVar `UVMP_KeepCorner`.
+
+#### UV Max Power: Keep Straight theo selection, Add không gom nhầm shell, Layout Result không trả UV cũ
+- Straighten Locked: chọn cạnh thì thẳng luôn (không cần Add); chọn cả UV shell (kiểu UV Shell của Maya, lưu thành face của shell; hoặc đủ mọi face / UV của shell) thì dùng cạnh đã Add của shell đó; vertex / vài face / vài UV / cả mesh / không chọn gì thì không làm gì. Dòng trong list chỉ sáng khi UV shell của nó được chọn trọn.
+- Add: shell A còn đang chọn (hoặc dòng A còn sáng) khi chọn viền của B thì cạnh seam chung bị gom vào A. Giờ vẫn đếm trên mọi cạnh đang chọn như cũ (cạnh của A, có dính seam với B, dù rời nhiều đoạn: vào A), nhưng UV chọn kèm chỉ quyết khi hoà, dòng sáng không tính.
+- Bấm ảnh Layout Result sau khi đã sửa UV (Straighten, Unfold, kéo tay) trả shell về hình lúc Layout. Giờ báo và bỏ các kết quả cũ.
+
 #### UV Max Power: nút info cho Straighten Locked
 - Nút info vuông bên phải Straighten Locked mở cửa sổ "What Straighten Locked does": cách dùng (Add, chọn dòng) và 5 bước. Nút info và cửa sổ giờ dùng chung với Auto Unwrap (`UVMP_InfoButton`, `UVMP_InfoWindow` trong `UVMaxPower_Panel.mel`).
 

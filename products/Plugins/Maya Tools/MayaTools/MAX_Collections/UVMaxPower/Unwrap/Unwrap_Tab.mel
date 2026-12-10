@@ -103,17 +103,23 @@ global proc UVMP_UnwrapTab()
         UVMP_Frame("Keep Straight", "Frame_unwrapKeep");
             columnLayout -adj 1 -rowSpacing 2;
                 textScrollList -h 90 -ams 1 -sc "UVMP_KeepSelect()"
-                    -ann "One row per UV shell: its kept edges. Click: select them." UVMP_LockList;
+                    -ann "One row per UV shell: its kept edges. A row lights up while its UV shell is selected whole (UV Shell selection, or all its faces / UVs). Click: select its edges." UVMP_LockList;
                 string $lr1 = `formLayout`;
                     string $keepAdd = `button -h 28 -l "Add" -c "UVMP_KeepAdd()"
-                        -ann "Keep the selected edges straight, on their UV shell's side. A seam edge has two sides: select a UV / face of the shell you want with the edges (or pick its row); else the shell most of the selected edges belong to. G repeats it."`;
-                    button -h 28 -l "Remove" -c "UVMP_KeepRemove()" -ann "Take the selected edges out (of the picked rows only, when some are picked). No edge selected: delete the picked rows. A row without edges is deleted.";
+                        -ann "Keep the selected edges straight, on their UV shell's side. A seam edge has two sides: it goes to the shell most of the selected edges belong to (a shell still selected nearby does not pull it). Only the seam two shells share selected: select a UV / face of the shell you want with the edges. G repeats it."`;
+                    button -h 28 -l "Remove" -c "UVMP_KeepRemove()" -ann "Take the selected edges out (of the lit rows only, when some are lit). No edge selected: delete the lit rows (select their UV shell, or click them). A row without edges is deleted.";
                 setParent ..; UVMP_Row($lr1, 2);
                 UVMP_RepeatLook($keepAdd);
+                //corner angle of Straighten Locked (remembered, optionVar UVMP_KeepCorner)
+                string $annCorner = "Straighten Locked splits a line where it turns more than this in 3D (an L corner): the two parts get U and V. Smaller: more corners; larger: gentle bends stay one straight line. Default 60.";
+                UVMP_FieldRow("Corner angle", $annCorner);
+                    intField -w 50 -min 1 -max 179 -v (UVMP_OptInt("KeepCorner", 60))
+                        -cc "optionVar -iv UVMP_KeepCorner #1" -ann $annCorner UVMP_KeepCornerIF;
+                UVMP_RowEnd("degrees");
                 //Straighten Locked (stretches) + square info button on its right: how it works
                 string $lockRow = `formLayout`;
                     string $straightLock = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Straighten Locked"
-                        -ann "The picked rows (else the selected edges, else every row of the selected meshes): each line of kept edges laid straight on U or V at the shell's texel, where it was. Lines split at corners (L) and joints (T, +); lines meeting square get U and V. The shell is relaxed with those lines kept straight: lines may move and their points slide; only those shells change, their size and place stay. Round loops without a corner are left alone. G repeats it."
+                        -ann "Edges selected: those edges at once, on their UV shell's side (no Add needed). Else whole UV shells selected (UV Shell selection, or all their faces / UVs): their kept edges (the lit rows). Anything else, or nothing: nothing is done. Each line laid straight on U or V at the shell's texel, where it was. Lines split at corners (L: turning more than the Corner angle) and joints (T, +); lines meeting square get U and V. The shell is relaxed with those lines kept straight: lines may move and their points slide; only those shells change, their size and place stay. Round loops without a corner are left alone. G repeats it."
                         -c "UVMP_KeepStraighten()"`;
                     UVMP_InfoButton($lockRow, $straightLock, 36, "What Straighten Locked does (how to use it, the steps)", "UVMP_KeepStepsWindow()");
                 setParent ..;

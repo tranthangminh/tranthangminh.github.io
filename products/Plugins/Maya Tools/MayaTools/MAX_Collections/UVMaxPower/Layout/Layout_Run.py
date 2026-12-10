@@ -287,6 +287,8 @@ def layout(clusters, meshes_data, rotate=True, rotate_step=90.0, scale=True,
                 bad = _overlapping_clusters(clusters, newpos)
                 report["overlaps"] = len(bad)
                 _write(newpos, pos)
+                if _CHOICES.get("items"):
+                    _CHOICES["written"] = dict(newpos)    # apply_choice: the UVs must still be these
             return report
 
         if not cmds.pluginInfo("Unfold3D", query=True, loaded=True):

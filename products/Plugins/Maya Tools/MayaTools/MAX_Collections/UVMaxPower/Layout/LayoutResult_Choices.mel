@@ -2,7 +2,8 @@
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
 //The results the MAX packer kept (UVMaxPower_Core.choices_info): a thumbnail per result, the
-//applied one lit; click = apply it (one undo step). They wrap to the panel width.
+//applied one lit; click = apply it (one undo step). They wrap to the panel width. UVs edited after
+//the Layout: a click drops the results instead (they would bring the old UVs back).
 global proc UVMP_ShowChoices()
 {
     if (!`columnLayout -exists UVMP_ResultCL`) return;
@@ -45,6 +46,7 @@ global proc UVMP_ApplyChoice(int $number)
     if ($rows == "" || `gmatch $rows "Error*"`)
     {
         UVMP_Status(($rows == "") ? "Failed, see Script Editor." : substitute("^Error\t", $rows, ""));
+        UVMP_ShowResult();         //results dropped (UVs edited since the Layout): no thumbnails left
         return;
     }
     //the Layout report in its order, with the picked result's own rows in place of the old values

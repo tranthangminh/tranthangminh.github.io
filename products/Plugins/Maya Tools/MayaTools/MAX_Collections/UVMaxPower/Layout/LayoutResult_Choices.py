@@ -27,6 +27,7 @@ from UVMaxPower.UVMaxPower_WriteUV import _write
 # until Maya closes; the panel shows a thumbnail of each and apply_choice() writes one (one undo
 # step). Only the first is pulled tight right away, the others when they are picked.
 _CHOICES = {}
+CHANGED = 1e-5      # a UV further than this from where the Layout / last pick put it: edited since
 
 
 def _finish_choice(k, raster, deadline, bar=None):
@@ -151,19 +152,28 @@ def apply_choice(number):
             same = False
         if not same:
             return "Error\tThe UVs of %s changed since the Layout: run Layout again." % m.split("|")[-1]
-    raster = _packer()
-    item = _finish_choice(k, raster, time.time() + 8.0)
     current = {}
     for m in st["meshes"]:
         fn = om.MFnMesh(_dag(m))
         us, vs = fn.getUVs(fn.currentUVSetName())
         current[m] = (us, vs)
+    # The kept results hold every UV of the shells as they were at the Layout. UVs edited since
+    # (Straighten, Unfold, a hand move...) would jump back: the results are dropped instead.
+    for (m, uv), (u, v) in st.get("written", {}).items():
+        us, vs = current[m]
+        if abs(us[uv] - u) > CHANGED or abs(vs[uv] - v) > CHANGED:
+            _CHOICES.clear()
+            return "Error\tThe UVs changed since the Layout (moved, unfolded, straightened...): its results " \
+                   "are dropped so the old UVs do not come back. Run Layout again."
+    raster = _packer()
+    item = _finish_choice(k, raster, time.time() + 8.0)
     old = {}
     for (m, uv) in item["final"]:
         us, vs = current[m]
         old[(m, uv)] = (us[uv], vs[uv])
     _write(item["final"], old)
     st["current"] = k
+    st["written"] = dict(item["final"])
     rows = [("Result", "#%d of %d" % (k + 1, len(st["items"])))]
     from UVMaxPower.Layout.SelectionInfo_Measure import coverage, coverage_rows
     pad_px, mar_px = st["pad_uv"] * st["map_size"], st["mar_uv"] * st["map_size"]

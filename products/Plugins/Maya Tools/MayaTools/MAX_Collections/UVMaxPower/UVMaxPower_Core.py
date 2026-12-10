@@ -224,6 +224,10 @@ def keep_rows(*args, **kwargs):
     return _parts()["KeepStraight_Straighten"].keep_rows(*args, **kwargs)
 
 
+def keep_lit(*args, **kwargs):
+    return _parts()["KeepStraight_Straighten"].keep_lit(*args, **kwargs)
+
+
 # ---------------------------------------------------------------- panel looks (Qt)
 def _qt():
     """(QtCore, QtWidgets, wrapInstance, getCppPointer) or None without PySide."""

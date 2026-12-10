@@ -27,20 +27,27 @@ from UVMaxPower.Unwrap.KeepStraight_Solver import arap
 # A seam edge (UV border) is ONE mesh edge with TWO UV sides, one in each shell. So a row is an
 # objectSet (Lock_NN under UVMaxPower_Locks) of the kept edges PLUS the faces of their UV shell: an
 # edge is kept on the side whose face is in the set. Faces, not shell ids: shell ids change when UVs
-# are cut / sewn, faces stay. Which side Add / Straighten takes for a selected seam edge:
-#   1. the shells of UVs / faces selected with the edges, 2. the shells of the picked rows,
-#   3. the shell most of the selected edges touch (the shell whose border is selected);
-#   a tie (two shells sharing exactly that seam) takes both sides, and says so.
+# are cut / sewn, faces stay. Which side Add / Straighten takes for a selected seam edge (_sides):
+#   1. the shell most of the selected edges touch (the shell whose border / lines are selected, in
+#      one piece or apart, even when a neighbour shell is still selected),
+#   2. equal (only the seam two shells share is selected): the shell of UVs / faces / vertices
+#      selected with the edges, 3. then the side the edge is already kept on;
+#   still equal: both sides, and it says so.
+# The list follows the selection (keep_lit): a row is lit when one of its UV shells is selected whole
+# (all its faces or all its UVs: Maya's UV Shell selection gives the faces); anything else lights nothing. Straighten Locked: selected edges are
+# straightened at once (no Add needed); else the kept edges of the shells selected whole; else nothing.
 PREFIX = "Lock_"
-CORNER = 45.0     # degrees: a kept line turning more than this (in 3D) is split there (L corner)
+CORNER = 60.0     # degrees: a kept line turning more than this (in 3D) is split there (L corner);
+                  # the default of the panel's Corner angle field (passed to straighten_locked)
 JOINT = 30.0      # lines meeting within 30 degrees of square: one on U, the other on V; within 30 of
                   # straight on: the same axis
 
 
 def _comps(items):
-    """{mesh transform: {"e", "f", "uv": sets of ids, "vf": set of (vertex, face)}} of components."""
+    """{mesh transform: {"e", "f", "uv", "v": sets of ids, "vf": set of (vertex, face)}} of components."""
     out = {}
-    kinds = {om.MFn.kMeshEdgeComponent: "e", om.MFn.kMeshPolygonComponent: "f", om.MFn.kMeshMapComponent: "uv"}
+    kinds = {om.MFn.kMeshEdgeComponent: "e", om.MFn.kMeshPolygonComponent: "f", om.MFn.kMeshMapComponent: "uv",
+             om.MFn.kMeshVertComponent: "v"}
     for item in items or []:
         # one list per item: a list merges the components of one mesh into its first item's type
         sel = om.MSelectionList()
@@ -54,7 +61,7 @@ def _comps(items):
         path = om.MDagPath(path)
         if path.apiType() == om.MFn.kMesh:
             path.pop()
-        c = out.setdefault(path.fullPathName(), {"e": set(), "f": set(), "uv": set(), "vf": set()})
+        c = out.setdefault(path.fullPathName(), {"e": set(), "f": set(), "uv": set(), "v": set(), "vf": set()})
         kind = comp.apiType()
         if kind in kinds:
             c[kinds[kind]].update(om.MFnSingleIndexedComponent(comp).getElements())
@@ -86,12 +93,19 @@ class _Mesh(object):
     def shell_faces(self, shell):
         return [f for f, s in enumerate(self.face_shell) if s == shell]
 
-    def shells_of(self, faces=(), uvs=(), vtx_faces=()):
+    def shells_of(self, faces=(), uvs=(), vtx_faces=(), verts=()):
         out = set(self.face_shell[f] for f in faces if f < len(self.face_shell))
         out.update(self.shell_of[u] for u in uvs if u < len(self.shell_of))
         out.update(self.face_shell[f] for _v, f in vtx_faces if f < len(self.face_shell))
+        if verts:
+            verts = set(verts)
+            out.update(self.face_shell[f] for f, vs in enumerate(self.faces) if verts.intersection(vs))
         out.discard(None)
         return out
+
+    def picked_shells(self, c):
+        """Shells of the UVs / faces / vertices of a _comps entry (edges do not count)."""
+        return self.shells_of(c["f"], c["uv"], c["vf"], c["v"])
 
 
 def _cache():
@@ -115,9 +129,13 @@ def _rows(set_names):
     return out
 
 
-def _sides(M, edges, prefer):
+def _sides(M, edges, prefer, kept=None):
     """{shell: set of edges}: the side(s) each selected edge is taken on, (ties, edges without UVs).
-    prefer: shells to take when an edge touches them (selected UVs / faces, picked rows)."""
+    Scored over ALL the selected edges of the mesh: a seam edge goes to the shell most selected
+    edges touch (edges of shell A, some on its seam with B, in one piece or apart: all A). Equal:
+    the shells in `prefer` (selected UVs / faces / vertices), then the side the edge is already
+    kept on (kept: {edge: shells}); still equal: both. `prefer` never overrides the count (shell A
+    still selected while B's border is picked: B)."""
     cand = dict((e, M.edge_shells(e)) for e in edges if e in M.info)
     score = {}
     for c in cand.values():
@@ -128,14 +146,81 @@ def _sides(M, edges, prefer):
         if not c:
             none += 1
             continue
-        take = c & prefer
-        if not take:
-            best = max(score[sh] for sh in c)
-            take = set(sh for sh in c if score[sh] == best)
-            ties += len(take) > 1
+        best = max(score[sh] for sh in c)
+        take = set(sh for sh in c if score[sh] == best)
+        if len(take) > 1:
+            for pref in (prefer, (kept or {}).get(e, ())):
+                if take & set(pref):
+                    take &= set(pref)
+                    break
+        ties += len(take) > 1
         for sh in take:
             out.setdefault(sh, set()).add(e)
     return out, ties, none
+
+
+def _kept_sides(M, mesh, rows):
+    """{edge: shells it is kept on} from the rows of this mesh."""
+    out = {}
+    for _s, m, es, fs in rows:
+        if m != mesh:
+            continue
+        for e in es:
+            if e in M.info:
+                out.setdefault(e, set()).update(M.face_shell[f] for f in M.info[e][2]
+                                                if f in fs and M.face_shell[f] is not None)
+    return out
+
+
+def _full_shells(shell_of, ids):
+    """Shells all of whose items are in `ids` (shell_of: shell per UV, or per face; None = none)."""
+    size, got = {}, {}
+    for sh in shell_of:
+        size[sh] = size.get(sh, 0) + 1
+    for i in ids:
+        if i < len(shell_of):
+            got[shell_of[i]] = got.get(shell_of[i], 0) + 1
+    return set(sh for sh, n in got.items() if sh is not None and n == size[sh])
+
+
+def _whole_shells(shell_of, face_shell, c):
+    """UV shells selected whole: all their UVs, or all their faces (Maya's UV Shell selection is
+    stored as the shell's faces, 2018 and 2027). A few faces / UVs, vertices, edges: none."""
+    out = _full_shells(shell_of, c["uv"]) if c["uv"] else set()
+    if c["f"]:
+        out |= _full_shells(face_shell, c["f"])
+    return out
+
+
+def _face_shells(fn, uv_set, shell_of):
+    """UV shell of each face (None without UVs), from one API call."""
+    counts, ids = fn.getAssignedUVs(uv_set)
+    out, k = [], 0
+    for n in counts:
+        out.append(shell_of[ids[k]] if n else None)
+        k += n
+    return out
+
+
+def keep_lit(all_sets=None):
+    """The rows to light in the list, one name per line: rows one of whose UV shells is selected
+    whole (_whole_shells). Edges, vertices, a few faces / UVs, whole meshes light nothing."""
+    comps = _comps(cmds.ls(sl=True, long=True) or [])
+    found, lit = {}, []
+    for s, mesh, _es, fs in _rows(all_sets):
+        c = comps.get(mesh)
+        if not c or not (c["uv"] or c["f"]):
+            continue
+        if mesh not in found:
+            fn = om.MFnMesh(_dag(mesh))
+            uv_set = fn.currentUVSetName()
+            _n, shell_of = fn.getUvShellsIds(uv_set)
+            face_shell = _face_shells(fn, uv_set, shell_of)
+            found[mesh] = (face_shell, _whole_shells(shell_of, face_shell, c))
+        face_shell, whole = found[mesh]
+        if whole and any(face_shell[f] in whole for f in fs if f < len(face_shell)):
+            lit.append(s)
+    return "\n".join(sorted(set(lit)))
 
 
 def _next_name():
@@ -153,33 +238,28 @@ def _side_note(ties, none):
     out = ""
     if ties:
         out += " %d seam edge%s shared by two shells taken on both sides (select a UV of the shell you" \
-               " want with the edges, or pick its row, then Add)." % (ties, "" if ties == 1 else "s")
+               " want with the edges)." % (ties, "" if ties == 1 else "s")
     if none:
         out += " %d edge%s without UVs skipped." % (none, "" if none == 1 else "s")
     return out
 
 
-def keep_add(picked=None, all_sets=None, root="UVMaxPower_Locks"):
-    """Add button: the selected edges into the row of their UV shell (made when missing). Returns a message."""
+def keep_add(all_sets=None, root="UVMaxPower_Locks"):
+    """Add button: the selected edges into the row of their UV shell (made when missing). The rows lit
+    in the list play no part (they only follow the selection). Returns a message."""
     comps = _comps(cmds.ls(sl=True, long=True) or [])
     if not any(c["e"] for c in comps.values()):
         return "Select the edges to keep straight (in the UV Editor or the viewport)."
     if not cmds.objExists(root):
         root = cmds.sets(empty=True, name=root)
     rows = _rows(all_sets)
-    picked = set(picked or [])
     get = _cache()
     added, ties, none, shells = 0, 0, 0, 0
     for mesh, c in comps.items():
         if not c["e"]:
             continue
         M = get(mesh)
-        prefer = M.shells_of(c["f"], c["uv"], c["vf"])
-        if not prefer:
-            for s, m, _es, fs in rows:
-                if s in picked and m == mesh:
-                    prefer |= M.shells_of(fs)
-        by_shell, t, n = _sides(M, c["e"], prefer)
+        by_shell, t, n = _sides(M, c["e"], M.picked_shells(c), _kept_sides(M, mesh, rows))
         ties += t
         none += n
         for sh, es in sorted(by_shell.items()):
@@ -217,7 +297,8 @@ def _drop_empty(set_names):
 def keep_remove(picked=None, all_sets=None):
     """Remove button: the selected edges out of the rows (only the picked rows when some are picked;
     with UVs / faces selected too, only the rows of those shells). No edge selected: the picked rows
-    are deleted. Rows left without edges are deleted. Returns a message."""
+    are deleted. Rows left without edges are deleted. picked = the rows lit in the list (their
+    shell selected, or clicked). Returns a message."""
     comps = _comps(cmds.ls(sl=True, long=True) or [])
     picked = [s for s in (picked or []) if cmds.objExists(s)]
     if not any(c["e"] for c in comps.values()):
@@ -232,7 +313,7 @@ def keep_remove(picked=None, all_sets=None):
         if not c or not c["e"]:
             continue
         M = get(mesh)
-        side = M.shells_of(c["f"], c["uv"], c["vf"])
+        side = M.picked_shells(c)
         if side and not (M.shells_of(fs) & side):
             continue
         gone = es & c["e"]
@@ -337,8 +418,9 @@ def _shell_area(M, shell, us, vs):
     return area, cu / area, cv / area
 
 
-def _straighten_mesh(M, sides):
-    """Relax + straighten the kept sides {(edge, face)} of one mesh. (lines, loops, clashes, unfold3d ok)."""
+def _straighten_mesh(M, sides, corner=CORNER):
+    """Relax + straighten the kept sides {(edge, face)} of one mesh; a line turning more than `corner`
+    degrees in 3D is split there. (lines, loops, clashes, unfold3d ok)."""
     pts = M.pts
     seg, vert = {}, {}
     for e, f in sides:
@@ -356,7 +438,7 @@ def _straighten_mesh(M, sides):
     for u, ns in nbr.items():
         if len(ns) == 2:
             d1, d2 = pts[vert[ns[0]]] - pts[vert[u]], pts[vert[ns[1]]] - pts[vert[u]]
-            if d1.length() > 1e-12 and d2.length() > 1e-12 and math.degrees(d1.angle(d2)) < 180.0 - CORNER:
+            if d1.length() > 1e-12 and d2.length() > 1e-12 and math.degrees(d1.angle(d2)) < 180.0 - corner:
                 breaks.add(u)
     runs, loops = _runs(seg, breaks)
     loops += sum(1 for r in runs if r[0][0] == r[0][-1])
@@ -500,53 +582,54 @@ def _straighten_mesh(M, sides):
     return len(runs), loops, len(clashes), ok
 
 
-def straighten_locked(set_names=None, all_sets=None):
-    """The 'Straighten Locked' button. set_names: rows picked in the list; none -> the selected edges
-    (sides as Add takes them); none -> every row of the selected meshes (all rows when nothing is
-    selected). Returns a message."""
+def straighten_locked(all_sets=None, corner=CORNER):
+    """The 'Straighten Locked' button, by what is selected (the rows lit in the list play no part):
+    - a mesh with edges selected: those edges, at once (no Add needed), on the side _sides gives
+      (the side they are kept on breaks a tie),
+    - else the kept edges of the UV shells selected whole (_whole_shells), those shells only.
+    Vertices, a few faces / UVs, whole meshes or nothing selected: nothing is done.
+    corner: the panel's Corner angle (degrees): a line turning more than that in 3D is split there.
+    Returns a message."""
     get = _cache()
     sides, ties, none, lost = {}, 0, 0, 0
-    rows = []
-    if set_names:
-        rows = _rows(set_names)
-        where = "the picked rows"
-    else:
-        comps = _comps(cmds.ls(sl=True, long=True) or [])
-        if any(c["e"] for c in comps.values()):
-            where = "the selected edges"
-            for mesh, c in comps.items():
-                if not c["e"]:
-                    continue
-                M = get(mesh)
-                by_shell, t, n = _sides(M, c["e"], M.shells_of(c["f"], c["uv"], c["vf"]))
-                ties += t
-                none += n
-                for sh, es in by_shell.items():
-                    for e in es:
-                        sides.setdefault(mesh, set()).update((e, f) for f in M.info[e][2] if M.face_shell[f] == sh)
-        else:
-            meshes = set()
-            for node in cmds.ls(sl=True, long=True, objectsOnly=True) or []:
-                meshes.add(node)
-                meshes.update(cmds.listRelatives(node, allDescendents=True, fullPath=True) or [])
-                meshes.update(cmds.listRelatives(node, parent=True, fullPath=True) or [])
-            rows = [r for r in _rows(all_sets) if not meshes or r[1] in meshes]
-            where = "the kept rows"
-    for _s, mesh, es, fs in rows:
+    comps = _comps(cmds.ls(sl=True, long=True) or [])
+    by_edges = set(m for m, c in comps.items() if c["e"])
+    all_rows = _rows(all_sets)
+    for mesh in by_edges:
+        c, M = comps[mesh], get(mesh)
+        by_shell, t, n = _sides(M, c["e"], M.picked_shells(c), _kept_sides(M, mesh, all_rows))
+        ties += t
+        none += n
+        for sh, es in by_shell.items():
+            for e in es:
+                sides.setdefault(mesh, set()).update((e, f) for f in M.info[e][2] if M.face_shell[f] == sh)
+    # whole UV shells selected (no edge on that mesh): the kept edges of those shells only
+    by_rows = 0
+    for _s, mesh, es, fs in all_rows:
+        c = comps.get(mesh)
+        if mesh in by_edges or not c or not (c["uv"] or c["f"]):
+            continue
         M = get(mesh)
+        whole = _whole_shells(M.shell_of, M.face_shell, c)
+        if not any(M.face_shell[f] in whole for f in fs if f < len(M.face_shell)):
+            continue
+        by_rows += 1
         for e in es:
             if e not in M.info:
                 continue
             on = [f for f in M.info[e][2] if f in fs]
             if not on:
                 lost += 1
-            sides.setdefault(mesh, set()).update((e, f) for f in on)
+            sides.setdefault(mesh, set()).update((e, f) for f in on if M.face_shell[f] in whole)
     if not any(sides.values()):
-        return "No kept / selected edge: pick a row in the list, or select edges."
+        return "Nothing to straighten: select edges (straightened at once, no Add needed), or whole UV " \
+               "shells with kept edges (their rows light up in the list)." + _side_note(ties, none)
+    where = " and ".join(w for w, on in (("the selected edges", by_edges),
+                                         ("the kept edges of the selected shells", by_rows)) if on)
     lines = loops = clashes = 0
     legacy = []
     for mesh, pairs in sorted(sides.items()):
-        n, lo, cl, ok = _straighten_mesh(get(mesh), pairs)
+        n, lo, cl, ok = _straighten_mesh(get(mesh), pairs, min(179.0, max(1.0, float(corner))))
         lines += n
         loops += lo
         clashes += cl
