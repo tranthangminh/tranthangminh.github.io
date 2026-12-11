@@ -169,14 +169,15 @@ def coverage_rows(clusters, padding_px, margin_px, map_size, uvs=None, measured=
 
 
 def info(padding_px=8, margin_px=4, map_size=2048, quick=False):
-    """Rows 'Label<TAB>value' for the Info tab (a 'Note' row when there is nothing).
+    """Rows 'Label<TAB>value' for the Info tab (nothing selected: no values; no shells: a 'Note').
     quick (updates on selection): Gap is measured only up to QUICK_GAP pieces."""
     start = time.time()
     data, clusters, shells = _selected_clusters()
+    # values short: each row is one line in the panel (UVMP_ShowRows)
     if data is None:
-        return "Note\tSelect meshes or UVs / faces / shells."
+        return "Shells\t"           # nothing selected: the rows' names only, no values
     if not shells:
-        return "Note\tNo UV shells in the selection."
+        return "Note\tNo UV shells selected"
     stacks = sum(1 for c in clusters if len(c) > 1)
     rows = [("Shells", "%d  (%s, %s)" % (len(shells), _plural(len(clusters), "piece"),
                                          _plural(stacks, "stack")))]
@@ -199,7 +200,7 @@ def info(padding_px=8, margin_px=4, map_size=2048, quick=False):
                 outside += 1
     if np is None:
         area = sum(_poly_area(s, pos) for cl in clusters for s in _unique_shells(cl, pos))
-        rows.append(("Coverage", "%.1f%%  (UV shell, whole shells)" % (area * 100.0)))
+        rows.append(("Coverage", "%.1f%%  (whole shells)" % (area * 100.0)))
     else:
         uvs = dict((m, (d[1], d[2])) for m, d in data.items())
         rows.extend(coverage_rows(clusters, padding_px, margin_px, map_size, uvs))
@@ -213,7 +214,7 @@ def info(padding_px=8, margin_px=4, map_size=2048, quick=False):
             elif len(ids) > 1:
                 gmin, gmed = tighten.gap_stats(clusters, pos, ids, [], reach)
                 if gmin is not None:
-                    rows.append(("Gap", "min %.1f px, typical %.1f px" % (gmin * map_size, gmed * map_size)))
+                    rows.append(("Gap", "min %.1f, typical %.1f px" % (gmin * map_size, gmed * map_size)))
         except ImportError:
             pass
     rows.append(("Texel", texel_text(texel_density(clusters, map_size))))

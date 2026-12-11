@@ -91,7 +91,7 @@ global proc UVMP_SyncSelection(int $follow)
     //edges picked (Cut / Sew): never turned into whole shells. Unwrap tab (tab 1): no whole group /
     //stack either (UV vertices are picked there for Keep Straight, straighten regions...)
     if ($follow && size(`filterExpand -sm 32`)) $follow = 0;
-    if ($follow && `tabLayout -exists UVMP_Tabs` && `tabLayout -q -selectTabIndex UVMP_Tabs` == 1) $follow = 0;
+    if ($follow && UVMP_TabIs("Unwrap")) $follow = 0;
     if ($follow)
     {
         string $sets = UVMP_OptInt("AutoSelect", 1);
@@ -137,6 +137,7 @@ global proc UVMP_OnSelection()
 {
     global int $gUVMP_Quiet;
     UVMP_InfoLater();
+    UVMP_TexelLater();         //Texel tab: live rows
     if ($gUVMP_Quiet) return;
     UVMP_SyncSelection(1);
     UVMP_KeepLight();          //Keep Straight rows of the UV shells selected whole
@@ -158,6 +159,7 @@ global proc UVMP_UndoRedo()
     UVMP_Refresh();
     UVMP_SyncSelection(0);
     UVMP_InfoLater();          //UVs may have moved back
+    UVMP_TexelLater();
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

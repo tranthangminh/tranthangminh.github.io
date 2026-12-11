@@ -428,8 +428,8 @@ def pack(clusters, pos, pre, angles, rotate=True, padding_px=8, margin_px=8, map
 
 
 def _tier_counts(ctx):
-    """'large 15, medium 124, small 99, tiny 57' for the report."""
+    """'L 15  M 124  S 99  T 57' (large, medium, small, tiny) for the report: short, one row."""
     if not ctx.tier:
         return None
-    names = ("large", "medium", "small", "tiny")
-    return ", ".join("%s %d" % (names[t], sum(1 for v in ctx.tier.values() if v == t)) for t in range(4))
+    names = ("L", "M", "S", "T")
+    return "  ".join("%s %d" % (names[t], sum(1 for v in ctx.tier.values() if v == t)) for t in range(4))

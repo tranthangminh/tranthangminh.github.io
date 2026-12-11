@@ -61,18 +61,28 @@ def _uv_dir_and_normal(faces, us, vs, pts, axis):
     return du, dv, n.normal() if n.length() > 1e-12 else n
 
 
-def orient_shells(meshes, stacked_only=False):
+def _stacks_in(shells, us, vs, only):
+    """_stacks, each limited to the shells whose uvs are in `only` (None: all shells)."""
+    groups = _stacks(shells, us, vs)
+    if only is None:
+        return groups
+    return [[s for s in g if shells[s][0][0] in only] for g in groups]
+
+
+def orient_shells(meshes, stacked_only=False, picked=None):
     """Maya's Orient Shells on each mesh, then the two checks above. Returns 'shells turned'.
     stacked_only (step 11): only the shells of stacks (2+ shells lying on each other, made by
-    step 10); a stack turns as one (same shells, same centre)."""
+    step 10); a stack turns as one (same shells, same centre). picked ({mesh: uv ids}, with
+    stacked_only): only the stacks among those shells."""
     turned = 0
     from UVMaxPower.UVMaxPower_Shells import _min_area_angle
     for mesh in meshes:
         faces_of = [mesh + ".f[*]"]
         keep = None
+        only = (picked or {}).get(mesh) if stacked_only else None
         if stacked_only:
             shells, us, vs, _pts = _shell_data(mesh)
-            keep = set(u for g in _stacks(shells, us, vs) if len(g) > 1
+            keep = set(u for g in _stacks_in(shells, us, vs, only) if len(g) > 1
                        for s in g for u in shells[s][0])
             if not keep:
                 continue
@@ -90,7 +100,7 @@ def orient_shells(meshes, stacked_only=False):
         # extra 180 / 90 degrees and leave the stack.
         lead = {}
         if keep is not None:
-            for g in _stacks(shells, us, vs):
+            for g in _stacks_in(shells, us, vs, only):
                 if len(g) > 1:
                     first = max(g, key=lambda s: _centre_sum(shells[s][1], pts))
                     for s in g:

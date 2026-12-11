@@ -85,10 +85,10 @@ global proc UVMP_UnwrapTab()
         UVMP_Frame("Stack / Pack", "Frame_unwrapPack");
             string $packRow = `formLayout`;
                 string $unstack = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Unstack"
-                    -ann "Like step 12 of Auto Unwrap: each selected mesh's shells packed into a square where the mesh lies, nothing on top of another; stacks (similar / mirror shells lying exactly on each other) move as one. G repeats it."
+                    -ann "Like step 12 of Auto Unwrap: the selected shells packed into a square where they lie, nothing on top of another; stacks (similar / mirror shells lying exactly on each other) move as one. Shells / UVs / faces selected: only their shells (and their whole stacks), the other shells stay; a mesh selected as an object: all its shells. G repeats it."
                     -c "UVMP_UnwrapPack(\"unstack\")"`;
                 string $stack = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Stack Similar"
-                    -ann "Like steps 10-11 of Auto Unwrap: inside each selected mesh, shells of the same shape are stacked by moving only (never turned or flipped), then each stack is oriented as one. Unstack afterwards closes the gaps. G repeats it."
+                    -ann "Like steps 10-11 of Auto Unwrap: inside each mesh, selected shells of the same shape are stacked by moving only (never turned or flipped), then each stack is oriented as one. Shells / UVs / faces selected: only those shells, stacked among themselves; a mesh selected as an object: all its shells. Unstack afterwards closes the gaps. G repeats it."
                     -c "UVMP_UnwrapPack(\"stack\")"`;
                 string $pack = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Pack Meshes"
                     -ann "Like steps 13-14 of Auto Unwrap: one scale for all the selected meshes (same texel), each mesh into its own block, packed in 0-1. G repeats it."

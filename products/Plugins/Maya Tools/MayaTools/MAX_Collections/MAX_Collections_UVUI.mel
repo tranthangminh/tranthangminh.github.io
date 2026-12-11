@@ -1,7 +1,7 @@
 //MAX Collections - UV tab. Part of the library (procedures, plus a run-alone line at the end): MAX_CollectionsLib.mel
 //sources this file, MAXCollectionsUI calls MAX_UVTabUI() inside the main tab layout.
-//Sub tabs Tools / Transform / Unfold / Align. The buttons' commands are in MAX_Collections_UVCmd.mel
-//(+ MAX_Collections_UVMaya2018Fix.mel on Maya 2018); Map size / Texel are saved and loaded below.
+//Sub tabs Tools / Unfold / Align. The buttons' commands are in MAX_Collections_UVCmd.mel
+//(+ MAX_Collections_UVMaya2018Fix.mel on Maya 2018). Transform (texel) moved to UV Max Power, Texel tab.
 
 global proc MAX_UVTabUI()
 {
@@ -51,10 +51,13 @@ separator -h 20 -style "in";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/flattenModelbyUV\"";
          setParent ..;
     setParent ..;
-    	//UV CHECKER (UVChecker/UVChecker.mel); a failure must not stop the rest of the tab
-    	string $checkerParent = `setParent -q`;
-    	if (catch(MAXUVC_UI())) warning "MAX Collections: UV Checker skipped, see Script Editor.";
-    	setParent $checkerParent;
+    	//UV CHECKER (its window: UVMaxPower/UVChecker/UVChecker.mel). The texel tools (Map Size, Base
+    	//Texel, Set / Scale, Ratio Scale, Flip) are in UV Max Power, Texel tab.
+    	string $texRow = `formLayout`;
+    	    iconTextButton -h 35 -l "UV Checker" -style "iconAndTextHorizontal"
+    	        -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVChecker/icons/UVChecker_1.png")
+    	        -c "MAXUVC_Open" -ann "Open the UV Checker window: checker textures on the selected meshes / faces, Repeat, Remove Checker";
+    	setParent ..; maxFormLayout($texRow, "-columns 1");
     	//SELECT BY TYPE
     	frameLayout -l "Select by Type" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
     	    gridLayout -numberOfColumns 2 -cellWidthHeight 135 25;
@@ -67,80 +70,6 @@ separator -h 20 -style "in";
             setParent ..;
     	setParent ..;
     	setParent ..; //end merged tab Tools
-	    //TRANSFORM
-	    columnLayout -adj 1;
-    	    columnLayout -adjustableColumn true;
-    	        columnLayout -adjustableColumn true -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
-        	        rowLayout -nc 10 -adj 5;
-        	            text -al "left" -w 55 -l "Map Size:";
-        	            intField -w 75 -v 2048 -cc "UV_ReCheckValue; UV_SyncToolkitMapSizeCMD; MAX_SaveOptionVar;" MapSizeField;
-        	            /*optionMenu -cc "intField -e -v `optionMenu -q -v MapSizeOptionMenu` MapSizeField;" MapSizeOptionMenu;
-                            menuItem -l "256";
-                            menuItem -l "512";
-                            menuItem -l "1024";
-                            menuItem -l "2048";
-                            menuItem -l "4096";
-                            menuItem -l "8192";*/
-        	        setParent ..;
-        	        rowLayout -nc 10 -adj 5;
-        	            text -al "left" -w 55 -l "Base Texel:";
-        	            floatField -w 75 -v 10.24 -ec "MAX_SaveOptionVar; UV_ReCheckValue; UV_SyncToolkitTexelCMD; UV_SetUpValue;" TexelField;
-        	            button -w 45 -l "Get" -c "UV_GetTexelCMD" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2];
-        	            button -w 45 -l "Update" -c "UV_ReCheckValue; UV_SyncToolkitTexelCMD; UV_SetUpValue; MAX_SaveOptionVar";
-        	        setParent ..;
-    	        setParent ..;
-    	        rowColumnLayout -nc 5 -adj 2 -rs 2 2 -cs 2 2;
-    	            text -w 30 -l "100%" PercentText0;
-    	            intSlider -w 70 -min 1 -max 20 -v 10 -s 1 -dc "UV_CalculateTexFieldCMD(0)" TexelSlider0;
-    	            floatField TexelField0;
-    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(0);";
-    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(0);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2];
-    	            
-    	            text -w 30 -l "80%" PercentText1;
-    	            intSlider -w 70 -min 1 -max 20 -v 8 -s 1 -dc "UV_CalculateTexFieldCMD(1)" TexelSlider1;
-    	            floatField TexelField1;
-    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(1);";
-    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(1);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2];
-    	            
-    	            text -w 30 -l "60%" PercentText2;
-    	            intSlider -w 70 -min 1 -max 20 -v 6 -s 1 -dc "UV_CalculateTexFieldCMD(2)" TexelSlider2;
-    	            floatField TexelField2;
-    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(2);";
-    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(2);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]; 
-
-    	            text -w 30 -l "40%" PercentText3;
-    	            intSlider -w 70 -min 1 -max 20 -v 4 -s 1 -dc "UV_CalculateTexFieldCMD(3)" TexelSlider3;
-    	            floatField TexelField3;
-    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(3);";
-    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(3);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]; 
-
-    	            text -w 30 -l "20%" PercentText4;
-    	            intSlider -w 70 -min 1 -max 20 -v 2 -s 1 -dc "UV_CalculateTexFieldCMD(4)" TexelSlider4;
-    	            floatField TexelField4;
-    	            button -w 35 -l "Set" -c "UV_SetTexelCMD(4);";
-    	            button -w 35 -l "Scale" -c "UV_ScaleTexelByIndexCMD(4);" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2]; 
-    	        setParent ..;
-separator -h 20 -style "in";
-    	        rowLayout -nc 5 -adj 3;
-    	            iconTextButton -h 40 -i "scale_M.png" -l "Ratio\nScale" -st "iconAndTextHorizontal";
-    	            columnLayout -adj 1;
-        	            rowLayout -nc 3 -adj 2;
-            	            floatField -w 55 -v 100 -cc "UV_RatioScalePercentCMD" TexelScaleField01;
-            	            text -l ">";
-            	            floatField -w 55 -v 125 -cc "UV_RatioScalePercentCMD" TexelScaleField02;
-            	        setParent ..;
-        	            text -l "" RatioScalePercent;
-        	        setParent ..;
-    	            iconTextButton -h 30 -l "Scale" -c "UV_ReCheckValue; UV_RatioScaleCMD();" -style "textOnly" -rpt 1; 
-    	        setParent ..;
-separator -h 20 -style "in";
-    	        rowLayout -nc 3 -adj 1;
-        	        text -l "Flip:\n(multi obj)";
-    	            iconTextButton -w 100 -h 30 -l "Flip U" -c "polyEditUV -su -1 -sv 1;" -i "flipU.png" -st "iconAndTextHorizontal" -rpt 1;
-    	            iconTextButton -w 100 -h 30 -l "Flip V" -c "polyEditUV -su 1 -sv -1;" -i "flipV.png" -st "iconAndTextHorizontal" -rpt 1; 
-    	        setParent ..;
-    	    setParent ..;
-	    setParent ..;
 	    //UNFOLD
 	    columnLayout -adj 1;
 	        frameLayout -l "Unfold" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
@@ -241,50 +170,8 @@ separator -h 20 -style "in";
 	    setParent ..;
 	    setParent ..; //end merged tab Unfold / Align
 	    setParent ..; //end sub tabs
-	    MAX_SubTabEndCMD("MAX_UVSubTabs", {"Tools", "Transform", "Unfold / Align"});
+	    MAX_SubTabEndCMD("MAX_UVSubTabs", {"Tools", "Unfold / Align"});
     setParent ..;
-}
-
-//MAP SIZE / TEXEL OF THE UV TAB
-//LOAD OPTIONVAR
-global proc MAX_SaveOptionVar(){
-    global int $gMAX_maxMapSize; $gMAX_maxMapSize = `intField -q -v MapSizeField`;
-    global float $gMAX_maxTexel; $gMAX_maxTexel = `floatField -q -v TexelField`;
-        	            
-    //Saved in Maya's optionVars (userPrefs.mel), Maya reads and writes them itself
-    optionVar -intValue "MAX_MapSize" $gMAX_maxMapSize;
-    optionVar -floatValue "MAX_Texel" $gMAX_maxTexel;
-    print ("Map Size: " + $gMAX_maxMapSize + ", Texel: " + $gMAX_maxTexel + "\n");
-
-    //Update value to MAX Collection (UV Toolkit only exists after UV Editor is opened)
-    if (`floatField -exists uvTkTexelDensityField`){
-        floatField -e -v $gMAX_maxTexel uvTkTexelDensityField; uvTkTexelDensityChangeCB;
-    }
-}
-
-global proc MAX_LoadUVValuesCMD(){
-    global int $gMAX_maxMapSize;
-    global float $gMAX_maxTexel;
-    global float $gMAX_texelValue[];
-    if (!`optionVar -exists "MAX_MapSize"`){
-        //Move the values of older versions (FileInformation/__MAX_OptionVar.mel) to optionVars, once
-        string $old[] = MAX_ReadOldDataFileCMD(MAX_InfoFolderCMD() + "__MAX_OptionVar.mel");
-        if (size($old) == 0) return;
-        int $oldMapSize = MAX_DataValue($old, "maxMapSize");
-        float $oldTexel = MAX_DataValue($old, "maxTexel");
-        optionVar -intValue "MAX_MapSize" $oldMapSize;
-        optionVar -floatValue "MAX_Texel" $oldTexel;
-    }
-    $gMAX_maxMapSize = `optionVar -q "MAX_MapSize"`;
-    $gMAX_maxTexel = `optionVar -q "MAX_Texel"`;
-
-    intField -e -v $gMAX_maxMapSize MapSizeField;
-    floatField -e -v $gMAX_maxTexel TexelField;
-    $gMAX_texelValue[0] = $gMAX_maxTexel;
-    for ($i = 0; $i < 5; $i++){
-        $gMAX_texelValue[$i] = ($gMAX_texelValue[0]*(5-$i)*0.2);
-        floatField -e -v $gMAX_texelValue[$i] ("TexelField" + $i);
-    }
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

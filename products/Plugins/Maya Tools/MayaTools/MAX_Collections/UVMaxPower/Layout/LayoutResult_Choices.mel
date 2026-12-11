@@ -4,15 +4,23 @@
 //The results the MAX packer kept (UVMaxPower_Core.choices_info): a thumbnail per result, the
 //applied one lit; click = apply it (one undo step). They wrap to the panel width. UVs edited after
 //the Layout: a click drops the results instead (they would bring the old UVs back).
+//The flow layout is made once with the tab (Layout_Tab.mel): only its buttons are made again; it
+//is taken out of the page (-manage 0) when there is nothing to choose.
 global proc UVMP_ShowChoices()
 {
-    if (!`columnLayout -exists UVMP_ResultCL`) return;
+    if (!`flowLayout -exists UVMP_ChoicesFL`) return;
+    string $kids[] = `flowLayout -q -childArray UVMP_ChoicesFL`;
+    string $full = `flowLayout -q -fullPathName UVMP_ChoicesFL`;
+    for ($k in $kids) deleteUI ($full + "|" + $k);
     string $info = UVMP_Python("choices_info()");
     string $lines[];
     tokenize $info "\n" $lines;
-    if (size($lines) < 2) return;          //one result only: nothing to choose
-    setParent UVMP_ResultCL;
-    flowLayout -wrap 1 -columnSpacing 4 -h 160 UVMP_ChoicesFL;
+    if (size($lines) < 2)                  //one result only: nothing to choose
+    {
+        flowLayout -e -manage 0 UVMP_ChoicesFL;
+        return;
+    }
+    setParent UVMP_ChoicesFL;
     for ($line in $lines)
     {
         string $f[];
@@ -33,7 +41,7 @@ global proc UVMP_ShowChoices()
     setParent ..;
     //height: rows of 2 (2 fit at the narrowest panel) - the flow layout does not grow by itself
     int $rows = (size($lines) + 1) / 2;
-    flowLayout -e -h (140 * $rows) UVMP_ChoicesFL;
+    flowLayout -e -h (140 * $rows) -manage 1 UVMP_ChoicesFL;
 }
 
 global proc UVMP_ApplyChoice(int $number)

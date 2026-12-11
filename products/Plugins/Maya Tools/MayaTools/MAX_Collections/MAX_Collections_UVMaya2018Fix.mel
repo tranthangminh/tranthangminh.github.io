@@ -1,43 +1,8 @@
 //Overrides of Maya 2018 built-in procs (fix errors in Maya 2018).
 //Sourced from MAX_CollectionsLib.mel only when running Maya 2018 or older,
 //so newer Maya versions keep their own built-in procs.
-
-//fix error in Main Mel
-global proc float texCalculateTexelDensity(string $faces[], int $mapSize, int $progressBar)
-{
-	float $area3DSum = 0.0;
-	float $area2DSum = 0.0;
-	$faces = `filterExpand -ex false -sm 34 $faces`;
-
-	// Begin progressBar
-	global string $gMainProgressBar;
-	/*if ($progressBar)
-		progressBar -e -bp -max (size($faces)) $gMainProgressBar;*/
-
-	float $area3D[] = `polyEvaluate -worldFaceArea $faces`;
-	float $area2D[] = `polyEvaluate -uvFaceArea $faces`;
-	for ($i = 0; $i < size($area3D); $i++){
-		// Break if cancelled by user 
-		if ($progressBar && `progressBar -q -isCancelled $gMainProgressBar`) 
-		{ 
-			warning((uiRes("m_texCalculateTexelDensity.kUvEditorGetTexelDensityInteruptMsg"))); 
-			break; 
-		}
-
-		$area3DSum += $area3D[$i];
-		$area2DSum += $area2D[$i];
-		
-		// Update the progress window
-		if ($progressBar)
-			progressBar -e -s 1 $gMainProgressBar; 
-	}
-
-	// End progressBar
-	if ($progressBar)
-		progressBar -e -endProgress $gMainProgressBar;
-
-	return (`sqrt $area2DSum` / `sqrt $area3DSum`) * $mapSize;
-}
+//The texel density fix (texCalculateTexelDensity) moved to UV Max Power with the texel tools:
+//UVMaxPower/Texel/Texel_Maya2018Fix.mel (MAX_CollectionsLib.mel sources it too).
 
 // fix error in C:/Program Files/Autodesk/Maya2018/scripts/others/texStraightenUVs.mel
 global proc texStraightenUVs(string $axis, float $tolerance) 

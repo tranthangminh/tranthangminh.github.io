@@ -186,7 +186,7 @@ def apply_choice(number):
     else:
         rows.append(("Coverage", "%.1f%%" % (item["coverage"] * 100.0)))
     if item.get("gap_min") is not None:
-        rows.append(("Gap", "min %.1f px, typical %.1f px" % (item["gap_min"], item["gap_med"])))
+        rows.append(("Gap", "min %.1f, typical %.1f px" % (item["gap_min"], item["gap_med"])))
     rows.append(("Texel", texel_text(texel_density(st["clusters"], st["map_size"]))))
     return "\n".join("%s\t%s" % r for r in rows)
 

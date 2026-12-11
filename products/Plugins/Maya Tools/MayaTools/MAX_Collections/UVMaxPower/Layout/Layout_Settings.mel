@@ -1,5 +1,4 @@
-//UV Max Power - Layout tab, Map / Layout settings: options (optionVar UVMP_*), map size and padding,
-//the Layout button's label.
+//UV Max Power - Layout tab, Layout settings: options (optionVar UVMP_*), the Layout button's label.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
 //Packer menu items -> run_layout names
@@ -10,27 +9,8 @@ global proc string UVMP_PackerName()
     return $packers[$i - 1];
 }
 
-//Shell padding / tile padding for a map size: 1/256 and 1/512 of the map
-//(4096: 16 / 8, 2048: 8 / 4, 1024: 4 / 2, 512: 2 / 1)
-global proc int[] UVMP_MapPadding(int $map)
-{
-    int $pad = $map / 256;
-    int $mar = $map / 512;
-    if ($pad < 1) $pad = 1;
-    if ($mar < 1) $mar = 1;
-    int $result[] = {$pad, $mar};
-    return $result;
-}
-
-//Map size changed: shell / tile padding follow it (they can still be typed in afterwards)
-global proc UVMP_MapChanged()
-{
-    int $map = `optionMenu -q -v UVMP_MapOM`;
-    int $p[] = UVMP_MapPadding($map);
-    intField -e -v $p[0] UVMP_PaddingIF;
-    intField -e -v $p[1] UVMP_MarginIF;
-    UVMP_SaveOptions();
-}
+//Map size, Shell / Tile padding: the row at the top of the panel (UVMaxPower_Panel.mel,
+//UVMP_MapSize / UVMP_Padding), shared by every tab.
 
 global proc UVMP_SaveOptions()
 {
@@ -47,9 +27,6 @@ global proc UVMP_SaveOptions()
     optionVar -iv UVMP_Rotate `checkBox -q -v UVMP_RotateCB`;
     optionVar -iv UVMP_Step `optionMenu -q -sl UVMP_StepOM`;
     optionVar -iv UVMP_Scale `checkBox -q -v UVMP_ScaleCB`;
-    optionVar -iv UVMP_Padding `intField -q -v UVMP_PaddingIF`;
-    optionVar -iv UVMP_Margin `intField -q -v UVMP_MarginIF`;
-    optionVar -iv UVMP_MapSize `optionMenu -q -sl UVMP_MapOM`;
     optionVar -iv UVMP_Packer `optionMenu -q -sl UVMP_PackerOM`;
     optionVar -iv UVMP_Time `intField -q -v UVMP_TimeIF`;
     optionMenu -e -en `checkBox -q -v UVMP_RotateCB` UVMP_StepOM;

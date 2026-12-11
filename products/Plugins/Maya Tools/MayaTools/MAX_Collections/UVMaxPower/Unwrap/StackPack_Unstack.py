@@ -109,13 +109,17 @@ def _square_pack(boxes, gap):
     return [(best[i][0], side - best[i][1] - big[i][1]) for i in range(n)], side
 
 
-def pack_shells(meshes):
-    """Step 12: each mesh's pieces (stacks move as one) packed into the smallest square found.
-    Returns 'pieces'."""
+def pack_shells(meshes, picked=None):
+    """Step 12: each mesh's pieces (stacks move as one) packed into the smallest square found,
+    at the low corner of those pieces. picked ({mesh: uv ids}, picked_uvs): only the pieces with a
+    picked shell (the whole stack moves); the other shells of the mesh stay. Returns 'pieces'."""
     total = 0
     for mesh in meshes:
         shells, us, vs, _pts = _shell_data(mesh)
         groups = _stacks(shells, us, vs)
+        only = (picked or {}).get(mesh)
+        if only is not None:
+            groups = [g for g in groups if any(shells[s][0][0] in only for s in g)]
         boxes, lows, ids = [], [], []
         for g in groups:
             members = [u for s in g for u in shells[s][0]]

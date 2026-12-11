@@ -9,7 +9,7 @@ global proc UVMP_Layout()
     string $pins = UVMP_PyList(UVMP_Sets("pin"));
     string $step = `optionMenu -q -v UVMP_StepOM`;
     $step = substitute("[^0-9]+", $step, "");
-    string $map = `optionMenu -q -v UVMP_MapOM`;
+    int $map = UVMP_MapSize();
     string $packer = UVMP_PackerName();
     float $together = UVMP_OptInt("KeepParts", 0) / 100.0;
     string $call = "run_layout(" + $groups
@@ -17,8 +17,8 @@ global proc UVMP_Layout()
         + ", rotate=" + (`checkBox -q -v UVMP_RotateCB` ? "True" : "False")
         + ", rotate_step=" + $step
         + ", scale=" + (`checkBox -q -v UVMP_ScaleCB` ? "True" : "False")
-        + ", padding_px=" + `intField -q -v UVMP_PaddingIF`
-        + ", margin_px=" + `intField -q -v UVMP_MarginIF`
+        + ", padding_px=" + UVMP_Padding(0)
+        + ", margin_px=" + UVMP_Padding(1)
         + ", map_size=" + $map
         + ", packer='" + $packer + "'"
         + ", budget=" + `intField -q -v UVMP_TimeIF`
@@ -28,6 +28,12 @@ global proc UVMP_Layout()
     string $msg = UVMP_Python($call);
     waitCursor -state off;
     if ($msg == "") $msg = "Error\tLayout failed, see Script Editor.";
+    if (`gmatch $msg "Error*"`)
+    {
+        //nothing was laid out: the message on the command line, Result keeps the last layout
+        warning ("UV Max Power: " + substitute("^Error\t", $msg, ""));
+        return;
+    }
     global string $gUVMP_Result;
     global string $gUVMP_ResultBase;
     $gUVMP_Result = $msg;
@@ -40,8 +46,7 @@ global proc UVMP_Layout()
     UVMP_ShowResult();
     UVMP_Refresh();
     UVMP_SyncSelection(0);
-    if (`gmatch $msg "Error*"`) UVMP_Status("Layout failed, see Result.");
-    else UVMP_Status("Layout done, see Result.");
+    UVMP_Status("Layout done, see Result.");
 }
 
 //Result frame of the Layout tab: one row per line 'Label<TAB>value' of run_layout (kept until the
@@ -50,51 +55,100 @@ global proc UVMP_ShowResult()
 {
     global string $gUVMP_Result;
     if (!`columnLayout -exists UVMP_ResultCL`) return;
-    UVMP_ShowRows("UVMP_ResultCL", ($gUVMP_Result == "") ? "\tNo layout yet." : $gUVMP_Result);
+    UVMP_ShowRows("UVMP_ResultCL", $gUVMP_Result);      //no layout yet: the names, no values
     UVMP_ShowChoices();
 }
 
-//Rows 'Label<TAB>value' (one per line) into a columnLayout, replacing what it showed (Result, Info)
+//---------------------------------------------------------------- fixed rows
+//Layout Result, Selection Info and Live Texel show their numbers in FIXED rows: built once with
+//the tab (the names always shown), afterwards only their text changes. Nothing is created or
+//deleted later, so the frames never change height: rows deleted and made again on every
+//selection left the frame at the height of the rows before (Maya lays out before the old rows
+//are really gone: empty space, or rows hidden under the next frame). One line per row, 18 px;
+//a value longer than the width is cut (it may wrap, so it never widens the panel), its whole
+//text is in the tooltip.
+//A slot is "Name" or "Name|Label|Label...": the lines of those labels go into that row (several:
+//joined with ", ", a label other than the name is written before its value).
+//Build them with the current parent = $layout (a columnLayout); the rows are $layout_R<i>.
+global proc UVMP_SlotRows(string $layout, string $slots[])
+{
+    string $values[];
+    for ($i = 0; $i < size($slots); $i++)
+    {
+        string $keys[];
+        tokenize $slots[$i] "|" $keys;
+        string $help = UVMP_RowHelp($keys[0]);
+        rowLayout -nc 2 -adj 2 -cw 1 70 -h 18 -dtg $slots[$i] -ann $help ($layout + "_R" + $i);
+            text -l $keys[0] -al "left" -fn "boldLabelFont" -h 18 -ann $help ($layout + "_N" + $i);
+            $values[$i] = `text -l "" -al "left" -w 60 -h 18 -ann $help ($layout + "_V" + $i)`;
+        setParent ..;
+    }
+    UVMP_OneLine($values);
+}
+
+//Text controls that stay one line and never widen the panel (core.one_line_labels: no word wrap,
+//width ignored, a long text cut at the edge). NOT word wrap: a wrapping text tells Maya the height
+//it needs at its smallest width (2-3 lines) and the frame was made that tall (empty space).
+global proc UVMP_OneLine(string $names[])
+{
+    if (size($names)) UVMP_Python("one_line_labels(" + UVMP_PyList($names) + ")");
+}
+
+//Text without the Qt rich-text tags (tooltips)
+global proc string UVMP_PlainText(string $s)
+{
+    while (`gmatch $s "*<*>*"`) $s = substitute("<[^>]*>", $s, "");
+    return $s;
+}
+
+//Lines 'Label<TAB>value' into the fixed rows of $layout (UVMP_SlotRows); a row with no line goes
+//blank. Error lines are not shown (the button that failed says it on the command line); Note:
+//grey value (short hints); a Warning makes the row's name orange.
 global proc UVMP_ShowRows(string $layout, string $msg)
 {
-    if (!`columnLayout -exists $layout`) return;
-    string $col = `columnLayout -q -fullPathName $layout`;
-    string $kids[] = `columnLayout -q -childArray $layout`;
-    for ($k in $kids) deleteUI ($col + "|" + $k);
-    setParent $col;
-    string $lines[];
+    for ($i = 0; `rowLayout -exists ($layout + "_R" + $i)`; $i++)
+    {
+        string $row = $layout + "_R" + $i;
+        string $t[] = UVMP_RowText(`rowLayout -q -dtg $row`, $msg);
+        text -e -l $t[0] -ann $t[2] ($layout + "_N" + $i);
+        text -e -l $t[1] -ann $t[2] ($layout + "_V" + $i);
+        rowLayout -e -ann $t[2] $row;
+    }
+}
+
+//{name, value, tooltip} of one fixed row (slot "Name|Label...") for the lines $msg (no UI here)
+global proc string[] UVMP_RowText(string $slot, string $msg)
+{
+    string $keys[], $lines[];
+    tokenize $slot "|" $keys;
     tokenize $msg "\n" $lines;
+    string $value = "";
+    int $warn = 0;
     for ($line in $lines)
     {
         string $label = `match "^[^\t]*" $line`;
-        string $value = (size($line) > size($label)) ? `substring $line (size($label) + 2) (size($line))` : "";
-        if ($label == "Warning" || $label == "Note" || $label == "Error")
+        int $k = -1;
+        for ($j = 0; $j < size($keys); $j++)
+            if ($keys[$j] == $label) $k = $j;
+        if ($k < 0) continue;
+        string $v = (size($line) > size($label) + 1) ? `substring $line (size($label) + 2) (size($line))` : "";
+        if ($v == "") continue;
+        if ($label == "Note") $v = "<font color=\"#9a9a9a\">" + $v + "</font>";
+        else if ($label == "Warning") $warn = 1;
+        else if ($label == "+ Padding")
         {
-            //long text: own row, wrapped (core.fit_rows sets the height for the real width)
-            text -l ($label + ": " + $value) -al "left" -ww 1 -w 100 -h 16 -fn "smallBoldLabelFont";
+            //the main number: bold, MAX green
+            string $pct = `match "^[^ ]*" $v`;
+            $v = "<b><font color=\"" + UVMP_GreenHex() + "\">" + $pct + "</font></b>" + `substring $v (size($pct) + 1) (size($v))`;
         }
-        else
-        {
-            //values wrap (up to 2 lines) and ask for little width, so a long one never widens the
-            //panel (a non-wrapping value made the Layout tab scroll sideways)
-            int $h = 16;       //one line; core.fit_rows makes it taller when the text needs it
-            //the main number (+ Padding): bold, MAX green (Qt rich text in the label)
-            if ($label == "+ Padding")
-            {
-                string $pct = `match "^[^ ]*" $value`;
-                string $rest = `substring $value (size($pct) + 1) (size($value))`;
-                $value = "<b><font color=\"" + UVMP_GreenHex() + "\">" + $pct + "</font></b>" + $rest;
-            }
-            string $help = UVMP_RowHelp($label);
-            rowLayout -nc 2 -adj 2 -cw 1 70 -h $h -rowAttach 1 "top" 0 -rowAttach 2 "top" 0 -ann $help;
-                text -l $label -al "left" -fn "boldLabelFont" -ann $help;
-                text -l $value -al "left" -ww 1 -w 60 -h $h -ann $help;
-            setParent ..;
-        }
+        else if ($k > 0) $v = $label + " " + $v;
+        $value += (($value == "") ? "" : ", ") + $v;
     }
-    //text longer than the real width goes on to the next line (Qt measures it; again on resize),
-    //and every text sits at the top so a name and its value share a line
-    UVMP_Python("fit_rows('" + $col + "')");
+    string $name = $warn ? ("<font color=\"#ff8c1a\">" + $keys[0] + "</font>") : $keys[0];
+    string $help = UVMP_RowHelp($keys[0]);
+    string $plain = UVMP_PlainText($value);
+    if ($plain != "") $help = ($help == "") ? $plain : ($plain + "\n\n" + $help);
+    return {$name, $value, $help};
 }
 
 //What a row of Result / Selection Info means (tooltip of the row)
@@ -105,11 +159,16 @@ global proc string UVMP_RowHelp(string $label)
     if ($label == "+ Padding") return "Part of the 0-1 tile in use when the padding is counted too: each shell grown by half the Shell padding, plus the Tile padding border. Packed as tight as possible = close to 100%; the rest is real free space.";
     if ($label == "Gap") return "Space between neighbouring pieces in pixels of the Map size: the smallest one, and the usual one (nearest neighbour of each piece).";
     if ($label == "Texel") return "Average texel density of these shells: pixels per cm (Maya's internal unit) and per m, for the Map size.";
+    if ($label == "vs Base") return "Texel of the selection as a percent of Base Texel (Texel tab), in the colour of the heatmap: grey below 10%, then purple (10%) to red (above 120%).";
+    if ($label == "Range") return "Lowest and highest texel density of the single shells (px/cm).";
+    if ($label == "Size") return "Width x height in pixels of the Map Size that the shells take (their box together).";
     if ($label == "Outside") return "Shells lying fully out of the 0-1 tile (UDIM copies, overlap copies...).";
     if ($label == "Time") return "Seconds the layout / the measure took.";
     if ($label == "Results") return "Layouts kept by the MAX packer: click a thumbnail to apply it.";
     if ($label == "Result") return "The kept layout that is applied now.";
-    if ($label == "Tiers") return "Pieces per size class of MAX (size tiers).";
+    if ($label == "Tiers") return "Pieces per size class of MAX (size tiers): L large, M medium, S small, T tiny.";
+    if ($label == "Details") return "The applied Result of those kept, Results kept by the MAX packer (pick one below), Tiers (pieces per size class: L large, M medium, S small, T tiny), Pinned pieces, Outline (pieces packed as a simpler outline).";
+    if ($label == "Notes") return "Notes of the last layout (grey); the name turns orange when there is a warning (pieces still overlapping, groups laid out as one block).";
     return "";
 }
 

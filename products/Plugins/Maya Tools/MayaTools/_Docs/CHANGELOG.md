@@ -6,6 +6,45 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-11
+
+#### UV Max Power: Snap to Padding, Set / Scale (Texel Density) lặp bằng G
+- Thành `iconTextButton -rpt 1` với nền repeat-last như các nút lặp khác của panel; Scale giữ màu xanh lá (vẫn có góc repeat).
+
+#### UV Max Power: nút Snap to Padding (tab Layout); hàng Map size lên trên cùng
+- Dưới Check Padding: đưa bounding box của shell đang chọn lên lưới Shell padding (padding 8: vạch mỗi 8px từ UV 0, khớp checker 8px): cỡ thành 8, 16, 24…px (ngang, dọc riêng), dời tới vạch gần nhất (tối đa nửa padding) nên 4 cạnh nằm đúng vạch. Chồng shell tính 1 box. Ctrl+Z 1 lần.
+- Hàng Map size / Shell padding / Tile padding lên đầu panel, kẻ ngang giữa nó và 2 checkbox Auto select.
+
+#### UV Max Power: nút Check Padding (tab Layout); hàng Map size gọn lại
+- Dưới nút Layout: `[Check Padding] [0] px`. Chọn (UV vertex) chỗ 2 shell cách nhau dưới Shell padding + số chỉnh (8 và -1 → dưới 7px), đo viền tới viền; shell đè nhau cũng bắt. Chồng cố ý ("Overlapping shells move as one block") tính là 1 khối. Có chọn: mesh / shell đó; không chọn: cả scene.
+- Hàng Map size: tiêu đề sát ô (1 khối cao cố định), kẻ ngang trên, 2 kẻ dọc giữa 3 cột, bỏ kẻ trước hàng tab.
+
+#### UV Max Power: Map size / Shell padding / Tile padding chung cho mọi tab
+- 1 hàng 3 cột (tiêu đề, rồi ô chỉnh) ngay dưới 2 checkbox Auto select; bỏ khung Map settings ở tab Layout và ô Map Size ở tab Texel. Layout, Selection Info, Texel đều đọc từ đây (`UVMP_MapSize`, `UVMP_Padding`).
+- Map size là menu 512–8192, lưu `MAX_MapSize` (px); lần đầu lấy số cũ của tab Texel, không có thì của tab Layout; số lạ làm tròn về mức gần nhất.
+
+#### UV Max Power: Stack / Unstack theo vùng chọn, bỏ Equalize; MAX Collections bỏ nút Texel Density
+- Stack Similar / Unstack chỉ làm trên shell đang chọn (shell, UV, face: trọn shell; Unstack: trọn chồng); chọn object thì cả mesh như cũ. Auto Unwrap không đổi.
+- Tab Texel: bỏ Equalize (nút và code); 1 hàng nút "Select in Range (% of Base)" + 2 ô số; dải màu / Range bỏ qua sai số float32 của UV (scale đúng 80% ra đúng dải 80%).
+- MAX Collections > UV: bỏ nút Texel Density và `MAX_LoadUVValuesCMD` (chuyển số của bản rất cũ); UV Checker một nút cả hàng.
+
+#### UV Max Power: Scale texel không qua UV Toolkit, tab Texel sau Unwrap
+- Scale (5 hàng) và Ratio Scale tự scale bằng `polyEditUV` quanh tâm vùng chọn (như Scale của UV Toolkit), không ghi đè số trong UV Toolkit, không cần mở UV Editor; 1 bước undo.
+- Hàng Ratio Scale: nút Scale giãn theo bề ngang, 2 ô số giữ cỡ. Thứ tự tab: Unwrap · Texel · Group & Pin · Layout.
+
+#### UV Max Power: dòng kết quả không còn nhảy, tab nhớ theo tên
+- Layout Result, Selection Info, Live Texel: dòng cố định, tên dòng luôn hiện, chỉ đổi chữ giá trị (trước xoá rồi tạo lại dòng mỗi lần chọn, Maya tính chiều cao theo số dòng cũ nên dư khoảng trắng hoặc dòng bị che). Mỗi dòng 1 hàng 18px, bỏ phần Python đo chữ theo bề ngang; chữ ngắn, đủ ở tooltip; lỗi khi bấm nút báo ở dòng lệnh. Result gộp Details / Notes; chú thích màu 2 dòng cố định.
+- Hết khoảng trắng dưới dòng và chú thích bị cắt: ô chữ không còn tự xuống dòng (ô tự xuống dòng báo cho Maya chiều cao cần ở bề ngang nhỏ nhất, 2–3 hàng, nên khung cao dư); chữ dài bị cắt ở mép, không làm panel rộng ra.
+- Tab được nhớ và kiểm theo tên (`UVMP_TabIs`), đổi thứ tự tab chỉ sửa `UVMP_TabNames`.
+
+#### UV Max Power: tab Texel (UV Checker, texel live, Texel Density, Check)
+- Tab **Texel** (sau Unwrap): nút UV Checker mở cửa sổ checker; Live Texel (texel của selection theo shell chạm tới, % so với Base, cỡ pixel, Range min–max khi từ 2 shell); Texel Density (chuyển nguyên từ MAX Collections > UV > Transform: Map Size, Base Texel, 5 hàng Set / Scale, Ratio Scale, Flip); Check: Select in Range (shell có texel từ X% đến Y% của Base), Equalize, Show / Hide Heatmap.
+- Heatmap 13 màu theo % của Base (dưới 10% xám đen, 10% → trên 120% tím → đỏ), đổi material giống UV Checker (shading group tạm nối về group cũ), Hide trả đúng material; Set / Scale / Equalize tự tô lại. 5 hàng Set / Scale giờ theo thanh trượt khi Update (trước luôn về 100/80/60/40/20%).
+
+#### MAX Collections: UV Checker và Transform chuyển sang UV Max Power
+- `UVChecker/` chuyển vào `UVMaxPower/UVChecker/` (1 bản dùng chung; scene cũ trỏ đường dẫn cũ thì tự sửa khi mở cửa sổ). UV > Tools còn 2 nút: UV Checker (mở cửa sổ) và Texel Density (mở UV Max Power ở tab Texel). Bỏ sub tab Transform.
+- Bản sửa `texCalculateTexelDensity` cho Maya 2018 chuyển sang `UVMaxPower/Texel/Texel_Maya2018Fix.mel`, cả 2 tool cùng nạp.
+
 ### 2026-12-10
 
 #### UV Max Power: ô Corner angle cho Straighten Locked (mặc định 60°)

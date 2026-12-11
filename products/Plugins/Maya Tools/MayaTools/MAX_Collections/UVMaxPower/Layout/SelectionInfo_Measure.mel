@@ -5,15 +5,18 @@
 global proc UVMP_Info(int $quick)
 {
     if (!`columnLayout -exists UVMP_InfoCL`) return;
-    string $map = `optionMenu -q -v UVMP_MapOM`;
-    string $call = "info(padding_px=" + `intField -q -v UVMP_PaddingIF`
-        + ", margin_px=" + `intField -q -v UVMP_MarginIF`
-        + ", map_size=" + $map
+    string $call = "info(padding_px=" + UVMP_Padding(0)
+        + ", margin_px=" + UVMP_Padding(1)
+        + ", map_size=" + UVMP_MapSize()
         + ", quick=" + ($quick ? "True" : "False") + ")";
     if (!$quick) waitCursor -state on;
     string $msg = UVMP_Python($call);
     if (!$quick) waitCursor -state off;
-    if ($msg == "") $msg = "Error\tInfo failed, see Script Editor.";
+    if ($msg == "")
+    {
+        if (!$quick) warning "UV Max Power: Selection Info failed, see Script Editor.";
+        $msg = "Note\tMeasure failed";
+    }
     UVMP_ShowRows("UVMP_InfoCL", $msg);
 }
 
@@ -25,7 +28,7 @@ global proc UVMP_InfoLater()
     if ($gUVMP_InfoPending) return;
     if (!`tabLayout -exists UVMP_Tabs` || !`tabLayout -exists UVMP_SubTabs`) return;
     if (!`checkBox -exists UVMP_InfoAutoCB`) return;
-    if (`tabLayout -q -selectTabIndex UVMP_Tabs` != 3 || `tabLayout -q -selectTabIndex UVMP_SubTabs` != 2) return;
+    if (!UVMP_TabIs("Layout") || `tabLayout -q -selectTabIndex UVMP_SubTabs` != 2) return;
     if (!`checkBox -q -v UVMP_InfoAutoCB`) return;
     $gUVMP_InfoPending = 1;
     evalDeferred -lowestPriority "UVMP_InfoRun()";

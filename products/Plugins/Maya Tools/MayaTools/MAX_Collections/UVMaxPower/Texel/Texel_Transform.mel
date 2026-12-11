@@ -1,0 +1,165 @@
+//UV Max Power - Texel tab, Texel Density frame (moved here from MAX Collections, UV > Transform):
+//Base Texel (Get / Update), five target rows (Set: each shell to that texel, Maya's
+//texSetTexelDensity; Scale: the selection as one block, polyEditUV like the UV Toolkit's Scale but
+//without writing into the Toolkit or needing the UV Editor), Ratio Scale,
+//Flip U / V. Base Texel is the optionVar MAX_Texel (MAX Collections saved it before); with the Map
+//size (top of the panel) it also goes to the UV Toolkit's texel density fields when it is open.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//---------------------------------------------------------------- values
+//Map size: the shared row at the top of the panel (UVMP_MapSize, UVMaxPower_Panel.mel)
+global proc float UVMP_TexelBase()
+{
+    if (`floatField -exists UVMP_TxBaseFF`) return `floatField -q -v UVMP_TxBaseFF`;
+    if (`optionVar -exists MAX_Texel`) return `optionVar -q MAX_Texel`;
+    return 10.24;
+}
+
+//Saved for the next session (MAX Collections used the same optionVar before)
+global proc UVMP_TxSave()
+{
+    optionVar -floatValue MAX_Texel (UVMP_TexelBase());
+}
+
+//Map Size / Base Texel into the UV Toolkit's texel density fields, when it is open
+global proc UVMP_TxPushToolkit()
+{
+    if (`intField -exists uvTkTexelDensityMapSizeField`) intField -e -v (UVMP_MapSize()) uvTkTexelDensityMapSizeField;
+    if (`floatField -exists uvTkTexelDensityField`)
+    {
+        floatField -e -v (UVMP_TexelBase()) uvTkTexelDensityField;
+        catchQuiet(eval("uvTkTexelDensityChangeCB"));
+    }
+}
+
+//---------------------------------------------------------------- the five target rows
+//Row $i: its slider (x 10%) of the Base Texel
+global proc UVMP_TxSlider(int $i)
+{
+    if (!`intSlider -exists ("UVMP_TxRowSL" + $i)`) return;
+    int $s = `intSlider -q -v ("UVMP_TxRowSL" + $i)`;
+    optionVar -iv ("UVMP_TxRow" + $i) $s;
+    floatField -e -v (UVMP_TexelBase() * $s / 10.0) ("UVMP_TxRowFF" + $i);
+    text -e -l (($s * 10) + "%") ("UVMP_TxPctTX" + $i);
+}
+
+global proc UVMP_TxRows()
+{
+    for ($i = 0; $i < 5; $i++) UVMP_TxSlider($i);
+}
+
+//Base Texel changed (Enter) or Update: saved, to the UV Toolkit, the rows follow
+global proc UVMP_TxUpdate()
+{
+    UVMP_TxSave();
+    UVMP_TxPushToolkit();
+    UVMP_TxRows();
+    UVMP_TexelLater();
+    print ("UV Max Power: Map Size " + UVMP_MapSize() + ", Base Texel " + UVMP_TexelBase() + "\n");
+}
+
+//Get: texel density of the selection (Maya's texGetTexelDensity) into Base Texel
+global proc UVMP_TxGet()
+{
+    float $t = texGetTexelDensity(UVMP_MapSize());
+    floatField -e -v $t UVMP_TxBaseFF;
+}
+
+//Set: every selected shell gets row $i's texel (Maya's texSetTexelDensity)
+global proc UVMP_TxSet(int $i)
+{
+    float $t = `floatField -q -v ("UVMP_TxRowFF" + $i)`;
+    undoInfo -openChunk -chunkName "Set Texel";
+    texSetTexelDensity($t, UVMP_MapSize());
+    UVMP_TexelAfter();
+    undoInfo -closeChunk;
+}
+
+//Scale the UVs of the selection (objects: all their UVs) as one block by $factor, U and V alike,
+//one undo step, the heatmap and the rows follow. The same command as the UV Toolkit's Scale
+//(polyEditUV around a pivot) but nothing is written into the Toolkit's fields, and the UV Editor
+//does not need to be open. Pivot as the Toolkit: the UV manipulator's pivot when a UV move /
+//rotate / scale tool is active, else the centre of the selected UVs' box (all objects together).
+global proc int UVMP_TxScaleBy(float $factor, string $chunk)
+{
+    string $uvs[] = `polyListComponentConversion -tuv`;
+    if (!size($uvs))
+    {
+        warning "UV Max Power: select objects, UV shells, faces or UVs first.";
+        return 0;
+    }
+    float $pivot[];
+    string $ctx = "";
+    if (!`about -batch`)
+    {
+        string $tool = `currentCtx`;
+        $ctx = `contextInfo -c $tool`;
+    }
+    if ($ctx == "texMove" || $ctx == "texRotate" || $ctx == "texScale")
+    {
+        string $sel[] = `ls -sl`;
+        string $mesh = `match "^[^.]*" $sel[0]`;
+        if (`attributeQuery -n $mesh -ex uvPivot`) $pivot = `getAttr ($mesh + ".uvPivot")`;
+    }
+    if (size($pivot) < 2)
+    {
+        float $uv[] = `polyEditUV -q $uvs`;
+        float $lo[] = {$uv[0], $uv[1]};
+        float $hi[] = {$uv[0], $uv[1]};
+        for ($k = 0; $k + 1 < size($uv); $k += 2)
+        {
+            $lo[0] = min($lo[0], $uv[$k]);
+            $hi[0] = max($hi[0], $uv[$k]);
+            $lo[1] = min($lo[1], $uv[$k + 1]);
+            $hi[1] = max($hi[1], $uv[$k + 1]);
+        }
+        $pivot = {0.5 * ($lo[0] + $hi[0]), 0.5 * ($lo[1] + $hi[1])};
+    }
+    undoInfo -openChunk -chunkName $chunk;
+    polyEditUV -pu $pivot[0] -pv $pivot[1] -su $factor -sv $factor $uvs;
+    UVMP_TexelAfter();
+    undoInfo -closeChunk;
+    return 1;
+}
+
+//Scale: the selection as one block to row $i's texel (its texel now: Maya's Get Texel Density)
+global proc UVMP_TxScale(int $i)
+{
+    float $target = `floatField -q -v ("UVMP_TxRowFF" + $i)`;
+    float $now = texGetTexelDensity(UVMP_MapSize());
+    if ($now == 0)
+    {
+        warning "UV Max Power: the texel density of the selection is 0 (no UVs selected?).";
+        return;
+    }
+    UVMP_TxScaleBy($target / $now, "Scale Texel");
+}
+
+//---------------------------------------------------------------- Ratio Scale
+global proc UVMP_TxRatioLabel()
+{
+    if (!`floatField -exists UVMP_TxRatioAFF`) return;
+    float $a = `floatField -q -v UVMP_TxRatioAFF`;
+    float $b = `floatField -q -v UVMP_TxRatioBFF`;
+    optionVar -fv UVMP_TxRatioA $a;
+    optionVar -fv UVMP_TxRatioB $b;
+    text -e -l (($a == 0) ? "-" : (($b * 100 / $a) + "%")) UVMP_TxRatioTX;
+}
+
+global proc UVMP_TxRatioScale()
+{
+    float $a = `floatField -q -v UVMP_TxRatioAFF`;
+    float $b = `floatField -q -v UVMP_TxRatioBFF`;
+    if ($a == 0)
+    {
+        warning "UV Max Power: Ratio Scale's first value can't be 0.";
+        return;
+    }
+    UVMP_TxScaleBy($b / $a, "Ratio Scale");
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

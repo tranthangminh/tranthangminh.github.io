@@ -119,7 +119,10 @@ global proc UVMP_InfoWindow(string $win, string $title, string $text, int $heigh
 global proc UVMP_Green(string $button)
 {
     global float $gMAX_cGreen[];
-    if (size($gMAX_cGreen) >= 3) button -e -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] $button;
+    if (size($gMAX_cGreen) < 3) return;
+    //an iconTextButton too (a repeat button that stays green: after UVMP_RepeatLookIcon)
+    if (`iconTextButton -exists $button`) iconTextButton -e -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] $button;
+    else button -e -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] $button;
 }
 
 //The same green as '#rrggbb' for text (Qt rich text in a label); #5fad88 without the theme
@@ -147,12 +150,174 @@ global proc UVMP_TabHeight(string $tabs, int $again)
     if ($done != "1" && $again) evalDeferred -lowestPriority ("UVMP_TabHeight(\"" + $tabs + "\", 0)");
 }
 
+//The tabs in panel order. Code asks for a tab by its name (UVMP_TabIs), never by its number, so
+//the order can change here only (UVMP_UI builds them in this order).
+global proc string[] UVMP_TabNames()
+{
+    return {"Unwrap", "Texel", "Group & Pin", "Layout"};
+}
+
+//Name of the tab open now ("" without the panel)
+global proc string UVMP_TabNow()
+{
+    if (!`tabLayout -exists UVMP_Tabs`) return "";
+    string $names[] = UVMP_TabNames();
+    int $i = `tabLayout -q -selectTabIndex UVMP_Tabs`;
+    return ($i >= 1 && $i <= size($names)) ? $names[$i - 1] : "";
+}
+
+global proc int UVMP_TabIs(string $name)
+{
+    return (UVMP_TabNow() == $name);
+}
+
+//Open the tab of that name (remembered for the next time, optionVar UVMP_TabName)
+global proc UVMP_ShowTab(string $name)
+{
+    string $names[] = UVMP_TabNames();
+    for ($i = 0; $i < size($names); $i++)
+        if ($names[$i] == $name && `tabLayout -exists UVMP_Tabs`) tabLayout -e -selectTabIndex ($i + 1) UVMP_Tabs;
+}
+
+//The tab to open: its name (optionVar UVMP_TabName); older versions kept its number (UVMP_Tab,
+//order Unwrap / Group & Pin / Layout / Texel)
+global proc string UVMP_SavedTab()
+{
+    if (`optionVar -exists UVMP_TabName`) return `optionVar -q UVMP_TabName`;
+    string $old[] = {"Unwrap", "Group & Pin", "Layout", "Texel"};
+    int $n = UVMP_OptInt("Tab", 1);
+    return ($n >= 1 && $n <= 4) ? $old[$n - 1] : "Unwrap";
+}
+
 global proc UVMP_TabChanged()
 {
-    if (`tabLayout -exists UVMP_Tabs`) optionVar -iv UVMP_Tab `tabLayout -q -selectTabIndex UVMP_Tabs`;
+    if (`tabLayout -exists UVMP_Tabs`) optionVar -sv UVMP_TabName (UVMP_TabNow());
     UVMP_Refresh();          //counts can change by cutting / sewing UVs: recount on every tab switch
     UVMP_SyncSelection(0);
     UVMP_InfoLater();        //Info tab opened: measure what is selected now
+    UVMP_TexelLater();       //Texel tab opened: its live rows too
+}
+
+//---------------------------------------------------------------- map size / padding
+//ONE place for every tab: the row at the top of the panel (Map size, Shell padding, Tile padding).
+//Layout, Selection Info and the Texel tab read them only through these procs.
+global proc int[] UVMP_MapSizes()
+{
+    return {512, 1024, 2048, 4096, 8192};
+}
+
+//The menu's size nearest to $map (an old typed value such as 1000 -> 1024)
+global proc int UVMP_NearestMapSize(int $map)
+{
+    int $sizes[] = UVMP_MapSizes();
+    int $best = 2048;
+    for ($s in $sizes)
+        if (abs($map - $s) < abs($map - $best)) $best = $s;
+    return $best;
+}
+
+//Saved map size: optionVar MAX_MapSize (pixels; the Texel tab and MAX Collections used it), else
+//the old Layout menu (optionVar UVMP_MapSize = menu index), else 2048
+global proc int UVMP_SavedMapSize()
+{
+    int $sizes[] = UVMP_MapSizes();
+    int $map = 2048;
+    if (`optionVar -exists MAX_MapSize`) $map = `optionVar -q MAX_MapSize`;
+    else if (`optionVar -exists UVMP_MapSize`)
+    {
+        int $i = `optionVar -q UVMP_MapSize`;
+        if ($i >= 1 && $i <= size($sizes)) $map = $sizes[$i - 1];
+    }
+    return UVMP_NearestMapSize($map);
+}
+
+//Map size in pixels (the menu when the panel is open)
+global proc int UVMP_MapSize()
+{
+    if (`optionMenu -exists UVMP_MapOM`) return (int)`optionMenu -q -v UVMP_MapOM`;
+    return UVMP_SavedMapSize();
+}
+
+//Shell / tile padding for a map size: 1/256 and 1/512 of the map
+//(4096: 16 / 8, 2048: 8 / 4, 1024: 4 / 2, 512: 2 / 1)
+global proc int[] UVMP_MapPadding(int $map)
+{
+    int $pad = $map / 256;
+    int $mar = $map / 512;
+    if ($pad < 1) $pad = 1;
+    if ($mar < 1) $mar = 1;
+    int $result[] = {$pad, $mar};
+    return $result;
+}
+
+//Padding in pixels: $tile 0 = Shell padding, 1 = Tile padding
+global proc int UVMP_Padding(int $tile)
+{
+    string $field = $tile ? "UVMP_MarginIF" : "UVMP_PaddingIF";
+    if (`intField -exists $field`) return `intField -q -v $field`;
+    int $p[] = UVMP_MapPadding(UVMP_MapSize());
+    return UVMP_OptInt(($tile ? "Margin" : "Padding"), $p[$tile]);
+}
+
+//Map size changed: the paddings follow it (they can still be typed in afterwards), saved, the UV
+//Toolkit's texel fields and the measured rows follow
+global proc UVMP_MapChanged()
+{
+    int $p[] = UVMP_MapPadding(UVMP_MapSize());
+    intField -e -v $p[0] UVMP_PaddingIF;
+    intField -e -v $p[1] UVMP_MarginIF;
+    UVMP_MapSave();
+    UVMP_TxPushToolkit();
+}
+
+global proc UVMP_MapSave()
+{
+    optionVar -iv MAX_MapSize (UVMP_MapSize());
+    optionVar -iv UVMP_Padding (UVMP_Padding(0));
+    optionVar -iv UVMP_Margin (UVMP_Padding(1));
+    UVMP_InfoLater();
+    UVMP_TexelLater();
+}
+
+//The row under the selection options: three equal columns split by lines, each a title with its
+//setting right under it. One form of fixed height (titles 16 px, settings 24 px): no gap between.
+global proc UVMP_MapRow()
+{
+    string $annMap = "Texture size, for every tab (Layout, Selection Info, Texel). Changing it sets Shell / Tile padding to 1/256 and 1/512 of it.";
+    string $annPad = "Gap between two shells, pixels of the Map size (Layout, Selection Info)";
+    string $annMar = "Gap between the shells and the border of the 0-1 tile, pixels (Layout, Selection Info)";
+    int $map = UVMP_SavedMapSize();
+    int $p[] = UVMP_MapPadding($map);
+    string $form = `formLayout -h 42`;
+        string $t[], $v[];
+        $t[0] = `text -l "Map size" -al "left" -h 16 -fn "boldLabelFont" -ann $annMap`;
+        $t[1] = `text -l "Shell padding" -al "left" -h 16 -fn "boldLabelFont" -ann $annPad`;
+        $t[2] = `text -l "Tile padding" -al "left" -h 16 -fn "boldLabelFont" -ann $annMar`;
+        $v[0] = `optionMenu -h 24 -cc "UVMP_MapChanged" -ann $annMap UVMP_MapOM`;
+            int $sizes[] = UVMP_MapSizes();
+            for ($s in $sizes) menuItem -l ($s + "");
+        $v[1] = `rowLayout -nc 2 -h 24 -cw 1 44 -cw 2 20 -cat 2 "left" 3`;
+            intField -w 44 -min 0 -max 256 -v (UVMP_OptInt("Padding", $p[0])) -cc "UVMP_MapSave" -ann $annPad UVMP_PaddingIF;
+            text -l "px";
+        setParent ..;
+        $v[2] = `rowLayout -nc 2 -h 24 -cw 1 44 -cw 2 20 -cat 2 "left" 3`;
+            intField -w 44 -min 0 -max 256 -v (UVMP_OptInt("Margin", $p[1])) -cc "UVMP_MapSave" -ann $annMar UVMP_MarginIF;
+            text -l "px";
+        setParent ..;
+        string $line1 = `separator -hr 0 -style "in" -w 4`;
+        string $line2 = `separator -hr 0 -style "in" -w 4`;
+    setParent ..;
+    for ($i = 0; $i < 3; $i++)
+    {
+        int $l = $i * 100 / 3;          //0, 33, 66: the lines sit on 33 and 66
+        int $r = ($i + 1) * 100 / 3;
+        if ($i == 2) $r = 100;
+        formLayout -e -af $t[$i] "top" 0 -ap $t[$i] "left" ($i ? 6 : 0) $l -ap $t[$i] "right" 2 $r
+            -ac $v[$i] "top" 2 $t[$i] -ap $v[$i] "left" ($i ? 6 : 0) $l -ap $v[$i] "right" 2 $r $form;
+    }
+    formLayout -e -af $line1 "top" 0 -af $line1 "bottom" 0 -ap $line1 "left" -2 33
+        -af $line2 "top" 0 -af $line2 "bottom" 0 -ap $line2 "left" -2 66 $form;
+    optionMenu -e -v ($map + "") UVMP_MapOM;
 }
 
 global proc UVMP_UI()
@@ -164,6 +329,8 @@ global proc UVMP_UI()
     string $form = `formLayout UVMP_MainForm`;
     //selection options above the tabs: they act in every tab
     columnLayout -adj 1 -rowSpacing 2 UVMP_TopCL;
+        UVMP_MapRow();          //Map size / Shell padding / Tile padding for every tab
+        separator -h 8 -style "in";
         checkBox -l "Auto select whole Group / Pin" -v (UVMP_OptInt("AutoSelect", 1)) -cc "UVMP_SaveOptions"
             -ann "On: picking one shell of a group / pin picks all its shells, unpicking one unpicks them all. Off: only its row lights up (pick single shells to Remove them)."
             UVMP_AutoSelectCB;
@@ -173,13 +340,17 @@ global proc UVMP_UI()
     setParent ..;
     tabLayout -scr 1 -cr 1 -mcw 290 -sc "UVMP_TabChanged" UVMP_Tabs;
 
-        //---- tab 1: Unwrap (Unwrap_Tab.mel)
+        //in the order of UVMP_TabNames
+        //---- Unwrap (Unwrap/Unwrap_Tab.mel)
         UVMP_UnwrapTab();
 
-        //---- tab 2: Group & Pin (GroupPin/GroupPin_Tab.mel)
+        //---- Texel (Texel/Texel_Tab.mel)
+        UVMP_TexelTab();
+
+        //---- Group & Pin (GroupPin/GroupPin_Tab.mel)
         UVMP_GroupPinTab();
 
-        //---- tab 3: Layout (Layout/Layout_Tab.mel)
+        //---- Layout (Layout/Layout_Tab.mel)
         UVMP_LayoutTab();
 
     setParent ..;   //tabs
@@ -194,22 +365,16 @@ global proc UVMP_UI()
         -attachForm UVMP_CreditTX "left" 0 -attachForm UVMP_CreditTX "right" 0 -attachForm UVMP_CreditTX "bottom" 2
         $form;
 
-    tabLayout -e -tabLabelIndex 1 "Unwrap" -tabLabelIndex 2 "Group && Pin" -tabLabelIndex 3 "Layout" UVMP_Tabs;
+    string $names[] = UVMP_TabNames();
+    for ($i = 0; $i < size($names); $i++)       //a label shows "&&" as "&"
+        tabLayout -e -tabLabelIndex ($i + 1) (substituteAllString($names[$i], "&", "&&")) UVMP_Tabs;
     tabLayout -e -tabLabelIndex 1 "Layout Result" -tabLabelIndex 2 "Selection Info" UVMP_SubTabs;
-    int $tab = UVMP_OptInt("Tab", 1);
-    if ($tab >= 1 && $tab <= 3) tabLayout -e -selectTabIndex $tab UVMP_Tabs;
+    UVMP_ShowTab(UVMP_SavedTab());
     int $sub = UVMP_OptInt("SubTab", 1);
     if ($sub >= 1 && $sub <= 2) tabLayout -e -selectTabIndex $sub UVMP_SubTabs;
     UVMP_TabHeight("UVMP_Tabs", 1);
     UVMP_TabHeight("UVMP_SubTabs", 1);
-    //the Selection Info description wraps to the real width (and follows resizes)
-    UVMP_Python("fit_rows('" + `columnLayout -q -fullPathName UVMP_InfoPage` + "')");
     optionMenu -e -sl (UVMP_OptInt("Step", 1)) UVMP_StepOM;
-    optionMenu -e -sl (UVMP_OptInt("MapSize", 3)) UVMP_MapOM;
-    int $mapNow = `optionMenu -q -v UVMP_MapOM`;
-    int $pads[] = UVMP_MapPadding($mapNow);
-    intField -e -v (UVMP_OptInt("Padding", $pads[0])) UVMP_PaddingIF;
-    intField -e -v (UVMP_OptInt("Margin", $pads[1])) UVMP_MarginIF;
     optionMenu -e -sl (UVMP_OptInt("Packer", 1)) UVMP_PackerOM;
     optionMenu -e -en `checkBox -q -v UVMP_RotateCB` UVMP_StepOM;
     checkBox -e -en `checkBox -q -v UVMP_AutoCB` UVMP_AutoStackCB;
@@ -222,6 +387,8 @@ global proc UVMP_UI()
     UVMP_SyncSelection(0);
     UVMP_ShowResult();
     UVMP_InfoLater();
+    UVMP_TxRatioLabel();
+    UVMP_TexelLater();
     //follow the scene while the panel is open (the jobs die with the panel)
     scriptJob -parent UVMP_MainForm -event "SelectionChanged" "UVMP_OnSelection";
     scriptJob -parent UVMP_MainForm -event "SceneOpened" "UVMP_SceneChanged";

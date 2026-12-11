@@ -84,7 +84,7 @@ mayapy 2018 (thay cho 2019) với `MAYA_APP_DIR` trỏ vào thư mục maya gi�
 ```
 Shelf ─► Max_Collections.mel               (launcher, chỉ source lib)
            ├─ MAX_CollectionsLib.mel: chỉ proc + MAX_LoadPartsCMD() source các file con
-           │    (UI, từng tab <Tab>Cmd + <Tab>UI: Setup, Model, Bake, UV (+ UVMaya2018Fix khi < 2019, UVChecker), Proj,
+           │    (UI, từng tab <Tab>Cmd + <Tab>UI: Setup, Model, Bake, UV (+ UVMaya2018Fix và UVMaxPower/Texel/Texel_Maya2018Fix khi < 2019, UVMaxPower/UVChecker), Proj,
            │     GhostStory_Replay_HS_22/_PROJ_Ghost_CMD), rồi mở tool nếu MAX_ShouldOpenCMD()
            └─ MAX_CheckUpdateAndStartCMD()
                 ├─ đọc SYS_Version.mel local và trên U: (như dữ liệu, 1 lần mỗi phiên)
@@ -110,7 +110,7 @@ MAXCollectionsUI()                         (MAX_Collections_UI.mel)
 | Setup | Auto Save / Undo | `MAX_SetupSubTabs` | Start · Attribute Editor · HUD |
 | Model | Modify Object | `MAX_ModelSubTabs` | Tools · Misc Actions |
 | Bake | | (không có) | 3 nhóm thu gọn Tools · LNB · LODs (optionVar `MAX_BakeCollapsed_*`) |
-| UV | UV Toolkit | `MAX_UVSubTabs` | Tools · Transform · Unfold / Align |
+| UV | UV Toolkit | `MAX_UVSubTabs` | Tools · Unfold / Align (Transform chuyển sang UV Max Power > Texel, 11/12) |
 | Proj | Server Location + Refresh | `MAX_ProjSubTabs` | Amazon · EA Respawn · Ghost Story |
 
 **Thêm sub tab:**
@@ -167,16 +167,17 @@ Widget mới: proc `max<LệnhMaya>(string $ctrl, string $opts)` trong `.mel`, p
 | `MAX_Collections_<Tab>Cmd.mel` | Lệnh của nút từng tab (Setup, Model, Bake, UV) |
 | `MAX_Collections_Theme.mel` | `MAX_ThemeInitCMD()`: token màu, xem `THEME.md` |
 | `MAX_Collections_Widgets.mel / .py` | MAX Widgets (3.4) |
-| `MAX_Collections_UVMaya2018Fix.mel` | Ghi đè `texCalculateTexelDensity` / `texStraightenUVs`. **Chỉ** source khi Maya < 2019 |
+| `MAX_Collections_UVMaya2018Fix.mel` | Ghi đè `texStraightenUVs`. **Chỉ** source khi Maya < 2019; khi đó lib cũng source `UVMaxPower/Texel/Texel_Maya2018Fix.mel` (`texCalculateTexelDensity`, 11/12) |
 
 **Project:** `GhostStory_Replay_HS_22/` (`_PROJ_Ghost_CMD.mel`, `_PROJ_Ghost_UI.mel`, `PROJ_GhostStory_Check.py`), `PROJ_GhostStoryPath.mel`, `EARespawn_R5_HS/*.py` (cần mạng virtuosgames), `AmazonGames_Irvine-Double Helix_HS_Pilot/AMAZON_InputMetrics.mel`.
 
 **Script cho nút** (source là chạy): `Combine.mel`, `Detach.mel`, `Clone.mel`, `SETUP_SaveNBakeUpCMD.mel`, `Screenshot.mel`, `SETUP_ScreenshotCMD.mel`, `HowToUseCMD.mel`, `HowToUse.html`.
 
-**UV Checker (`MAX_Collections/UVChecker/`, khung trong UV > Tools, 09/12):** một file `UVChecker.mel`, proc `MAXUVC_*`, nạp trước `MAX_Collections_UVUI.mel`; dán riêng thì mở cửa sổ. `checker/` là texture (từ HS Tool), `icons/` là ảnh cận cảnh 40 px cho nút.
+**UV Checker (`MAX_Collections/UVMaxPower/UVChecker/`, 09/12; 11/12 chuyển vào UV Max Power, thành cửa sổ riêng):** một file `UVChecker.mel`, proc `MAXUVC_*`. MAX Collections (nút UV Checker cả hàng ở UV > Tools; nút Texel Density đã bỏ 11/12) và UV Max Power (tab Texel) đều source file này và gọi `MAXUVC_Open`; dán riêng cũng mở cửa sổ. `checker/` là texture (từ HS Tool), `icons/` là ảnh cận cảnh 40 px cho nút. Mở cửa sổ thì `MAXUVC_FixPath` trỏ texture của scene cũ (thư mục cũ) sang thư mục mới, không vào undo.
 - Node trong scene: `MAX_UVChecker` (lambert), `_file`, `_uv`, và một `MAX_UVCheckerSG*` cho mỗi shading group cũ, nối `message` → `maxCheckerFrom`. Remove chuyển face về theo đường nối đó, rồi xoá node khi không còn ai dùng. Material cũ bị xoá giữa chừng (VD Delete Unused Nodes) thì về lambert1.
 - `ls -dag` trên instance trả đường dẫn đầu tiên, `ls -ap <shape>` đưa đường dẫn đang hỏi lên đầu: xem `MAXUVC_Instance`.
 - optionVar `MAXUVC_Image`, `MAXUVC_Repeat`. Repeat không vào undo.
+- Heatmap texel của UV Max Power đổi material cùng kiểu (11/12): group `MAX_TexelHeatSG*` (attr `maxTexelHeat` = màu 0-4, cũng có `maxCheckerFrom`), shader `MAX_TexelHeat0`-`4`. `MAXUVC_Groups` bỏ qua group heat; bấm ảnh / Remove Checker khi heatmap bật thì gỡ heatmap trước (group checker không được nối vào group heat).
 
 **View Flatten (`MAX_Collections/ViewFlatten/`, Model > Tools sau Loop Rebuild, 09/12):** ép vertex / edge / face đang chọn theo view đang dùng, như bóp lattice. 4 file: `max_view_flatten.py` (nút, cửa sổ), `_target.py` (2 đầu, đường / điểm đích), `_slide.py` (trượt), `_base.py` (view, selection, đọc mesh).
 - **Squash Horizontal / Perpendicular / Vertical**: 2 đầu là 2 điểm xa nhau nhất trên màn hình, đứng yên. Điểm đi ngang / vuông góc với đường / đi dọc tới đường nối 2 đầu. Điểm trùng một đầu trên màn hình (khác độ sâu) thì lấy trung bình. Đường gần song song hướng đi thì báo dùng nút khác.
@@ -269,20 +270,20 @@ Thư mục `MAX_Collections/UVMaxPower/` (01/12: MAX_UVGroups/ → UV_MaxPower/;
 
 ### 4.1 Cấu trúc
 
-- Gốc: `UVMaxPower.mel` (launcher), `UVMaxPowerLib.mel` (cầu Python `UVMP_Python`, `UVMP_Status`, `UVMP_OptInt`, `UVMP_LoadParts`, `UVMP_ShouldOpen`), `UVMaxPower_Panel.mel` (panel `workspaceControl UVMaxPowerWS`, look chung, nút info + cửa sổ chữ `UVMP_InfoButton` / `UVMP_InfoWindow`, `UVMP_UI` dựng 3 tab), `UVMaxPower_Core.py` (cửa cho MEL, tự reload khi file đổi). Python dùng chung: `UVMaxPower_Shells.py` (đọc shell), `UVMaxPower_WriteUV.py` (ghi UV 1 bước undo), `UVMaxPower_SetUVsPlugin.py` (plugin `uvMaxPowerSetUVs`), `UVMaxPower_MeshData.py` (topology mesh / UV, selection thành mesh / face / UV, ghi UV 1 mesh).
-- 3 thư mục ứng với 3 tab: `Unwrap/`, `GroupPin/`, `Layout/`. File đặt tên `<Header>_<Tínhnăng>` (header = khung / phần trong tab, vd `AutoUnwrap_Mirror.py`, `StackPack_Unstack.py`), MEL và Python cùng thư mục.
+- Gốc: `UVMaxPower.mel` (launcher), `UVMaxPowerLib.mel` (cầu Python `UVMP_Python`, `UVMP_Status`, `UVMP_OptInt`, `UVMP_LoadParts`, `UVMP_ShouldOpen`), `UVMaxPower_Panel.mel` (panel `workspaceControl UVMaxPowerWS`, look chung, nút info + cửa sổ chữ `UVMP_InfoButton` / `UVMP_InfoWindow`, `UVMP_UI` dựng 4 tab), `UVMaxPower_Core.py` (cửa cho MEL, tự reload khi file đổi). Python dùng chung: `UVMaxPower_Shells.py` (đọc shell), `UVMaxPower_WriteUV.py` (ghi UV 1 bước undo), `UVMaxPower_SetUVsPlugin.py` (plugin `uvMaxPowerSetUVs`), `UVMaxPower_MeshData.py` (topology mesh / UV, selection thành mesh / face / UV, ghi UV 1 mesh).
+- 4 thư mục ứng với 4 tab: `Unwrap/`, `GroupPin/`, `Layout/`, `Texel/`; thêm `UVChecker/` (cửa sổ riêng, MAX Collections dùng chung). Thứ tự tab: `UVMP_TabNames` (Unwrap · Texel · Group & Pin · Layout); code hỏi tab bằng tên (`UVMP_TabIs`, `UVMP_ShowTab`), tab đang mở nhớ bằng tên (optionVar `UVMP_TabName`; số `UVMP_Tab` của bản trước được đọc theo thứ tự cũ). File đặt tên `<Header>_<Tínhnăng>` (header = khung / phần trong tab, vd `AutoUnwrap_Mirror.py`, `StackPack_Unstack.py`), MEL và Python cùng thư mục.
 - Python là package `UVMaxPower` (`MAX_Collections` nằm trong `sys.path`, `__init__.py` ở gốc và mỗi tab): `from UVMaxPower.Unwrap.AutoUnwrap_Unfold import _unfold`. Core reload tất cả theo thứ tự `_PARTS` (file chỉ import file đứng trước nó).
 - File mới: đặt vào thư mục của tab, thêm vào `_PARTS` (+ hàm cửa trong core nếu MEL gọi) hoặc danh sách `UVMP_LoadParts` (MEL). Mọi file dán riêng vào Script Editor đều mở được tool.
 
 | File | Vai trò |
 |---|---|
-| `Unwrap/Unwrap_Tab.mel` | Tab Unwrap: khung Auto Unwrap (3 check box, nút Auto Unwrap + nút info vuông `icons/info.svg` mở cửa sổ các step `UVMP_UnwrapStepsWindow`, chữ ở `UVMP_UnwrapStepsText`), khung Unwrap (Planar from Camera, Unfold Inside, check box Planar: snap to axis, Cut / Sew Toggle, Soften Inner Edges), khung Straighten (2 nút Straighten grid shells, icon trong `icons/`, và Straighten border (rectangle outline)), khung Stack / Pack (Unstack, Stack Similar, Pack Meshes), khung Keep Straight (list `UVMP_LockList` mỗi dòng 1 UV shell, Add / Remove, ô Corner angle `UVMP_KeepCornerIF`, Straighten Locked + nút info `UVMP_KeepStepsWindow`, chữ ở `UVMP_KeepStepsText`). Mọi nút lặp bằng G |
+| `Unwrap/Unwrap_Tab.mel` | Tab Unwrap: khung Auto Unwrap (3 check box, nút Auto Unwrap + nút info vuông `icons/info.svg` mở cửa sổ các step `UVMP_UnwrapStepsWindow`, chữ ở `UVMP_UnwrapStepsText`), khung Unwrap (Planar from Camera, Unfold Inside, check box Planar: snap to axis, Cut / Sew Toggle, Soften Inner Edges), khung Straighten (2 nút Straighten grid shells, icon trong `icons/`, và Straighten border (rectangle outline)), khung Stack / Pack (Unstack, Stack Similar: chỉ shell đang chọn, chọn object = cả mesh, `picked_uvs`; Pack Meshes: cả mesh), khung Keep Straight (list `UVMP_LockList` mỗi dòng 1 UV shell, Add / Remove, ô Corner angle `UVMP_KeepCornerIF`, Straighten Locked + nút info `UVMP_KeepStepsWindow`, chữ ở `UVMP_KeepStepsText`). Mọi nút lặp bằng G |
 | `Unwrap/AutoUnwrap_Run.mel` | `UVMP_AutoUnwrap` (14 bước, 1 undo), `UVMP_UnwrapMeshes`, progress `UVMP_UnwrapProgress` / `UVMP_UnwrapStep`, cửa sổ step |
 | `Unwrap/Unwrap_Buttons.mel` | `UVMP_UnwrapCutSew`, `UVMP_UnwrapSoftenInner`, `UVMP_UnwrapPython("unfold|planar|border")` (optionVar `UVMP_PlanarSnap`) |
 | `Unwrap/Straighten_Buttons.mel`, `StackPack_Buttons.mel`, `KeepStraight_Buttons.mel` | `UVMP_UnwrapStraighten(anyShape)`; `UVMP_UnwrapPack("unstack|stack|pack")` (đúng hàm của bước 12 / 10-11 / 13-14); `UVMP_Keep*` (Add / Remove / Select / Refresh / Straighten) |
 | `Unwrap/AutoUnwrap_*.py` | `SewSoft` (`sew_soft`), `CloseSlits` (`close_slits`), `Unfold` (`unfold_meshes`, `_unfold_pinned`), `Mirror` (`mirror_uvs`), `Orient` (`orient_shells`) |
 | `Unwrap/Straighten_GridShells.py`, `Straighten_Border.py` | `straighten_grids` (bước 5), `straighten_selected`; `straighten_border_rect` |
-| `Unwrap/StackPack_StackSimilar.py`, `_Unstack.py`, `_PackMeshes.py` | `stack_similar`, `_stacks`; `pack_shells`; `grid_layout` |
+| `Unwrap/StackPack_StackSimilar.py`, `_Unstack.py`, `_PackMeshes.py` | `stack_similar`, `_stacks`, `picked_uvs` (shell đang chọn của từng mesh); `pack_shells`; `grid_layout`. Nút: `core.stack_selected` / `unstack_selected` (tham số `picked`; Auto Unwrap gọi không có `picked` = cả mesh) |
 | `Unwrap/Unwrap_PlanarFromCamera.py`, `_UnfoldInside.py`, `_SoftenInnerEdges.py` | `planar_from_camera`, `unfold_inside`, `soften_inner_edges` |
 | `Unwrap/KeepStraight_Straighten.py`, `KeepStraight_Solver.py` | `keep_add`, `keep_remove`, `keep_rows`, `straighten_locked`; bộ giải `arap` (Python thuần, không Maya / numpy) |
 | `GroupPin/GroupPin_Tab.mel` | Tab Group & Pin (`UVMP_GroupPinTab`), khối list `UVMP_SetBlock` |
@@ -294,6 +295,13 @@ Thư mục `MAX_Collections/UVMaxPower/` (01/12: MAX_UVGroups/ → UV_MaxPower/;
 | `Layout/Layout_MaxRaster.py`, `_MaxSearch.py`, `_MaxTighten.py` | Bộ xếp MAX (numpy): vẽ lưới, tìm scale, mài mép, kéo sát, đo khe |
 | `Layout/LayoutResult_Choices.mel`, `.py` | 5 kết quả `_CHOICES`, hình thu nhỏ `UVMP_choice_*.png`, `apply_choice`. Kết quả giữ vị trí mọi UV lúc Layout, nên `_CHOICES["written"]` nhớ UV vừa ghi (Layout / lần bấm trước); UV đã bị sửa sau đó (lệch > `CHANGED` 1e-5) thì bấm ảnh sẽ báo và bỏ hết kết quả, không trả UV cũ |
 | `Layout/SelectionInfo_Measure.mel`, `.py` | Selection Info: Shells, Coverage, Padding, Gap, Texel |
+| `Layout/Layout_SnapPadding.py` | Snap to Padding (`snap_padding`; nút và `UVMP_SnapPadding` ở `Layout_CheckPadding.mel`) |
+| `Layout/Layout_CheckPadding.mel`, `.py` | Check Padding (`UVMP_CheckPadding`, `check_padding`): UV ở chỗ 2 khối cách nhau dưới Shell padding + `UVMP_PadCheck` (optionVar, mặc định 0) |
+| `Texel/Texel_Tab.mel` | Tab Texel (`UVMP_TexelTab`): nút UV Checker, khung Live Texel, Texel Density, Check (1 hàng: nút Select in Range (% of Base) + 2 ô số; Heatmap, chú thích) |
+| `Texel/Texel_Transform.mel` | Texel Density (chuyển từ MAX Collections > UV > Transform): `UVMP_Tx*`; optionVar `MAX_Texel` (chung với bản cũ; Map size ở hàng chung đầu panel), `UVMP_TxRow0`-`4`, `UVMP_TxRatioA` / `B` |
+| `Texel/Texel_Check.mel`, `Texel_Measure.py` | Dòng live (`texel_live`), Select in Range (`texel_select_range`), heatmap (`texel_heat` + `MAXUVC_HeatWork`); optionVar `UVMP_TexelLive`, `UVMP_TexelLo` / `UVMP_TexelHi` (0 / 80) |
+| `Texel/Texel_Maya2018Fix.mel` | Ghi đè `texCalculateTexelDensity` khi Maya < 2019 (MAX Collections cũng nạp file này) |
+| `UVChecker/UVChecker.mel` | UV Checker + đổi material cho heatmap (xem 3.5) |
 
 ### 4.2 Auto Unwrap (14 bước)
 
@@ -318,12 +326,24 @@ Automatic Mapping → cắt UV ở hard edge → may soft edge theo kiểu cây 
 - Group theo **face**, không theo id shell (id đổi khi cắt / may). 1 shell chỉ ở 1 group và 1 pin; New / Add / Remove đi qua `assign_shells()` (1 bước undo, xoá set rỗng).
 - scriptJob khi panel mở (gắn `-parent UVMP_MainForm`): `SelectionChanged` → `on_selection`; lần chọn lại của panel tắt ghi undo bằng `undoInfo -stateWithoutFlush 0`. `Undo` / `Redo` chỉ đếm lại.
 - **Shell padding** = khe giữa shell; **Tile padding** = khe tới mép 0-1 (px theo Map size).
+- **Map size / Shell padding / Tile padding** (11/12): 1 hàng chung đầu panel (`UVMP_MapRow`, trên cùng panel, kẻ ngang rồi tới 2 checkbox Auto select; 1 `formLayout -h 42`: tiêu đề 16px sát ô 24px, 3 cột chia đều, kẻ ngang trên, 2 kẻ dọc giữa cột, không kẻ trước hàng tab), nguồn duy nhất cho mọi tab: đọc qua `UVMP_MapSize()` / `UVMP_Padding(0|1)` (`UVMaxPower_Panel.mel`), không tab nào có ô riêng. Map size: menu 512–8192 (`UVMP_MapSizes`), lưu optionVar `MAX_MapSize` (px; trước là ô của tab Texel), chưa có thì đọc index cũ `UVMP_MapSize` của tab Layout, số ngoài menu làm tròn (`UVMP_NearestMapSize`). Đổi Map size: padding = 1/256, 1/512 (`UVMP_MapPadding`), UV Toolkit nhận số, Live Texel / Selection Info đo lại. Padding lưu `UVMP_Padding` / `UVMP_Margin`.
+- **Check Padding** (11/12): mỗi UV viền của 1 khối (shell, hoặc chồng shell khi "Overlapping shells move as one block" bật) so với các cạnh viền của khối khác (khoảng cách điểm tới đoạn thẳng, lưới ô bằng cạnh trung vị, Python thuần), dưới ngưỡng thì chọn UV đó và 2 UV của cạnh kia. Dung sai 0.01px (UV float32). Tắt option chồng: shell đè nhau báo `overlap` và chọn cả viền. Chỉ chọn UV vertex (Maya hiện 1 loại component một lúc). 400 shell khoảng 0.1s.
+- **Snap to Padding** (11/12): mỗi khối đang chọn (shell, hoặc chồng shell khi option chồng bật) lấy bounding box, scale ngang và dọc riêng cho rộng / cao = bội số gần nhất của Shell padding px (ít nhất 1 bậc), rồi dời góc dưới trái tới vạch lưới gần nhất (lưới bước = Shell padding, tính từ UV 0; box mới đặt quanh tâm cũ rồi làm tròn, dời tối đa nửa padding) nên 4 cạnh nằm đúng vạch, như checker cùng bước. Box đã nằm đúng lưới (lệch < 0.001px) để nguyên. Không xoay; dời có thể làm 2 shell sát nhau chạm nhau (chạy Check Padding sau); G lặp lại (`-rpt 1`); 1 bước undo (`undoInfo -openChunk`).
 - **4 bộ xếp:** MAX (exact, khít nhất, giữ ghim, cần numpy), MAX (size tiers), Smart, Maya (1 lượt `u3dLayout`). Chỉ bộ MAX giữ được ghim.
 - Layout theo vùng chọn: chọn object thì xếp mọi shell; chọn UV / face / shell thì chỉ các khối chạm tới. Group giữ bằng mesh tạm nối cầu mỏng, `u3dLayout`, rồi áp phép biến đổi lên UV thật; tự kiểm đè nhau, khối lỗi xếp lại bằng bao lồi (tối đa 3 lượt).
 - `u3dLayout -res` là độ phân giải lưới tính, không phải cỡ texture. Không truyền `-ls`.
 - Lưới bộ MAX (`auto_grid`): ô ≥ 1px, khoảng 512 ô, tối đa 1024. Mask nở hình vuông (`_dilate`).
 - Coverage (Result và Info): `SelectionInfo_Measure.coverage()`, lưới 2048, chỗ đè tính 1 lần.
+- **Dòng kết quả** (Layout Result / Selection Info / Live Texel, 11/12): dòng cố định `UVMP_SlotRows` dựng 1 lần cùng tab (tên luôn hiện; slot `"Tên|Nhãn|Nhãn"` gom các dòng Python có nhãn đó, ví dụ Details, Notes), `UVMP_ShowRows` chỉ đổi chữ (`UVMP_RowText`, test được không cần UI). Không xoá / tạo lại control: trước đây xoá rồi tạo lại mỗi lần chọn, Maya tính chiều cao khung khi dòng cũ chưa mất hẳn nên khung giữ chiều cao lần trước (dư khoảng trắng hoặc dòng bị khung dưới che). Thumbnail Result: `UVMP_ChoicesFL` dựng sẵn, ẩn bằng `-manage 0`. Mỗi dòng 1 hàng cao 18, không đo gì. **Không dùng `-ww 1`** cho các dòng này: đo trong Maya 2027 thấy ô chữ tự xuống dòng báo chiều cao cần ở bề ngang nhỏ nhất (`-w 60`: 30–45px cho dòng 18px) và layout của Maya làm khung cao theo đó (khung 151px cho 78px chữ). Thay bằng `UVMP_OneLine` → `core.one_line_labels`: tắt xuống dòng, chính sách bề ngang Ignored (chữ dài bị cắt ở mép, không làm panel rộng), đặt 1 lần lúc tạo, không đo lại khi kéo panel. Áp cho giá trị các dòng, chú thích màu, dòng mô tả Selection Info. Layout của Maya đặt chiều cao control cố định, không hỏi Qt chữ xuống dòng cần cao bao nhiêu; bản trước đo bằng Qt mỗi lần đổi bề ngang (`fit_rows`, đã xoá) nên dòng nhảy, chữ màu (HTML) đo sai thành khoảng trống lớn. Giờ Python viết giá trị ngắn (khoảng 30 ký tự), giá trị vẫn `-ww 1` để không bao giờ làm panel rộng ra (chữ không xuống dòng làm tab cuộn ngang), chữ đủ ở tooltip. `Error` không hiện trong dòng: nút bấm báo warning ở dòng lệnh; `Note` chữ xám ngắn; `Warning` tên màu cam.
 - Đổi heuristic bộ MAX: `orders()` / `_mutate` (search), `_place` (raster), `auto_grid()`, hằng `STEPS`, `POLISH_*`, `VARIANT_SHARE`, `TOGETHER`. `Layout_MaxRaster.DEBUG = True` để in từng lượt.
+
+### 4.4 Texel (11/12)
+
+- Texel = sqrt(diện tích UV / diện tích 3D world) × Map Size, px/cm (đơn vị trong của Maya), tính trên **cả shell** selection chạm tới (object: mọi shell), giống Selection Info, và giống Get của Maya khi chọn trọn shell.
+- `_Mesh` đọc mỗi mesh 1 lần (`getVertices`, `getAssignedUVs`, `getUvShellsIds`), diện tích từng face theo quạt tam giác; có numpy (2022+) thì tính theo mảng, 2018 / 2019 vòng lặp Python (2 cách ra cùng số). Đo khi Maya rảnh (`UVMP_TexelLater`, như Selection Info), chỉ khi tab Texel đang mở. Thời gian: 53k face 0.26 s (2018) / 0.13 s (2027); 200k face 0.9 / 0.6 s. Quá `LIVE_MAX_FACES` (100k không numpy, 300k có numpy) thì chờ bấm Measure.
+- 13 dải màu theo % của Base (`_bucket`): 0 = dưới 10% (xám đen), 1 = 10–20% (tím) ... 11 = 110–120%, 12 = từ 120% (đỏ). Một bảng màu duy nhất `MAXUVC_HeatHex` (UVChecker.mel): shader heat (đổi sang linear khi bật color management, để viewport ra đúng màu bảng), chú thích `UVMP_TexelLegendLine` (2 dòng cố định, ghi chữ lúc tạo) và số Texel / vs Base (Python đọc qua `mel.eval`). Live Texel: Texel, vs Base, Size, Range cuối (từ 2 shell).
+- Equalize đã bỏ (11/12). Set / Scale / Ratio Scale gói chung 1 undo với lần tô lại heatmap (`UVMP_TexelAfter`). Biên dải màu và 2 đầu Range nới `PCT_EPS` = 0,001% vì UV của Maya là float32 (scale đúng 80% đo ra 79,9999%).
+- 5 hàng Set / Scale: Update tính lại ô theo thanh trượt (bản MAX Collections luôn đặt 100/80/60/40/20% bất kể thanh trượt). Scale / Ratio Scale: `UVMP_TxScaleBy` = `polyEditUV -pu -pv -su -sv` trên UV của vùng chọn, đúng lệnh Scale của UV Toolkit, nhưng không ghi vào ô nào của Toolkit và không cần mở UV Editor (11/12); tâm = pivot của tool UV move / rotate / scale nếu đang bật, không thì tâm khung UV của cả vùng chọn (mọi object 1 khối). Texel hiện tại cho Scale: `texGetTexelDensity`. Set qua `texSetTexelDensity`.
 
 ## 5. HS Tool (code của team)
 
@@ -346,7 +366,7 @@ Automatic Mapping → cắt UV ở hard edge → may soft edge theo kiểu cây 
 | Màu giao diện | Viết trong `MAX_Collections_Theme.mel` (không còn optionVar `MAX_FrameColor*`) |
 | Texture prefix / suffix | optionVar `MAX_Prefix*`, `MAX_Suffix*`, `MAX_RemoveName` |
 | Sub tab đang mở | optionVar `MAX_SubTab_<tên>` |
-| Map Size, Texel | optionVar `MAX_MapSize`, `MAX_Texel` |
+| Map Size, Texel | optionVar `MAX_MapSize` (hàng chung đầu UV Max Power), `MAX_Texel` (UV Max Power > Texel) |
 | Cỡ ảnh Screenshot | optionVar `MAX_imagePreset` |
 | Path theo scene | `maya/scripts/FileInformation/ServerPath_<scene>.txt`, `GHOST_<scene>.txt` (`key=value`, đọc như dữ liệu) |
 | Backup scene | `<thư mục scene>/_mayaBakeup/<scene>_(0001).ma`, tối đa 9999 |

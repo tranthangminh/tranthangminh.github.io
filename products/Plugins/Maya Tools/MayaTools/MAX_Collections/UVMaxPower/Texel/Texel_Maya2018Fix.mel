@@ -1,0 +1,48 @@
+//UV Max Power - Texel tab: override of a Maya 2018 built-in proc (texGetTexelDensity /
+//texSetTexelDensity fail in Maya 2018 because of texCalculateTexelDensity's progress bar).
+//Sourced only on Maya 2018 or older, by UVMaxPowerLib.mel and by MAX_CollectionsLib.mel (Maya's own
+//UV Toolkit texel buttons use it too), so newer Maya versions keep their own proc.
+
+//fix error in Main Mel
+global proc float texCalculateTexelDensity(string $faces[], int $mapSize, int $progressBar)
+{
+	float $area3DSum = 0.0;
+	float $area2DSum = 0.0;
+	$faces = `filterExpand -ex false -sm 34 $faces`;
+
+	// Begin progressBar
+	global string $gMainProgressBar;
+	/*if ($progressBar)
+		progressBar -e -bp -max (size($faces)) $gMainProgressBar;*/
+
+	float $area3D[] = `polyEvaluate -worldFaceArea $faces`;
+	float $area2D[] = `polyEvaluate -uvFaceArea $faces`;
+	for ($i = 0; $i < size($area3D); $i++){
+		// Break if cancelled by user
+		if ($progressBar && `progressBar -q -isCancelled $gMainProgressBar`)
+		{
+			warning((uiRes("m_texCalculateTexelDensity.kUvEditorGetTexelDensityInteruptMsg")));
+			break;
+		}
+
+		$area3DSum += $area3D[$i];
+		$area2DSum += $area2D[$i];
+
+		// Update the progress window
+		if ($progressBar)
+			progressBar -e -s 1 $gMainProgressBar;
+	}
+
+	// End progressBar
+	if ($progressBar)
+		progressBar -e -endProgress $gMainProgressBar;
+
+	return (`sqrt $area2DSum` / `sqrt $area3DSum`) * $mapSize;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel or MAX_CollectionsLib.mel load their parts ($gUVMP_Loading /
+//$gMAX_PartsLoading = 1). The path is written here: the library may not be loaded yet.
+global int $gUVMP_Loading;
+global int $gMAX_PartsLoading;
+if (!$gUVMP_Loading && !$gMAX_PartsLoading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

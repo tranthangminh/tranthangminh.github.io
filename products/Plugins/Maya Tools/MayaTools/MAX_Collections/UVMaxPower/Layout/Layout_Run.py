@@ -354,7 +354,7 @@ def run_layout(group_sets, auto=True, rotate=True, rotate_step=90.0, scale=True,
             import numpy  # noqa: F401  (the MAX packer needs it: Maya 2022+)
         except ImportError:
             packer = "smart"
-            note = "No numpy in this Maya: Smart packer used."
+            note = "No numpy: Smart packer used"
     meshes = _selected_meshes()
     if not meshes:
         cmds.warning("UV Max Power: select the mesh(es) to lay out.")
@@ -401,7 +401,8 @@ def run_layout(group_sets, auto=True, rotate=True, rotate_step=90.0, scale=True,
     if report.get("error"):
         rows = [("Error", report["error"])]
     else:
-        rows = [("Shells", "%d  (%d pieces, %d kept together)" % (len(shells), len(clusters), blocks))]
+        # values short: each row is one line in the panel (UVMP_ShowRows)
+        rows = [("Shells", "%d  (%d pieces, %d together)" % (len(shells), len(clusters), blocks))]
         # measured on the UVs just written, the same way as the UV Info tab
         measured = coverage(clusters, padding_px, margin_px, map_size)
         cover = coverage_rows(clusters, padding_px, margin_px, map_size, measured=measured)
@@ -413,29 +414,29 @@ def run_layout(group_sets, auto=True, rotate=True, rotate_step=90.0, scale=True,
         else:
             rows.append(("Coverage", "%.1f%%" % (report.get("coverage", 0.0) * 100.0)))
         if report.get("gap_min") is not None:
-            rows.append(("Gap", "min %.1f px, typical %.1f px" % (report["gap_min"], report["gap_med"])))
+            rows.append(("Gap", "min %.1f, typical %.1f px" % (report["gap_min"], report["gap_med"])))
         rows.append(("Texel", texel_text(texel_density(clusters, map_size))))
         rows.append(("Time", "%.1f s" % report.get("seconds", 0.0)))
         if report.get("choices", 0) > 1:
-            rows.append(("Results", "%d kept, pick one below (#1 is applied)" % report["choices"]))
+            rows.append(("Results", "%d kept, pick below" % report["choices"]))
         if report.get("tiers"):
             rows.append(("Tiers", report["tiers"]))
         if report.get("pins"):
             rows.append(("Pinned", _plural(report["pins"], "piece")))
         if report.get("hulls"):
-            rows.append(("Outline", "%d packed as outline (simpler shape)" % len(report["hulls"])))
+            rows.append(("Outline", "%d packed as outline" % len(report["hulls"])))
         if report.get("overlaps"):
-            rows.append(("Warning", "%d piece(s) still overlap" % report["overlaps"]))
+            rows.append(("Warning", "%d pieces still overlap" % report["overlaps"]))
         for j in joined:
-            rows.append(("Warning", "%s share or overlap shells: laid out as one block" % j))
+            rows.append(("Warning", "%s: one block (share shells)" % j))
         if (max_packer and report.get("gap_med") is not None
                 and report["gap_med"] > padding_px + max(0.5, 0.1 * padding_px)):
             # the final slide could not pull the gaps back (time ran out): the grid's gap is left
-            rows.append(("Note", "gaps stay near %g px (grid), give it more Time" % report.get("grid_gap", 0)))
+            rows.append(("Note", "gaps ~%g px: give it more Time" % report.get("grid_gap", 0)))
         if report.get("cancelled"):
-            rows.append(("Note", "stopped early (Esc), best result so far kept"))
+            rows.append(("Note", "stopped (Esc): best so far kept"))
         if pins and not max_packer:
-            rows.append(("Note", "pins are only kept by the MAX packer"))
+            rows.append(("Note", "pins: only MAX packers keep them"))
     if note:
         rows.append(("Note", note))
     return "\n".join("%s\t%s" % r for r in rows)

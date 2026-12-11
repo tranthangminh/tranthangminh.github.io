@@ -1,4 +1,4 @@
-//UV Max Power - Layout tab: Map settings, Layout settings, the Layout button, the sub tabs.
+//UV Max Power - Layout tab: Layout settings, the Layout button, the sub tabs.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
 //Tab 3 of the panel: Map settings, Layout settings, the Layout button, the sub tabs
@@ -6,23 +6,7 @@
 global proc UVMP_LayoutTab()
 {
     columnLayout -adj 1 -rowSpacing 4;
-        UVMP_Frame("Map settings", "Frame_map");
-            columnLayout -adj 1 -rowSpacing 3;
-                string $annMap = "Texture size. Changing it sets Shell / Tile padding to 1/256 and 1/512 of it.";
-                UVMP_RowStart("Map size", $annMap);
-                    optionMenu -cc "UVMP_MapChanged" -ann $annMap UVMP_MapOM;
-                        menuItem -l "512"; menuItem -l "1024"; menuItem -l "2048"; menuItem -l "4096"; menuItem -l "8192";
-                UVMP_RowEnd("");
-                string $annPad = "Gap between two shells (pixels of the Map size)";
-                UVMP_FieldRow("Shell padding", $annPad);
-                    intField -w 50 -min 0 -max 256 -cc "UVMP_SaveOptions" -ann $annPad UVMP_PaddingIF;
-                UVMP_RowEnd("px");
-                string $annMar = "Gap between the shells and the border of the 0-1 tile (pixels)";
-                UVMP_FieldRow("Tile padding", $annMar);
-                    intField -w 50 -min 0 -max 256 -cc "UVMP_SaveOptions" -ann $annMar UVMP_MarginIF;
-                UVMP_RowEnd("px");
-            setParent ..;
-        setParent ..;
+        //Map size and paddings: the row at the top of the panel (UVMP_MapRow), for every tab
         UVMP_Frame("Layout settings", "Frame_layout");
             columnLayout -adj 1 -rowSpacing 3;
                 string $annPacker = "MAX: own exact packer (tightest, keeps pins, keeps 5 results to pick, Maya 2022+). MAX (size tiers): large, then medium, small, tiny pieces (measured a bit looser). Smart: Maya's packer, pieces turned to their smallest box, several passes. Maya: one pass of Maya's packer.";
@@ -56,15 +40,26 @@ global proc UVMP_LayoutTab()
         //label and tooltip follow the Packer (UVMP_LayoutLabel)
         button -h 40 -l "Layout" -c "UVMP_Layout" UVMP_LayoutBT;
         UVMP_Green("UVMP_LayoutBT");
+        UVMP_CheckPaddingRow();      //[Check Padding] [offset] px: shells closer than Shell padding
         //sub tabs: the last Layout's result / numbers of the selection as it lies
         //-cr 1: the pages follow the panel's width (without it the widest child set the width
         //and the whole Layout tab got a horizontal scroll bar)
         tabLayout -cr 1 -sc "UVMP_SubTabChanged" UVMP_SubTabs;
             columnLayout -adj 1 -rowSpacing 2 UVMP_ResultCL;
+                //fixed rows (UVMP_SlotRows), then the thumbnails of the kept results (UVMP_ShowChoices)
+                UVMP_SlotRows("UVMP_ResultCL", {"Shells", "Coverage", "+ Padding", "Gap", "Texel", "Time",
+                    "Details|Result|Results|Tiers|Pinned|Outline", "Notes|Warning|Note"});
+                flowLayout -wrap 1 -columnSpacing 4 -h 140 -manage 0 UVMP_ChoicesFL;
+                setParent ..;
             setParent ..;
             columnLayout -adj 1 -rowSpacing 4 UVMP_InfoPage;
-                text -l "Measures the shells that are selected, as they lie now (nothing is moved). Whole objects: all their shells; UVs / faces / shells: the whole shells they touch. Map size and padding: from the settings above. Hover a row's name for what it means."
-                    -al "left" -ww 1 -w 100 -h 16 UVMP_InfoTX;    //-w: small minimum; height from fit_rows
+                //short, one fixed line (UVMP_OneLine: no wrap, never widens the panel); the whole
+                //description in the tooltip
+                string $infoTX[];
+                $infoTX[0] = `text -l "Selected shells as they lie. Hover for help."
+                    -ann "Measures the shells that are selected, as they lie now (nothing is moved). Whole objects: all their shells; UVs / faces / shells: the whole shells they touch. Map size and padding: from the settings above. Hover a row's name for what it means."
+                    -al "left" -w 60 -h 18 UVMP_InfoTX`;
+                UVMP_OneLine($infoTX);
                 rowLayout -nc 2 -adj 1 -cat 1 "left" 2;
                     checkBox -l "Update on selection" -v (UVMP_OptInt("InfoAuto", 1))
                         -ann "On: the numbers follow the selection while this tab is open (big selections leave Gap to Get). Off: click Get."
@@ -75,6 +70,7 @@ global proc UVMP_LayoutTab()
                 setParent ..;
                 separator -h 6 -style "in";
                 columnLayout -adj 1 -rowSpacing 2 UVMP_InfoCL;
+                    UVMP_SlotRows("UVMP_InfoCL", {"Shells|Note", "Coverage", "+ Padding", "Gap", "Texel", "Outside", "Time"});
                 setParent ..;
             setParent ..;
         setParent ..;

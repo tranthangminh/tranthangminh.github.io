@@ -3,9 +3,9 @@
 //sourced alone): a part file sources this one, this one opens the panel - see the end of the file.
 //The panel is NOT opened while the parts load, in batch mode, nor during the workspace restore at
 //Maya startup (the panel's uiScript sources this file to build the panel it is restoring).
-//Folders: one per tab (Unwrap, GroupPin, Layout), files named Header_Feature (.mel: UI and button
-//commands, .py: the UV math). Next to this file: the launcher, the panel, and the shared Python
-//modules (UVMaxPower_*.py). The Python side is the package UVMaxPower (MAX_Collections on sys.path),
+//Folders: one per tab (Unwrap, GroupPin, Layout, Texel), files named Header_Feature (.mel: UI and
+//button commands, .py: the UV math); UVChecker (its own window, MAX Collections opens it too). Next
+//to this file: the launcher, the panel, and the shared Python modules (UVMaxPower_*.py). The Python side is the package UVMaxPower (MAX_Collections on sys.path),
 //called through UVMP_Python -> UVMaxPower_Core.py.
 
 //Was the panel's UI already defined before this file was sourced? (no = first load; with the
@@ -87,7 +87,11 @@ global proc UVMP_LoadParts()
                        "GroupPin/GroupPin_Tab.mel", "GroupPin/GroupPin_Sets.mel", "GroupPin/GroupPin_SelectFollow.mel",
                        "GroupPin/AutoGroup_Overlapping.mel",
                        "Layout/Layout_Tab.mel", "Layout/Layout_Settings.mel", "Layout/Layout_Run.mel",
-                       "Layout/LayoutResult_Choices.mel", "Layout/SelectionInfo_Measure.mel"};
+                       "Layout/Layout_CheckPadding.mel", "Layout/LayoutResult_Choices.mel", "Layout/SelectionInfo_Measure.mel",
+                       "UVChecker/UVChecker.mel",
+                       "Texel/Texel_Tab.mel", "Texel/Texel_Transform.mel", "Texel/Texel_Check.mel"};
+    //Maya 2018: its texel density procs fail (progress bar); MAX Collections loads the same fix
+    if (getApplicationVersionAsFloat() < 2019) $parts[size($parts)] = "Texel/Texel_Maya2018Fix.mel";
     //while they load, a part does not source this file again (its own run-alone line, at its end)
     global int $gUVMP_Loading;
     int $was = $gUVMP_Loading;

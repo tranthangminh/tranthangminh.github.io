@@ -83,7 +83,7 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Loop Rebuild Keep Shape: cylinder 10 cạnh tăng 20 → tròn đều (tắt thì ra 10 góc có điểm giữa); cylinder scale X 2 → elip; hình chữ D / box bo góc → cạnh thẳng vẫn thẳng, góc giữ; checkbox nhớ sau khi mở lại; 1 Ctrl+Z về như cũ (02/12).
 - [ ] Loop Rebuild: cylinder mặc định (nắp n-gon) chọn viền nắp 20 → 40: nắp không bị cắt tam giác mỏng, cả 20 đỉnh mới nằm trên vòng tròn, chọn lại đủ 40 cạnh; chọn viền trên + dưới cùng lúc đủ 40 đỉnh mới (02/12).
 - [ ] Loop Rebuild Shape: chọn loop tròn → nút Circle cam (hiện Even Spacing), Corners sáng, Freeform tối; viền plane vuông → Corners cam, Circle sáng, hiện Corner angle + Keep Shape + Spacing (Off / Even / Smart); loop hở → Freeform (cũng vậy); chọn cả tròn + vuông → 2 nút sáng, bấm qua lại đổi bảng cài đặt, cửa sổ cao / thấp theo; không chọn gì → tối hết; mỗi shape nhớ cài đặt riêng sau khi mở lại (03/12).
-- [ ] UV Checker giao diện (09/12): UV > Tools có khung UV Checker, 18 nút có ảnh và nhãn, kéo rộng panel thì số cột đổi theo, không thanh cuộn ngang. Dán riêng `UVChecker.mel`: mở cửa sổ.
+- [ ] UV Checker giao diện (11/12, trước là khung trong tab): UV > Tools có 1 nút UV Checker cả hàng (không còn nút Texel Density). UV Checker mở cửa sổ (18 nút có ảnh và nhãn, Repeat, Remove Checker), kéo rộng cửa sổ thì số cột đổi theo. Dán riêng `UVMaxPower/UVChecker/UVChecker.mel`: mở cửa sổ.
 - [ ] UV Checker lệnh (09/12): chọn mesh nhiều material → bấm ảnh: viewport hiện checker; kéo Repeat đổi ngay; Remove Checker trả đúng material từng face. Không chọn gì: bấm ảnh chỉ đổi texture, Remove gỡ hết.
 - [ ] Tab (09/12): Model > Tools không còn UV Max Power, Flatten Model by UV; nút Flatten Model by UV ở UV > Tools chạy được. Cuối panel UV Max Power có dòng More products, bấm mở web.
 - [ ] Icon repeat (09/12): mở → đóng → mở lại Loop Rebuild và View Flatten 3 lần: icon repeat luôn có, Script Editor không lỗi.
@@ -120,10 +120,7 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Export khi scene chưa lưu: "Save the scene first.". LOD Calculator đúng.
 
 ### 2.7 Tab UV
-- [ ] Chưa mở UV Editor: Set / Scale Texel, Ratio Scale chỉ warning "Open UV Editor (with UV Toolkit) first.".
-- [ ] Có UV Toolkit: Get Texel, Set / Scale, Ratio Scale đúng. Ô Ratio bằng 0: "-", warning. Không chọn UV: warning, không chia 0.
-- [ ] Map Size / Texel lưu và nạp lại đúng sau restart Maya.
-- [ ] Maya 2019: Get / Scale Texel, Straighten UV đúng.
+- [ ] Sub tab còn Tools · Unfold / Align (11/12, Transform chuyển sang UV Max Power > Texel, xem 3.6). Unfold Along, Straighten UVs, Align, Snap, Pivot, Match UVs chạy như cũ. Maya 2019: Straighten UV đúng.
 
 ### 2.8 Tab Proj
 - [ ] Scene A chọn P4 + Server path; mở scene B chưa chọn, Refresh: ô path trống. Export ở B ra `<scene B>/Export/`. Mở lại A: path còn.
@@ -187,7 +184,7 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Layout Result sau khi sửa UV (10/12): Layout (MAX packer) ra nhiều ảnh; Straighten Locked / kéo tay 1 shell; bấm 1 ảnh → báo "UVs changed since the Layout", ảnh biến mất, UV không nhảy về cũ. Không sửa gì thì bấm ảnh qua lại vẫn được.
 - [ ] Nút info bên phải Straighten Locked (10/12): cùng cỡ cao nút (36), icon chữ i (cả 2019). Bấm: cửa sổ "What Straighten Locked does" rộng 400px, đủ How to use + 5 bước + dòng cuối, chữ không bị cắt; OK đóng; bấm 2 lần vẫn 1 cửa sổ. Nút info Auto Unwrap vẫn như cũ.
 - [ ] Straighten Locked (10/12): 1 đường cong → thẳng theo U hoặc V, điểm trượt trên đường, phần còn lại unfold, không lật. Shell chữ Y (BakeSet_5_Low): 2 nhánh đứng thẳng song song, không bẹp, không face lật; shell giữ cỡ và chỗ cũ. Chữ L: 2 nhánh 1 U 1 V, nối nhau; chữ T / +: đường xuyên qua thẳng 1 đường, nhánh vuông góc; vòng vuông 4 góc → hình chữ nhật; vòng tròn không góc để nguyên, có báo. Có group bật Auto select: chọn cạnh vẫn là cạnh.
-- [ ] Khung Stack / Pack (10/12): Stack Similar chồng các shell giống nhau, không xoay lật; Unstack xếp kín vào ô vuông tại chỗ, chồng đi chung; Pack Meshes nhiều mesh cùng texel trong 0-1. Mỗi nút 1 undo, G lặp, selection giữ nguyên, 3 nút chia đều.
+- [ ] Khung Stack / Pack (10/12): Stack Similar chồng các shell giống nhau, không xoay lật; Unstack xếp kín vào ô vuông tại chỗ, chồng đi chung; chọn vài shell / UV / face (11/12): chỉ các shell đó (Unstack: cả chồng của chúng) bị đụng, shell khác đứng yên; chọn object: cả mesh; Pack Meshes nhiều mesh cùng texel trong 0-1. Mỗi nút 1 undo, G lặp, selection giữ nguyên, 3 nút chia đều.
 - [ ] Rectangle shape: shell lưới chữ nhật thẳng; hình L / cong bị bỏ qua (báo skipped).
 - [ ] Any shape: dải cong / L / bậc thang / có lỗ thành lưới thẳng; shell vuốt thon méo đều hơn (UV distortion).
 - [ ] Chọn face 1 shell: chỉ shell đó đổi. Ctrl+Z 1 lần. Bấm G: lặp lệnh vừa bấm.
@@ -202,14 +199,28 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 - [ ] Mở file khác / New Scene: danh sách đổi theo. Set cũ `UVG_*` / `UVP_*` tự đổi thành `Group_` / `Pin_`.
 
 ### 3.5 Layout
-- [ ] Khung Map settings / Layout settings thu gọn được. Map 2048: padding 8 / 4; đổi Map size thì padding nhảy theo; sửa tay thì giữ.
+- [ ] Hàng Map size / Shell padding / Tile padding (11/12): dưới 2 checkbox Auto select, 3 cột đều (tiêu đề trên, ô dưới), panel 300px không cuộn ngang; tab Layout không còn khung Map settings, tab Texel không còn ô Map Size. Lần đầu mở: Map size = số cũ của tab Texel (hoặc tab Layout). Map 2048: padding 8 / 4; đổi Map size thì padding nhảy theo, sửa tay thì giữ, mở lại panel vẫn giữ; đổi Map size thì Live Texel / Selection Info đo lại, Layout và Texel (Set / Scale / Heatmap) dùng đúng số mới, UV Toolkit (nếu mở) nhận số.
+- [ ] Khung Layout settings thu gọn được.
+- [ ] Hàng Map size (11/12): nằm trên cùng panel, trên 2 checkbox; tiêu đề sát ô như 2 dòng thường, kẻ ngang giữa hàng này và checkbox, 2 kẻ dọc nằm giữa 3 cột, không có kẻ giữa hàng này và hàng tab.
+- [ ] Nút lặp bằng G (11/12): Snap to Padding, Set của 5 hàng Texel Density có nền repeat-last, Scale vẫn xanh lá (có góc repeat); bấm 1 lần, chọn shell khác, G chạy lại đúng nút đó (đúng hàng).
+- [ ] Snap to Padding (11/12): chọn shell chữ nhật 101x37px, padding 8 → 104x40px, 4 cạnh trùng vạch checker 8px, shell dời không quá 4px; shell không chọn đứng yên; chọn 1 face là cả shell; chồng shell scale chung; Ctrl+Z 1 lần về cũ; không chọn gì → warning.
+- [ ] Check Padding (11/12): 2 shell cách 5px, Shell padding 8, ô 0 → chọn UV vertex 2 bên chỗ sát, dòng lệnh báo số UV; ô -3 → báo đủ khoảng cách; ô âm hết padding → báo không có khe để kiểm; ô nhớ sau khi mở lại. Chọn 1 mesh: chỉ kiểm trong đó; không chọn gì: cả scene. Chồng cố ý không bị bắt; tắt "Overlapping shells move as one block" thì shell đè nhau bị bắt. Scene nặng: thời gian chấp nhận được.
 - [ ] Packer MAX (exact), MAX (size tiers), Smart, Maya; nút Layout đổi chữ theo Packer. Keep parts together mờ khi Smart / Maya.
 - [ ] Layout MAX: group và chồng không rã, không đè, trong 0-1, pin đứng yên; Result có `Gap min 8.0 px`, + Padding đậm xanh, Texel. Ctrl+Z 1 lần.
 - [ ] Thanh tiến trình đếm `giây / Layout Time`; Esc dừng, giữ kết quả tốt nhất.
 - [ ] 5 mẫu: hình thu nhỏ, click #2 áp mẫu 2, Ctrl+Z về #1. Sửa UV rồi click mẫu: báo phải Layout lại.
 - [ ] Chọn shell trong ô 0-1: bản copy ở U 1–2 đứng yên.
 - [ ] Smart / Maya tắt Rotate: không shell nào xoay, group giữ hình.
+- [ ] Dòng kết quả (11/12): Live Texel luôn 4 dòng (Texel, vs Base, Size, Range), Selection Info 7 dòng, Layout Result 8 dòng (… Details, Notes), tên dòng luôn hiện, không chọn gì thì giá trị trống. Click nhiều shell / 1 shell / không chọn / mesh lớn, kéo rộng / hẹp panel: khung không đổi cao, không khoảng trắng dư, không dòng bị khung dưới che; chữ dài bị cắt thì rê chuột xem đủ. Chú thích màu 2 dòng không đè nút Heatmap. Layout lỗi (không chọn mesh): warning ở dòng lệnh, Result giữ kết quả cũ.
 - [ ] Selection Info: đổi selection thì số đổi; Coverage + Padding khớp Result. Maya 2019 (không numpy): Coverage ghi "whole shells", không có Padding / Gap (30/11).
+
+### 3.6 Texel (11/12)
+- [ ] Thứ tự tab Unwrap · Texel · Group & Pin · Layout; mở lại panel về đúng tab cuối (kể cả tab đã nhớ từ bản trước); panel 300px không cuộn ngang; khung Live Texel / Texel Density / Check thu gọn được, nhớ trạng thái (11/12).
+- [ ] Nút UV Checker mở cửa sổ UV Checker, cùng cửa sổ với nút ở MAX Collections. Scene cũ có checker (texture ở `MAX_Collections/UVChecker/...`): mở cửa sổ thì texture hiện lại (11/12).
+- [ ] Live Texel (11/12): chọn mesh / UV shell / vài face / 1 UV → Texel, vs Base (số tô màu như heatmap), Size (px), Range ở cuối khi từ 2 shell; không có dòng Off. Kéo chọn liên tục không giật; mesh rất lớn (> 100k face trên 2019, > 300k trên 2027) báo "Big selection: click Measure". Tắt Update on selection: chỉ đổi khi bấm Measure. Rê chuột lên tên dòng có giải thích.
+- [ ] Texel Density (11/12): Map Size / Base Texel nạp đúng giá trị cũ của MAX Collections, nhớ sau restart; Get lấy texel của selection; Enter hoặc Update: 5 hàng theo thanh trượt, UV Toolkit nhận số; Scale / Ratio Scale chạy cả khi chưa mở UV Editor, số trong UV Toolkit (ô Scale, Texel Density) không bị đổi, nhiều object scale như 1 khối, Ctrl+Z 1 lần; Set đúng; hàng Ratio Scale: kéo rộng panel thì nút Scale giãn, 2 ô số giữ cỡ; Ratio ô đầu = 0: "-" và warning; Flip U / V nhiều object. Maya 2019: Get / Set đúng.
+- [ ] Select in Range (11/12): 1 hàng: nút "Select in Range (% of Base)" giãn theo bề ngang, rồi 2 ô số mặc định 0 to 80, nhớ sau khi mở lại; chọn vài mesh → chỉ shell có texel trong khoảng % của Base được chọn (kiểu UV Shell), dòng lệnh "N of M shells between ..."; không chọn gì → cả scene; không shell nào trong khoảng → "No shells between ...".
+- [ ] Heatmap (11/12): Show → mesh tô 13 màu như chú thích 2 hàng (dưới 10% xám đen, 10% tím ... trên 120% đỏ; màu trong viewport gần đúng màu chú thích); Hide → material cũ từng face trở lại (mesh nhiều material); heatmap trên checker: Hide về checker, Remove Checker gỡ cả hai; bấm ảnh checker khi heatmap bật: heatmap gỡ trước. Set / Scale khi heatmap bật: màu tự đổi (scale đúng 80% ra màu dải 80%), Ctrl+Z 1 lần trả cả UV lẫn màu.
 
 ## 4. HS Tool
 

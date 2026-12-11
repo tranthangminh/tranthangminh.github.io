@@ -1,21 +1,22 @@
 //UV Max Power - Unwrap tab, Stack / Pack frame: Unstack, Stack Similar, Pack Meshes.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
-//STACK / PACK frame, one undo step each, on the selected meshes (whole meshes, also when components
-//are selected); the selection stays. Same code as the Auto Unwrap steps:
-//  "unstack" = step 12: the mesh's pieces packed into a square at its place (stacks move as one)
+//STACK / PACK frame, one undo step each; the selection stays. Same code as the Auto Unwrap steps:
+//  "unstack" = step 12: the pieces packed into a square at their place (stacks move as one)
 //  "stack"   = steps 10-11: similar shells stacked by moving only, the stacks oriented again
 //  "pack"    = steps 13-14: one scale for all the meshes, each into its block in 0-1
+//Unstack and Stack Similar work on the shells the selection touches (shells, UVs, faces...: their
+//whole shells; Unstack: their whole stacks); a mesh selected as an object: all its shells.
+//Pack Meshes: whole meshes.
 global proc string UVMP_UnwrapPackWork(string $what, string $meshes[]){
     string $list = UVMP_PyList($meshes);
     if ($what == "unstack"){
-        string $n = UVMP_Python("pack_shells(" + $list + ")");
+        string $n = UVMP_Python("unstack_selected(" + $list + ")");
         return ($n == "") ? "" : ($n + " pieces packed (stacks kept together).");
     }
     if ($what == "stack"){
-        string $n = UVMP_Python("stack_similar(" + $list + ")");
-        if ($n == "" || UVMP_Python("orient_shells(" + $list + ", True)") == "") return "";
-        return ($n + " shells stacked on a similar shell.");
+        string $n = UVMP_Python("stack_selected(" + $list + ")");
+        return ($n == "") ? "" : ($n + " shells stacked on a similar shell.");
     }
     string $b[];
     tokenize (UVMP_Python("grid_layout(" + $list + ")")) " " $b;

@@ -42,15 +42,60 @@ def _all_near(pts, targets, tol):
     return True
 
 
-def stack_similar(meshes):
+def picked_uvs(meshes):
+    """{mesh: set of the uv ids of the whole shells its selected components touch}, for the meshes
+    (transform paths, as UVMP_UnwrapMeshes gives them) that have components selected (shells, UVs,
+    faces, edges, vertices). A mesh selected as an object, or only through a parent, is left out:
+    all its shells. The Stack / Pack buttons work on these shells only."""
+    import maya.cmds as cmds
+    import maya.api.OpenMaya as om
+    from UVMaxPower.UVMaxPower_Shells import _dag
+    key = {}
+    for m in meshes:
+        try:
+            key[_dag(m).fullPathName()] = m
+        except RuntimeError:
+            pass
+    comps, whole = {}, set()
+    for item in cmds.ls(selection=True, long=True) or []:
+        try:
+            path = _dag(item.split(".")[0]).fullPathName()
+        except RuntimeError:
+            continue
+        mesh = key.get(path)
+        if mesh is None:
+            continue
+        if "." in item:
+            comps.setdefault(mesh, []).append(item)
+        else:
+            whole.add(mesh)
+    out = {}
+    for mesh, items in comps.items():
+        if mesh in whole:
+            continue
+        ids = set()
+        for c in cmds.ls(cmds.polyListComponentConversion(items, toUV=True) or [], flatten=True) or []:
+            ids.add(int(c.rsplit("[", 1)[1].rstrip("]")))
+        fn = om.MFnMesh(_dag(mesh))
+        _n, shell_of = fn.getUvShellsIds(fn.currentUVSetName())
+        want = set(shell_of[i] for i in ids if i < len(shell_of))
+        out[mesh] = set(i for i, s in enumerate(shell_of) if s in want)
+    return out
+
+
+def stack_similar(meshes, picked=None):
     """Step 10, inside each mesh: stack similar shells by moving only (packed in step 12).
-    Returns 'stacked'."""
+    picked ({mesh: uv ids}, picked_uvs): only those shells of those meshes, stacked among
+    themselves. Returns 'stacked'."""
     stacked = 0
     for mesh in meshes:
         shells, us, vs, _pts = _shell_data(mesh)
+        only = (picked or {}).get(mesh)
         new, old = {}, {}
         pieces = []                                   # [[target info, target points]]
         for uv_ids, faces in shells:
+            if only is not None and uv_ids[0] not in only:
+                continue
             uu = [us[u] for u in uv_ids]
             vv = [vs[u] for u in uv_ids]
             cu, cv = (min(uu) + max(uu)) / 2.0, (min(vv) + max(vv)) / 2.0

@@ -1,7 +1,7 @@
 # UV Max Power - entry points called by the MEL UI (UVMaxPowerLib.mel: UVMP_Python).
 # Runs on Python 2 (Maya 2018) and Python 3. UVMaxPower is a package in MAX_Collections (put on
 # sys.path): the shared modules next to this file (UVMaxPower_*.py), one folder per tab (Unwrap,
-# GroupPin, Layout) with one file per feature, named Header_Feature.py.
+# GroupPin, Layout, Texel) with one file per feature, named Header_Feature.py.
 # Every call checks the files' modified times; when one changed, all parts are reloaded in the
 # order below (a part only imports parts above it), so edits work without restarting Maya.
 from __future__ import division, print_function
@@ -30,6 +30,8 @@ _PARTS = ("UVMaxPower.UVMaxPower_Shells",
           "UVMaxPower.Layout.SelectionInfo_Measure",
           "UVMaxPower.Layout.LayoutResult_Choices",
           "UVMaxPower.Layout.Layout_Run",
+          "UVMaxPower.Layout.Layout_CheckPadding",
+          "UVMaxPower.Layout.Layout_SnapPadding",
           "UVMaxPower.GroupPin.GroupPin_Sets",
           "UVMaxPower.GroupPin.GroupPin_SelectFollow",
           "UVMaxPower.GroupPin.AutoGroup_Overlapping",
@@ -46,7 +48,8 @@ _PARTS = ("UVMaxPower.UVMaxPower_Shells",
           "UVMaxPower.Unwrap.Unwrap_PlanarFromCamera",
           "UVMaxPower.Unwrap.Unwrap_UnfoldInside",
           "UVMaxPower.Unwrap.Unwrap_SoftenInnerEdges",
-          "UVMaxPower.Unwrap.KeepStraight_Solver", "UVMaxPower.Unwrap.KeepStraight_Straighten")
+          "UVMaxPower.Unwrap.KeepStraight_Solver", "UVMaxPower.Unwrap.KeepStraight_Straighten",
+          "UVMaxPower.Texel.Texel_Measure")
 # the MAX packer needs numpy (Maya 2022+); without it only those parts are missing
 _NUMPY_PARTS = ("UVMaxPower.Layout.Layout_MaxRaster", "UVMaxPower.Layout.Layout_MaxTighten",
                 "UVMaxPower.Layout.Layout_MaxSearch")
@@ -180,6 +183,22 @@ def pack_shells(*args, **kwargs):
     return _parts()["StackPack_Unstack"].pack_shells(*args, **kwargs)
 
 
+# Stack / Pack buttons: only the shells the selection touches (a mesh selected as an object: all)
+def stack_selected(meshes):
+    """Stack Similar button: steps 10-11 on the picked shells. Returns 'stacked' ('' on error)."""
+    parts = _parts()
+    picked = parts["StackPack_StackSimilar"].picked_uvs(meshes)
+    n = parts["StackPack_StackSimilar"].stack_similar(meshes, picked=picked)
+    parts["AutoUnwrap_Orient"].orient_shells(meshes, True, picked=picked)
+    return n
+
+
+def unstack_selected(meshes):
+    """Unstack button: step 12 on the picked shells (their whole stacks). Returns 'pieces'."""
+    parts = _parts()
+    return parts["StackPack_Unstack"].pack_shells(meshes, picked=parts["StackPack_StackSimilar"].picked_uvs(meshes))
+
+
 def grid_layout(*args, **kwargs):
     return _parts()["StackPack_PackMeshes"].grid_layout(*args, **kwargs)
 
@@ -228,118 +247,29 @@ def keep_lit(*args, **kwargs):
     return _parts()["KeepStraight_Straighten"].keep_lit(*args, **kwargs)
 
 
+def texel_live(*args, **kwargs):
+    return _parts()["Texel_Measure"].texel_live(*args, **kwargs)
+
+
+def texel_select_range(*args, **kwargs):
+    return _parts()["Texel_Measure"].texel_select_range(*args, **kwargs)
+
+
+def check_padding(*args, **kwargs):
+    return _parts()["Layout_CheckPadding"].check_padding(*args, **kwargs)
+
+
+def snap_padding(*args, **kwargs):
+    return _parts()["Layout_SnapPadding"].snap_padding(*args, **kwargs)
+
+
+def texel_heat(*args, **kwargs):
+    return _parts()["Texel_Measure"].texel_heat(*args, **kwargs)
+
+
 # ---------------------------------------------------------------- panel looks (Qt)
 def _qt():
-    """(QtCore, QtWidgets, wrapInstance, getCppPointer) or None without PySide."""
-    try:
-        from PySide6 import QtCore, QtWidgets
-        from shiboken6 import wrapInstance, getCppPointer
-    except ImportError:
-        try:
-            from PySide2 import QtCore, QtWidgets
-            from shiboken2 import wrapInstance, getCppPointer
-        except ImportError:
-            return None
-    return QtCore, QtWidgets, wrapInstance, getCppPointer
-
-
-def _layout_widget(layout):
-    qt = _qt()
-    if qt is None:
-        return None
-    import maya.OpenMayaUI as omui
-    try:
-        long_int = long  # noqa: F821 (Python 2)
-    except NameError:
-        long_int = int
-    ptr = omui.MQtUtil.findLayout(layout)
-    return qt[2](long_int(ptr), qt[1].QWidget) if ptr else None
-
-
-def _fit_now(widget):
-    """One pass over the labels under `widget`: every text at the top-left (Maya centres it
-    vertically), and every wrapping label (text -ww 1) as tall as Qt says its text needs at its
-    real width - so text longer than the width goes on to the next line, and back when wider.
-    The height is set through Maya (text -h, and its rowLayout), Maya's layouts ignore Qt's."""
-    qt = _qt()
-    if qt is None or widget is None:
-        return 0
-    QtCore, QtWidgets, _wrap, get_ptr = qt
-    import maya.cmds as cmds
-    import maya.OpenMayaUI as omui
-    changed = 0
-    for label in widget.findChildren(QtWidgets.QLabel):
-        label.setAlignment(QtCore.Qt.AlignLeft | QtCore.Qt.AlignTop)
-        if not label.wordWrap() or not label.isVisible() or label.width() < 20:
-            continue
-        need = max(16, label.heightForWidth(label.width()) + 2)
-        if abs(need - label.height()) < 2:
-            continue
-        path = omui.MQtUtil.fullName(int(get_ptr(label)[0]))
-        if not path or not cmds.text(path, exists=True):
-            continue
-        cmds.text(path, edit=True, height=need)
-        parent = path.rsplit("|", 1)[0]
-        if cmds.rowLayout(parent, exists=True):
-            cmds.rowLayout(parent, edit=True, height=need)
-        changed += 1
-    return changed
-
-
-def fit_rows(layout):
-    """Wrapping labels under this layout follow its width (see _fit_now): fitted once Maya has
-    laid them out, then again whenever the layout's width changes (a Qt event filter, child of
-    the layout's widget, so it goes away with the panel; installed once per widget)."""
-    widget = _layout_widget(layout)
-    if widget is None:
-        return 0
-    QtCore = _qt()[0]
-    import maya.utils
-
-    if not widget.property("uvmpFit"):
-        class _WidthWatch(QtCore.QObject):
-            def __init__(self, parent):
-                super(_WidthWatch, self).__init__(parent)
-                self.width = -1
-                self.waiting = False
-
-            def run(self):
-                self.waiting = False
-                try:
-                    _fit_now(self.parent())
-                except RuntimeError:       # the panel was closed meanwhile
-                    pass
-
-            def eventFilter(self, obj, event):
-                if event.type() == QtCore.QEvent.Resize and obj.width() != self.width:
-                    self.width = obj.width()
-                    if not self.waiting:      # once per burst of resizes, when Maya is idle
-                        self.waiting = True
-                        maya.utils.executeDeferred(self.run)
-                return False
-
-        watch = _WidthWatch(widget)
-        widget.installEventFilter(watch)
-        widget.setProperty("uvmpFit", True)
-    def later():
-        try:
-            _fit_now(widget)
-        except RuntimeError:               # the panel was closed meanwhile
-            pass
-    # new rows get their real width on Maya's next layout pass: fit when idle, and once more a
-    # moment later in case that pass came after
-    maya.utils.executeDeferred(later)
-    QtCore.QTimer.singleShot(150, later)
-    return 1
-
-
-
-def tab_height(layout, height=24):
-    """Taller tabs on the panel's tabLayout (like MAX Collections): a style sheet on its tab bar
-    only. Found by its labels without '&' and spaces ('Group && Pin' is shown as 'Group & Pin', so
-    an exact match missed it before); the bar of a
-    scrollable tabLayout may sit next to the layout's widget, so its parents are searched too.
-    Returns 1 when done, 0 when the bar is not there (yet)."""
+    """(QtWidgets, wrap(ptr, cls)) for this Maya (PySide6 / PySide2), None without Qt."""
     try:
         from PySide6 import QtWidgets
         from shiboken6 import wrapInstance
@@ -348,17 +278,59 @@ def tab_height(layout, height=24):
             from PySide2 import QtWidgets
             from shiboken2 import wrapInstance
         except ImportError:
-            return 0
+            return None
+    try:
+        to_int = long  # noqa: F821 (Python 2)
+    except NameError:
+        to_int = int
+    return QtWidgets, (lambda ptr, cls: wrapInstance(to_int(ptr), cls))
+
+
+def one_line_labels(names):
+    """Text controls (names) that stay ONE line and never ask the panel for width. Word wrap off: a
+    wrapping label reports the height it would need at its smallest width (30-45 px for 18 px rows,
+    measured in Maya 2027) and Maya's layouts made the frame that tall, so empty space showed under
+    the rows. Width policy Ignored: a long text is cut at the edge (the tooltip has all of it)
+    instead of widening the panel. Set once when the labels are made; nothing is measured, nothing
+    runs on resize. Returns how many labels were set."""
+    qt = _qt()
+    if qt is None:
+        return 0
+    QtWidgets, wrap = qt
+    import maya.OpenMayaUI as omui
+    policy = getattr(QtWidgets.QSizePolicy, "Policy", QtWidgets.QSizePolicy)
+    done = 0
+    for name in names:
+        ptr = omui.MQtUtil.findControl(name)
+        if not ptr or not wrap(ptr, QtWidgets.QWidget).inherits("QLabel"):
+            continue
+        label = wrap(ptr, QtWidgets.QLabel)
+        label.setWordWrap(False)
+        sp = label.sizePolicy()
+        sp.setHorizontalPolicy(policy.Ignored)
+        label.setSizePolicy(sp)
+        label.setMinimumWidth(0)
+        label.updateGeometry()
+        done += 1
+    return done
+
+
+def tab_height(layout, height=24):
+    """Taller tabs on the panel's tabLayout (like MAX Collections): a style sheet on its tab bar
+    only. Found by its labels without '&' and spaces ('Group && Pin' is shown as 'Group & Pin', so
+    an exact match missed it before); the bar of a
+    scrollable tabLayout may sit next to the layout's widget, so its parents are searched too.
+    Returns 1 when done, 0 when the bar is not there (yet)."""
+    qt = _qt()
+    if qt is None:
+        return 0
+    QtWidgets, wrap = qt
     import maya.cmds as cmds
     import maya.OpenMayaUI as omui
-    try:
-        long_int = long  # noqa: F821 (Python 2)
-    except NameError:
-        long_int = int
     ptr = omui.MQtUtil.findLayout(layout)
     if not ptr:
         return 0
-    node = wrapInstance(long_int(ptr), QtWidgets.QWidget)
+    node = wrap(ptr, QtWidgets.QWidget)
     def plain(text):
         return text.replace("&", "").replace(" ", "")
 
