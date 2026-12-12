@@ -5,7 +5,7 @@
 global proc UVMP_Layout()
 {
     UVMP_SaveOptions();
-    string $groups = UVMP_PyList(UVMP_Sets("group"));
+    string $groups = UVMP_PyList(UVMP_KeptSets("group"));      //none while their check box is off
     string $pins = UVMP_PyList(UVMP_Sets("pin"));
     string $step = `optionMenu -q -v UVMP_StepOM`;
     $step = substitute("[^0-9]+", $step, "");
@@ -13,7 +13,7 @@ global proc UVMP_Layout()
     string $packer = UVMP_PackerName();
     float $together = UVMP_OptInt("KeepParts", 0) / 100.0;
     string $call = "run_layout(" + $groups
-        + ", auto=" + (`checkBox -q -v UVMP_AutoCB` ? "True" : "False")
+        + ", auto=" + (UVMP_KeepStacks() ? "True" : "False")
         + ", rotate=" + (`checkBox -q -v UVMP_RotateCB` ? "True" : "False")
         + ", rotate_step=" + $step
         + ", scale=" + (`checkBox -q -v UVMP_ScaleCB` ? "True" : "False")
@@ -34,6 +34,7 @@ global proc UVMP_Layout()
         warning ("UV Max Power: " + substitute("^Error\t", $msg, ""));
         return;
     }
+    if (!UVMP_KeepSets() && size(UVMP_Sets("group"))) $msg += "\nNote\tgroups not kept (box off)";
     global string $gUVMP_Result;
     global string $gUVMP_ResultBase;
     $gUVMP_Result = $msg;
@@ -159,7 +160,7 @@ global proc string UVMP_RowHelp(string $label)
     if ($label == "+ Padding") return "Part of the 0-1 tile in use when the padding is counted too: each shell grown by half the Shell padding, plus the Tile padding border. Packed as tight as possible = close to 100%; the rest is real free space.";
     if ($label == "Gap") return "Space between neighbouring pieces in pixels of the Map size: the smallest one, and the usual one (nearest neighbour of each piece).";
     if ($label == "Texel") return "Average texel density of these shells: pixels per cm (Maya's internal unit) and per m, for the Map size.";
-    if ($label == "vs Base") return "Texel of the selection as a percent of Base Texel (Texel tab), in the colour of the heatmap: grey below 10%, then purple (10%) to red (above 120%).";
+    if ($label == "vs Base") return "Texel of the selection as a percent of Base Texel (Texel tab), in the colour of the heatmap: each colour is 10% wide around its number (85-95% = the 90% colour), grey below 5%, red from 115%.";
     if ($label == "Range") return "Lowest and highest texel density of the single shells (px/cm).";
     if ($label == "Size") return "Width x height in pixels of the Map Size that the shells take (their box together).";
     if ($label == "Outside") return "Shells lying fully out of the 0-1 tile (UDIM copies, overlap copies...).";

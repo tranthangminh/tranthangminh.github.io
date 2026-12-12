@@ -245,7 +245,7 @@ global proc UVMP_AutoUnwrapSteps(string $meshes[]){
     if ($gUVMP_UnwrapBlock == "") error "Unwrap: placing the meshes failed, see Script Editor.";
     string $b[];
     tokenize $gUVMP_UnwrapBlock " " $b;
-    $gUVMP_UnwrapScale = (float)$b[0];
+    $gUVMP_UnwrapScale = $b[0];
 }
 
 //The steps of UVMP_AutoUnwrap, one per line (keep in step with the Unwrap/*_Buttons.mel files)

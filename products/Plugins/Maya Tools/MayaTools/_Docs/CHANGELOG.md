@@ -6,6 +6,35 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-12
+
+#### UV Max Power: 2 checkbox trên cùng là luật chung cho group / pin / chồng shell
+- Tên mới "Select + move whole Group / Pin" và "Select + move whole Auto Group Overlapping": chọn, Layout, Unstack, Align, Snap to Padding, Check Padding đều theo. Checkbox "Overlapping shells move as one block" (tab Group & Pin) gộp vào checkbox thứ hai. Layout giờ chỉ giữ group khi checkbox bật.
+- Alt+Shift+G tắt / bật lại cả hai (Alt+Shift+A bận: lệnh Fluids mặc định của Maya). Lock pins bật: Unstack, Align, Snap không đụng khối có shell pin.
+
+#### UV Max Power: khung Snap and Align (tab Layout)
+- Align 7 nút chuyển từ MAX Collections (UV > Unfold / Align, đã bỏ bên đó), giữ group / chồng shell, G lặp lại. Checkbox "Move snaps to padding grid": kéo shell bằng Move xong thì góc gần nhất của khung bao (1 trong 4) rơi đúng vạch checker Shell padding (tính từ UV 0).
+- Snap to Padding: group là 1 khung; báo khi có khối sát hơn padding sau khi snap.
+
+#### UV Max Power: Unstack giữ group, khe = Shell padding
+- Group nằm trên nhiều mesh thì các mesh đó xếp chung. Auto Unwrap vẫn khe 2%.
+
+#### UV Max Power: Straighten Locked giữ shell UV lật
+- Trước đây unfold làm shell lật thành thuận. Giờ lật lại sau khi thẳng, UV pin về đúng chỗ cũ.
+
+#### UV Max Power: Texel Density gọn lại, Get lưu luôn
+- 10 mức 10–100% (2 cột) + 1 slider 5–200% bước 5. Get gộp Update: đo rồi lưu (trước đây quên Update là mất số).
+- Get / Set / Scale dùng phép đo của tool: hết lỗi "Maximum value must be greater than minimum value" ở 2019. Hết warning `Converting string "2048"`.
+
+#### UV Max Power: dải màu heatmap đặt mốc 10% ở giữa
+- 85–95% = màu 90%, 105–115% = màu 110%, dưới 5% và từ 115% là 2 màu ngoài cùng. Màu không đổi.
+
+#### UV Max Power, UV Checker: Hide Heatmap / Remove Checker không sót
+- Lỗi khi mesh đã Combine còn history, node bị lock, hoặc mất link material: 1 chỗ lỗi làm dừng hết. Giờ trả từng mesh; mất link thì về lambert1 và báo tên.
+
+#### Marking menu chạy được ở Maya 2018 / 2019
+- Bỏ cờ `-header` và `-visible` (chỉ Maya mới có) khỏi `menu_MaxMakingMenu.mel`; installer tự bỏ nếu Maya mới ghi lại.
+
 ### 2026-12-11
 
 #### UV Max Power: Snap to Padding, Set / Scale (Texel Density) lặp bằng G

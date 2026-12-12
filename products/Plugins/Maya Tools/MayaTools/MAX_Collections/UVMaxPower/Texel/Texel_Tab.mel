@@ -3,6 +3,36 @@
 //Commands: Texel_Transform.mel, Texel_Check.mel; the numbers: Texel_Measure.py.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
+//Set ($scale 0) or Scale ($scale 1, green) to $pct percent of Base Texel (0: the slider row). -rpt 1:
+//G repeats it (repeat-last look)
+global proc string UVMP_TxButton(int $pct, int $scale)
+{
+    string $name = ($scale ? "UVMP_TxScaleBT" : "UVMP_TxSetBT") + $pct;
+    iconTextButton -h 24 -style "textOnly" -rpt 1 -l ($scale ? "Scale" : "Set") -ann (UVMP_TxAnn($pct, $scale))
+        -c (($scale ? "UVMP_TxScale(" : "UVMP_TxSet(") + $pct + ")") $name;
+    UVMP_RepeatLookIcon($name);
+    if ($scale) UVMP_Green($name);          //Scale keeps its green (the repeat corner stays)
+    return $name;
+}
+
+//Five rows "10% [Set] [Scale]" from $from percent up; they stretch with the column
+global proc string UVMP_TxColumn(int $from)
+{
+    string $col = `columnLayout -adj 1 -rowSpacing 2`;
+    for ($pct = $from; $pct < $from + 50; $pct += 10)
+    {
+        string $row = `formLayout`;
+            string $t = `text -l ($pct + "%") -al "left" -w 34 -h 24`;
+            string $set = UVMP_TxButton($pct, 0);
+            string $scale = UVMP_TxButton($pct, 1);
+        setParent ..;
+        formLayout -e -af $t "top" 0 -af $t "left" 2 -af $set "top" 0 -af $set "left" 36 -ap $set "right" 1 62
+            -af $scale "top" 0 -ap $scale "left" 1 62 -af $scale "right" 0 $row;
+    }
+    setParent ..;
+    return $col;
+}
+
 //Tab Texel of the panel (its place: UVMP_TabNames)
 global proc UVMP_TexelTab()
 {
@@ -38,33 +68,33 @@ global proc UVMP_TexelTab()
                 //Map size: the row at the top of the panel (UVMP_MapRow)
                 float $base = 10.24;
                 if (`optionVar -exists MAX_Texel`) $base = `optionVar -q MAX_Texel`;
-                string $annBase = "Texel density to aim at, pixels per cm (for the Map size at the top of the panel). Get: the one of the selection. Enter or Update: saved, the rows below and the UV Toolkit follow.";
-                rowLayout -nc 4 -adj 2 -cw 1 92 -cw 3 45 -cw 4 55 -cat 1 "left" 2 -cat 3 "both" 1 -cat 4 "both" 1;
+                string $annBase = "Texel density to aim at, pixels per cm (for the Map size at the top of the panel). Saved as soon as it changes (typed + Enter, or Get); the percents below, the heatmap's scale and the UV Toolkit follow.";
+                rowLayout -nc 3 -adj 2 -cw 1 72 -cw 3 96 -cat 1 "left" 2 -cat 3 "both" 2;
                     text -l "Base Texel" -al "left" -ann $annBase;
-                    floatField -w 55 -min 0 -pre 2 -v $base -ec "UVMP_TxUpdate" -ann $annBase UVMP_TxBaseFF;
-                    string $getBT = `button -l "Get" -c "UVMP_TxGet" -ann "Texel density of the selection into Base Texel (Maya's Get Texel Density)"`;
+                    floatField -w 55 -min 0 -pre 2 -v $base -cc "UVMP_TxBaseChanged" -ann $annBase UVMP_TxBaseFF;
+                    string $getBT = `button -w 92 -h 26 -l "Get" -c "UVMP_TxGet" -ann "The texel density of the selection becomes the Base Texel, saved at once. Nothing selected: the value stays."`;
                     UVMP_Green($getBT);
-                    button -l "Update" -c "UVMP_TxUpdate" -ann "Save Base Texel; the rows below and the UV Toolkit follow";
                 setParent ..;
-                //five targets: slider = x 10% of Base Texel
-                rowColumnLayout -nc 5 -adj 2 -cw 1 38 -cw 3 58 -cw 4 36 -cw 5 44
-                    -rs 2 2 -rs 3 2 -rs 4 2 -rs 5 2 -cs 2 2 -cs 3 2 -cs 4 2 -cs 5 2;
-                    for ($i = 0; $i < 5; $i++)
-                    {
-                        int $s = UVMP_OptInt("TxRow" + $i, 10 - 2 * $i);
-                        text -l (($s * 10) + "%") -al "left" ("UVMP_TxPctTX" + $i);
-                        intSlider -min 1 -max 20 -v $s -s 1 -dc ("UVMP_TxSlider(" + $i + ")") -cc ("UVMP_TxSlider(" + $i + ")")
-                            -ann "Percent of Base Texel (10% steps)" ("UVMP_TxRowSL" + $i);
-                        floatField -pre 2 -v ($base * $s / 10.0) -ann "Texel density of this row (pixels per cm)" ("UVMP_TxRowFF" + $i);
-                        //-rpt 1: G repeats them (repeat-last look)
-                        string $setBT = `iconTextButton -h 24 -style "textOnly" -rpt 1 -l "Set" -c ("UVMP_TxSet(" + $i + ")")
-                            -ann "Every selected UV shell gets this texel density (each on its own, Maya's Set Texel Density). G repeats it."`;
-                        string $scaleBT = `iconTextButton -h 24 -style "textOnly" -rpt 1 -l "Scale" -c ("UVMP_TxScale(" + $i + ")")
-                            -ann "Scale the selection as one block until its texel density is this one (keeps the sizes between shells; the UV Editor does not need to be open). G repeats it."`;
-                        UVMP_RepeatLookIcon($setBT);
-                        UVMP_RepeatLookIcon($scaleBT);
-                        UVMP_Green($scaleBT);      //Scale keeps its green (the repeat corner stays)
-                    }
+                separator -h 8 -style "in";
+                //10% - 100% of Base Texel: two columns split by a line
+                string $grid = `formLayout`;      //no -h: as tall as its columns (a fixed one cut the last row)
+                    string $left = UVMP_TxColumn(10);
+                    string $right = UVMP_TxColumn(60);
+                    string $line = `separator -hr 0 -style "in" -w 4`;
+                setParent ..;
+                formLayout -e -af $left "top" 0 -af $left "left" 0 -ap $left "right" 5 50
+                    -af $right "top" 0 -ap $right "left" 5 50 -af $right "right" 0
+                    -af $line "top" 0 -af $line "bottom" 0 -ap $line "left" -2 50 $grid;
+                separator -h 8 -style "in";
+                //any percent: slider 5-200% in steps of 5 (the field can be typed in too)
+                int $pct = UVMP_OptInt("TxSliderPct", 85);
+                rowLayout -nc 5 -adj 2 -cw 1 36 -cw 3 50 -cw 4 38 -cw 5 46 -cat 3 "both" 1 -cat 4 "both" 1 -cat 5 "both" 1;
+                    text -l ($pct + "%") -al "left" UVMP_TxPctTX;
+                    intSlider -w 60 -min 1 -max 40 -v ($pct / 5) -s 1 -dc "UVMP_TxSlider" -cc "UVMP_TxSlider"
+                        -ann "Percent of Base Texel, 5% - 200% in steps of 5" UVMP_TxRowSL;
+                    floatField -w 48 -pre 2 -v ($base * $pct / 100.0) -ann "Texel density for Set / Scale on the right (pixels per cm): from the slider, or type one" UVMP_TxRowFF;
+                    UVMP_TxButton(0, 0);
+                    UVMP_TxButton(0, 1);
                 setParent ..;
                 separator -h 12 -style "in";
                 //Ratio Scale: the selection x (second / first)
@@ -83,7 +113,7 @@ global proc UVMP_TexelTab()
                         setParent ..;
                         text -l "" -al "center" UVMP_TxRatioTX;
                     setParent ..;
-                    iconTextButton -h 30 -w 60 -l "Scale" -c "UVMP_TxRatioScale" -style "textOnly" -rpt 1 -ann $annRatio UVMP_TxRatioBT;
+                    iconTextButton -h 30 -w 50 -l "Scale" -c "UVMP_TxRatioScale" -style "textOnly" -rpt 1 -ann $annRatio UVMP_TxRatioBT;
                     UVMP_RepeatLookIcon("UVMP_TxRatioBT");
                 setParent ..;
                 separator -h 12 -style "in";
@@ -110,14 +140,14 @@ global proc UVMP_TexelTab()
                 setParent ..;
                 string $rowB = `formLayout`;
                     button -h 30 -l "Show Heatmap" -c "UVMP_TexelHeat(0)"
-                        -ann "Colour the faces of the selected meshes (nothing selected: every mesh) by the texel of their shell as a percent of Base Texel: dark grey below 10%, then purple (10%) to red (above 120%), see below. The materials are swapped like the UV Checker: Hide gives the old ones back. Set / Scale here recolour it.";
+                        -ann "Colour the faces of the selected meshes (nothing selected: every mesh) by the texel of their shell as a percent of Base Texel: each colour stands for the middle of its 10% (85-95% = the 90% colour), dark grey below 5%, purple (10%) to red (115% and more), see below. The materials are swapped like the UV Checker: Hide gives the old ones back. Set / Scale here recolour it.";
                     button -h 30 -l "Hide Heatmap" -c "UVMP_TexelHeatHide"
                         -ann "Remove the heatmap everywhere: the old materials (or the checker) come back";
                 setParent ..;
                 UVMP_Row($rowB, 2);
                 //two fixed lines, written when made (nothing changes them later); one line each,
                 //never widen the panel (UVMP_OneLine)
-                string $annLegend = "Heatmap and live colours: the percent of Base Texel each colour starts at";
+                string $annLegend = "Heatmap and live colours: the percent of Base Texel in the middle of each colour (90 = 85% to 95%); the first is everything below 5%, the last 115% and more";
                 string $legend[];
                 $legend[0] = `text -l (UVMP_TexelLegendLine(0)) -al "left" -w 60 -h 18 -ann $annLegend UVMP_TexelLegend0TX`;
                 $legend[1] = `text -l (UVMP_TexelLegendLine(1)) -al "left" -w 60 -h 18 -ann $annLegend UVMP_TexelLegend1TX`;

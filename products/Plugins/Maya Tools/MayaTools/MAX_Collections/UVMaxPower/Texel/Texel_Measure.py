@@ -1,7 +1,10 @@
 # UV Max Power - Texel tab: texel density of the selection as it lies (the live rows), the shells in
 # a range of the Base texel (Select in Range) and the heatmap colours. Texel density =
 # pixels of the map per cm (Maya's internal unit): sqrt(UV area / 3D area) x map size, over whole
-# UV shells.
+# UV shells. Also Get / Scale (texel_now: the selected faces) and Set (texel_set: each shell on its own)
+# of the Texel Density frame: Maya's texGetTexelDensity / texSetTexelDensity stop on their progress
+# bar in 2018 / 2019 ("Maximum value must be greater than minimum value"), and 2027 counts per scene
+# unit.
 # Whole objects -> all their shells; UVs / faces / edges / shells -> the whole shells they touch.
 # Python 2 and 3; numpy (Maya 2022+) only makes the reading faster.
 from __future__ import division, print_function
@@ -32,17 +35,15 @@ except ImportError:
 
 # updates on selection: bigger selections wait for Measure (about 0.7 s at this size)
 LIVE_MAX_FACES = 100000 if np is None else 300000
-BANDS = 13          # colour bands of texel / Base: 0 below 10%, 1 = 10-20% ... 11 = 110-120%, 12 = 120%+
+BANDS = 13          # colour bands of texel / Base: 0 below 5%, 1 = 5-15% (10%) ... 11 = 105-115% (110%), 12 = 115%+
 PCT_EPS = 1e-3      # percent: band edges and Range ends forgive the float32 rounding of the UVs
 
 
 def _bucket(ratio):
-    """Colour band of a texel / Base ratio (same bands for the live rows, the legend, the heatmap)."""
-    # Maya keeps UVs as 32-bit floats: a shell scaled to exactly 80% measures 79.9999...%
-    pct = ratio * 100.0 + PCT_EPS
-    if pct < 10.0:
-        return 0
-    return min(BANDS - 1, int(math.floor(pct / 10.0)))
+    """Colour band of a texel / Base ratio (same bands for the live rows, the legend, the heatmap):
+    each 10% step in the middle of its band, 85-95% = the 90% colour; 85% itself counts up."""
+    # Maya keeps UVs as 32-bit floats: a shell scaled to exactly 85% measures 84.9999...%
+    return max(0, min(BANDS - 1, int(math.floor((ratio * 100.0 + PCT_EPS + 5.0) / 10.0))))
 
 
 def _colors():
@@ -54,8 +55,8 @@ def _colors():
 
 
 class _Mesh(object):
-    """One mesh, current UV set: per face its 3D area (world), UV area and UV shell (-1: no UVs);
-    per shell the sums (3D area, UV area)."""
+    """One mesh, current UV set: per face its 3D area (world), UV area and UV shell (-1: no UVs):
+    face_a3, face_a2, face_shell; per shell the sums (3D area, UV area)."""
 
     def __init__(self, mesh):
         dag = _dag(mesh)
@@ -79,7 +80,7 @@ class _Mesh(object):
     def _areas_py(self, counts, verts, uv_counts, uv_ids, pts):
         P = [(p.x, p.y, p.z) for p in pts]
         us, vs, uv_shell = self.us, self.vs, self.uv_shell
-        face_shell = []
+        face_shell, face_a3, face_a2 = [], [], []
         sums = {}
         k = ku = 0
         sqrt = math.sqrt
@@ -95,10 +96,10 @@ class _Mesh(object):
                 cx, cy, cz = ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx
                 s3 += sqrt(cx * cx + cy * cy + cz * cz)
             sid = -1
+            s2 = 0.0
             if m and m == n:
                 w0 = uv_ids[ku]
                 u0, v0 = us[w0], vs[w0]
-                s2 = 0.0
                 for i in range(1, m - 1):
                     w1, w2 = uv_ids[ku + i], uv_ids[ku + i + 1]
                     s2 += abs((us[w1] - u0) * (vs[w2] - v0) - (us[w2] - u0) * (vs[w1] - v0))
@@ -110,9 +111,11 @@ class _Mesh(object):
                     acc[0] += 0.5 * s3
                     acc[1] += 0.5 * s2
             face_shell.append(sid)
+            face_a3.append(0.5 * s3)
+            face_a2.append(0.5 * s2)
             k += n
             ku += m
-        self.face_shell = face_shell
+        self.face_shell, self.face_a3, self.face_a2 = face_shell, face_a3, face_a2
         self.sums = sums
 
     def _areas_np(self, counts, verts, uv_counts, uv_ids, pts):
@@ -153,7 +156,7 @@ class _Mesh(object):
             s2 = np.bincount(face_shell[ok], weights=auv[ok], minlength=n)
             for sid in np.unique(face_shell[ok]):
                 sums[int(sid)] = [float(s3[sid]), float(s2[sid])]
-        self.face_shell = face_shell.tolist()
+        self.face_shell, self.face_a3, self.face_a2 = face_shell.tolist(), a3.tolist(), auv.tolist()
         self.sums = sums
 
     def shells_of(self, faces):
@@ -315,6 +318,55 @@ def texel_live(map_size=2048, base=10.24, quick=False):
     return "\n".join("%s\t%s" % r for r in rows)
 
 
+def texel_now(map_size=2048):
+    """Texel density of the selected faces (objects: all their faces; UVs / edges / vertices: the
+    faces around them) in px/cm, 0 when nothing with UVs is selected."""
+    a3 = a2 = 0.0
+    scope = _scope()
+    for mesh in scope:
+        try:
+            M = _Mesh(mesh)
+        except (RuntimeError, ValueError):
+            continue
+        faces = range(len(M.face_shell)) if scope[mesh] is None else scope[mesh]
+        for f in faces:
+            if M.face_shell[f] >= 0:
+                a3 += M.face_a3[f]
+                a2 += M.face_a2[f]
+    return math.sqrt(a2 / a3) * float(map_size) if a3 > 0 and a2 > 0 else 0.0
+
+
+def texel_set(texel=10.24, map_size=2048):
+    """Every shell the selection touches scaled about the middle of its own box to `texel` px/cm (one
+    undo step per mesh, the caller makes it one). Returns a message."""
+    from UVMaxPower.UVMaxPower_MeshData import _write
+    texel = float(texel)
+    if texel <= 0:
+        return "Error: the texel density must be above 0."
+    done = flat = 0
+    for M, sids in _read(_scope()):
+        table = {}
+        for sid, uvs in M.uvs_of(sids).items():
+            now = M.texel(sid, float(map_size))
+            if now <= 0:
+                flat += 1
+                continue
+            k = texel / now
+            us, vs = [M.us[i] for i in uvs], [M.vs[i] for i in uvs]
+            cu, cv = (min(us) + max(us)) / 2.0, (min(vs) + max(vs)) / 2.0
+            for i in uvs:
+                table[i] = (cu + (M.us[i] - cu) * k, cv + (M.vs[i] - cv) * k)
+            done += 1
+        if table:
+            _write(M.mesh, table)
+    if not done and not flat:
+        return "Select objects, UV shells, faces or UVs first."
+    msg = "Set Texel: %s at %.2f px/cm" % (_plural(done, "shell"), texel)
+    if flat:
+        msg += ", %s without UV area left alone" % _plural(flat, "shell")
+    return msg + "."
+
+
 def texel_select_range(map_size=2048, base=10.24, low=0, high=80):
     """The shells of the selection (nothing selected: of the scene) whose texel is from low % to
     high % of base. Returns 'message' or 'message\\n<face components>' (MEL selects them as shells)."""
@@ -389,6 +441,6 @@ def texel_heat(map_size=2048, base=10.24, meshes=None):
                 lines.append("%d\t%s\t%s" % (b, M.shape, _ranges(faces)))
     if not lines:
         return "No UV shells to colour."
-    msg = "Heatmap: %s (%d below 10%% of Base, %d from 90%% to 110%%, %d above 120%%)." % (
-        _plural(sum(count), "shell"), count[0], count[9] + count[10], count[12])
+    msg = "Heatmap: %s (%d below 5%% of Base, %d around 100%% (95-105%%), %d from 115%% up)." % (
+        _plural(sum(count), "shell"), count[0], count[10], count[12])
     return msg + "\n" + "\n".join(lines)

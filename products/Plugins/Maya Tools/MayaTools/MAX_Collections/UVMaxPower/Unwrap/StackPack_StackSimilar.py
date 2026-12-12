@@ -46,7 +46,7 @@ def picked_uvs(meshes):
     """{mesh: set of the uv ids of the whole shells its selected components touch}, for the meshes
     (transform paths, as UVMP_UnwrapMeshes gives them) that have components selected (shells, UVs,
     faces, edges, vertices). A mesh selected as an object, or only through a parent, is left out:
-    all its shells. The Stack / Pack buttons work on these shells only."""
+    all its shells. Stack Similar works on these shells only."""
     import maya.cmds as cmds
     import maya.api.OpenMaya as om
     from UVMaxPower.UVMaxPower_Shells import _dag

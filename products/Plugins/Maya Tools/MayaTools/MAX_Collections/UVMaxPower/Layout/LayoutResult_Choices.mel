@@ -27,7 +27,8 @@ global proc UVMP_ShowChoices()
         tokenize $line "\t" $f;
         if (size($f) < 3) continue;
         string $image = (size($f) >= 4) ? $f[2] : "";
-        int $current = (size($f) >= 4) ? (int)$f[3] : (int)$f[2];
+        string $now = (size($f) >= 4) ? $f[3] : $f[2];
+        int $current = ($now == "1");
         string $label = "#" + $f[0] + "  " + $f[1] + "%";
         string $cmd = "UVMP_ApplyChoice(" + $f[0] + ")";
         string $ann = "Apply result #" + $f[0] + " (Ctrl+Z goes back). Colours = meshes.";

@@ -353,6 +353,9 @@ def keep_rows(set_names):
 #   4. the solve, per shell,
 #   5. each shell scaled back to its UV area before and moved back to its centre (texel and place
 #      in the layout kept; not a shell with pins).
+# A flipped shell (mirrored UVs) is mirrored in U about its centre first (its pins too), so it goes
+# through the steps the right way round (unfolding turns it over anyway), and mirrored back in
+# step 5: it stays flipped, its pins exactly where they were.
 # Only the shells holding the lines change.
 
 
@@ -418,6 +421,19 @@ def _shell_area(M, shell, us, vs):
     return area, cu / area, cv / area
 
 
+def _flipped(M, shell, us, vs):
+    """True when the shell lies mirrored in UV space (signed area of its faces below 0)."""
+    area = 0.0
+    for f, verts in enumerate(M.faces):
+        if M.face_shell[f] != shell:
+            continue
+        ids = [M.face_uv.get((f, v), -1) for v in verts]
+        for i in range(1, len(ids) - 1):
+            area += ((us[ids[i]] - us[ids[0]]) * (vs[ids[i + 1]] - vs[ids[0]])
+                     - (us[ids[i + 1]] - us[ids[0]]) * (vs[ids[i]] - vs[ids[0]]))
+    return area < 0
+
+
 def _straighten_mesh(M, sides, corner=CORNER):
     """Relax + straighten the kept sides {(edge, face)} of one mesh; a line turning more than `corner`
     degrees in 3D is split there. (lines, loops, clashes, unfold3d ok)."""
@@ -453,6 +469,12 @@ def _straighten_mesh(M, sides, corner=CORNER):
     pins = cmds.polyPinUV(_uv_list(mesh, target), query=True, value=True) or []
     pinned = set(u for u, p in zip(target, pins) if p > 0.5)
     pinned_shells = set(M.shell_of[u] for u in pinned)
+    # flipped shells: the right way round until step 5
+    flipped = set(sh for sh in shells if _flipped(M, sh, us, vs))
+    kept = dict((u, (us[u], vs[u])) for u in pinned if M.shell_of[u] in flipped)
+    if flipped:
+        _write(mesh, dict((u, (2.0 * before[M.shell_of[u]][1] - us[u], vs[u]))
+                          for u in target if M.shell_of[u] in flipped))
 
     # 1. free unfold
     ok = _unfold_pinned(mesh, target, [])
@@ -565,7 +587,7 @@ def _straighten_mesh(M, sides, corner=CORNER):
         for u, p in zip(ids, res):
             table[u] = p
     _write(mesh, table)
-    # 5. area and centre back
+    # 5. area and centre back, flipped shells mirrored back
     us, vs = M.fn.getUVs(M.uv_set)
     table = {}
     for sh in shells - pinned_shells:
@@ -574,9 +596,13 @@ def _straighten_mesh(M, sides, corner=CORNER):
         if area0 <= 0 or area1 <= 0:
             continue
         k = math.sqrt(area0 / area1)
+        ku = -k if sh in flipped else k
         for u in target:
             if M.shell_of[u] == sh:
-                table[u] = (cu0 + (us[u] - cu1) * k, cv0 + (vs[u] - cv1) * k)
+                table[u] = (cu0 + (us[u] - cu1) * ku, cv0 + (vs[u] - cv1) * k)
+    for u in target:
+        if u not in table and M.shell_of[u] in flipped:        # with pins: place and size kept
+            table[u] = kept.get(u) or (2.0 * before[M.shell_of[u]][1] - us[u], vs[u])
     if table:
         _write(mesh, table)
     return len(runs), loops, len(clashes), ok

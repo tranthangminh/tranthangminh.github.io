@@ -50,8 +50,8 @@ global proc UVMP_TexelAfter()
 }
 
 //---------------------------------------------------------------- check
-//The 13 colours of the heatmap (MAXUVC_HeatHex), each with the percent of Base it starts at, on two
-//lines: $line 0 = below 10% to 60%, 1 = 70% to 120%+
+//The 13 colours of the heatmap (MAXUVC_HeatHex), each with the percent of Base in its middle (90 =
+//85-95%), on two lines: $line 0 = below 5% to 60%, 1 = 70% to 115%+
 global proc string UVMP_TexelLegendLine(int $line)
 {
     string $l = "";
@@ -59,7 +59,7 @@ global proc string UVMP_TexelLegendLine(int $line)
     int $last = $line ? MAXUVC_HeatBands() - 1 : 6;
     for ($b = $first; $b <= $last; $b++)
     {
-        string $from = ($b == 0) ? "&lt;10" : (($b == MAXUVC_HeatBands() - 1) ? "120+" : ($b * 10 + ""));
+        string $from = ($b == 0) ? "&lt;5" : (($b == MAXUVC_HeatBands() - 1) ? "115+" : ($b * 10 + ""));
         $l += "<font color=\"" + MAXUVC_HeatHex($b) + "\">&#9632;</font>" + $from + " ";
     }
     if ($line) $l += " %";        //short: fits the narrowest panel ("of Base Texel" in the tooltip)
@@ -143,9 +143,15 @@ global proc UVMP_TexelHeatHide()
         return;
     }
     undoInfo -openChunk -chunkName "Hide Texel Heatmap";
-    int $failed = catch(MAXUVC_HeatRemoveWork());
+    string $lost[];
+    int $failed = catch($lost = MAXUVC_HeatRemoveWork());
     undoInfo -closeChunk;
-    UVMP_Status($failed ? "Error: the heatmap was not hidden everywhere, see Script Editor." : "Heatmap hidden: the old materials are back.");
+    string $left[] = MAXUVC_HeatMeshes();
+    if ($failed || size($left))
+        UVMP_Status("Error: the heatmap was not hidden everywhere, see Script Editor." + (size($left) ? (" Left on: " + stringArrayToString($left, ", ")) : ""));
+    else if (size($lost))
+        warning ("UV Max Power: Heatmap hidden. The old material is not known any more (its link is gone), lambert1 now on: " + stringArrayToString($lost, ", "));
+    else UVMP_Status("Heatmap hidden: the old materials are back.");
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

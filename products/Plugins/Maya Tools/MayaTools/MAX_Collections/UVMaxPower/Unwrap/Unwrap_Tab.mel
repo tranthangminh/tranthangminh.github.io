@@ -85,7 +85,7 @@ global proc UVMP_UnwrapTab()
         UVMP_Frame("Stack / Pack", "Frame_unwrapPack");
             string $packRow = `formLayout`;
                 string $unstack = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Unstack"
-                    -ann "Like step 12 of Auto Unwrap: the selected shells packed into a square where they lie, nothing on top of another; stacks (similar / mirror shells lying exactly on each other) move as one. Shells / UVs / faces selected: only their shells (and their whole stacks), the other shells stay; a mesh selected as an object: all its shells. G repeats it."
+                    -ann "Like step 12 of Auto Unwrap: the selected shells packed into a square where they lie, nothing on top of another, with the Shell padding (top of the panel) between them. Stacks (similar / mirror shells lying exactly on each other) always move as one; groups / pins too while 'Select + move whole Group / Pin' is on. Shells / UVs / faces selected: only their shells (with their stack / group), the other shells stay; a mesh selected as an object: all its shells. G repeats it."
                     -c "UVMP_UnwrapPack(\"unstack\")"`;
                 string $stack = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Stack Similar"
                     -ann "Like steps 10-11 of Auto Unwrap: inside each mesh, selected shells of the same shape are stacked by moving only (never turned or flipped), then each stack is oriented as one. Shells / UVs / faces selected: only those shells, stacked among themselves; a mesh selected as an object: all its shells. Unstack afterwards closes the gaps. G repeats it."
@@ -119,7 +119,7 @@ global proc UVMP_UnwrapTab()
                 //Straighten Locked (stretches) + square info button on its right: how it works
                 string $lockRow = `formLayout`;
                     string $straightLock = `iconTextButton -h 36 -rpt 1 -style "textOnly" -l "Straighten Locked"
-                        -ann "Edges selected: those edges at once, on their UV shell's side (no Add needed). Else whole UV shells selected (UV Shell selection, or all their faces / UVs): their kept edges (the lit rows). Anything else, or nothing: nothing is done. Each line laid straight on U or V at the shell's texel, where it was. Lines split at corners (L: turning more than the Corner angle) and joints (T, +); lines meeting square get U and V. The shell is relaxed with those lines kept straight: lines may move and their points slide; only those shells change, their size and place stay. Round loops without a corner are left alone. G repeats it."
+                        -ann "Edges selected: those edges at once, on their UV shell's side (no Add needed). Else whole UV shells selected (UV Shell selection, or all their faces / UVs): their kept edges (the lit rows). Anything else, or nothing: nothing is done. Each line laid straight on U or V at the shell's texel, where it was. Lines split at corners (L: turning more than the Corner angle) and joints (T, +); lines meeting square get U and V. The shell is relaxed with those lines kept straight: lines may move and their points slide; only those shells change, their size and place stay; a flipped (mirrored) shell stays flipped. Round loops without a corner are left alone. G repeats it."
                         -c "UVMP_KeepStraighten()"`;
                     UVMP_InfoButton($lockRow, $straightLock, 36, "What Straighten Locked does (how to use it, the steps)", "UVMP_KeepStepsWindow()");
                 setParent ..;

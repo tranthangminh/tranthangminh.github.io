@@ -85,13 +85,14 @@ global proc UVMP_LoadParts()
                        "Unwrap/Unwrap_Tab.mel", "Unwrap/AutoUnwrap_Run.mel", "Unwrap/Unwrap_Buttons.mel",
                        "Unwrap/Straighten_Buttons.mel", "Unwrap/StackPack_Buttons.mel", "Unwrap/KeepStraight_Buttons.mel",
                        "GroupPin/GroupPin_Tab.mel", "GroupPin/GroupPin_Sets.mel", "GroupPin/GroupPin_SelectFollow.mel",
-                       "GroupPin/AutoGroup_Overlapping.mel",
+                       "GroupPin/AutoGroup_Overlapping.mel", "GroupPin/GroupPin_Hotkey.mel",
                        "Layout/Layout_Tab.mel", "Layout/Layout_Settings.mel", "Layout/Layout_Run.mel",
-                       "Layout/Layout_CheckPadding.mel", "Layout/LayoutResult_Choices.mel", "Layout/SelectionInfo_Measure.mel",
+                       "Layout/Layout_CheckPadding.mel", "Layout/Layout_MoveSnap.mel", "Layout/Layout_Align.mel",
+                       "Layout/LayoutResult_Choices.mel", "Layout/SelectionInfo_Measure.mel",
                        "UVChecker/UVChecker.mel",
                        "Texel/Texel_Tab.mel", "Texel/Texel_Transform.mel", "Texel/Texel_Check.mel"};
-    //Maya 2018: its texel density procs fail (progress bar); MAX Collections loads the same fix
-    if (getApplicationVersionAsFloat() < 2019) $parts[size($parts)] = "Texel/Texel_Maya2018Fix.mel";
+    //Maya 2018 / 2019: their texel density proc fails (progress bar); MAX Collections loads the same fix
+    if (getApplicationVersionAsFloat() < 2020) $parts[size($parts)] = "Texel/Texel_Maya2018Fix.mel";
     //while they load, a part does not source this file again (its own run-alone line, at its end)
     global int $gUVMP_Loading;
     int $was = $gUVMP_Loading;

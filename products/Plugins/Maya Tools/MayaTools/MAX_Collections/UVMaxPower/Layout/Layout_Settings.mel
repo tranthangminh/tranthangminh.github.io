@@ -14,14 +14,9 @@ global proc string UVMP_PackerName()
 
 global proc UVMP_SaveOptions()
 {
-    if (!`checkBox -exists UVMP_AutoCB`) return;
-    optionVar -iv UVMP_Auto `checkBox -q -v UVMP_AutoCB`;
+    if (!`checkBox -exists UVMP_RotateCB`) return;
     if (`checkBox -exists UVMP_AutoSelectCB`) optionVar -iv UVMP_AutoSelect `checkBox -q -v UVMP_AutoSelectCB`;
-    if (`checkBox -exists UVMP_AutoStackCB`)
-    {
-        optionVar -iv UVMP_AutoSelectStack `checkBox -q -v UVMP_AutoStackCB`;
-        checkBox -e -en `checkBox -q -v UVMP_AutoCB` UVMP_AutoStackCB;     //stacks exist only with Auto group on
-    }
+    if (`checkBox -exists UVMP_AutoStackCB`) optionVar -iv UVMP_AutoSelectStack `checkBox -q -v UVMP_AutoStackCB`;
     if (`checkBox -exists UVMP_LockPinsCB`) optionVar -iv UVMP_LockPins `checkBox -q -v UVMP_LockPinsCB`;
     if (`checkBox -exists UVMP_InfoAutoCB`) optionVar -iv UVMP_InfoAuto `checkBox -q -v UVMP_InfoAutoCB`;
     optionVar -iv UVMP_Rotate `checkBox -q -v UVMP_RotateCB`;
@@ -40,17 +35,23 @@ global proc UVMP_SaveOptions()
     UVMP_LayoutLabel();
 }
 
-//The Layout button says what the picked Packer keeps: every packer keeps groups and stacks
-//(Smart / Maya through the bridged temporary mesh), only the MAX packers keep pins.
+//The Layout button says what is kept: groups and stacks while their check box at the top of the
+//panel is on (every packer; Smart / Maya through the bridged temporary mesh), pins always, by the
+//MAX packers only.
 global proc UVMP_LayoutLabel()
 {
     if (!`button -exists UVMP_LayoutBT` || !`optionMenu -exists UVMP_PackerOM`) return;
     string $packer = UVMP_PackerName();
-    string $what = "Lays out what is selected: whole objects, or only the picked UVs / faces / shells (with their group and stack). Groups and stacks move as one block.";
-    if ($packer == "raster" || $packer == "tiers")
-        button -e -l "Layout\n(keeps groups and pins)" -ann ($what + " Pinned shells stay where they are.") UVMP_LayoutBT;
-    else
-        button -e -l "Layout\n(keeps groups, NOT pins)" -ann ($what + " Pins are not kept by Maya's packer: use a MAX packer to keep them.") UVMP_LayoutBT;
+    int $sets = UVMP_KeepSets();
+    int $pins = ($packer == "raster" || $packer == "tiers");
+    string $what = "Lays out what is selected: whole objects, or only the picked UVs / faces / shells (with their group and stack). Groups and stacks move as one block while their check box at the top of the panel is on. Now: groups "
+        + ($sets ? "kept" : "NOT kept") + ", stacks of overlapping shells " + (UVMP_KeepStacks() ? "kept." : "NOT kept.");
+    $what += $pins ? " Pinned shells stay where they are." : " Pins are not kept by Maya's packer: use a MAX packer to keep them.";
+    string $label = "(groups and pins NOT kept)";
+    if ($sets && $pins) $label = "(keeps groups and pins)";
+    else if ($sets) $label = "(keeps groups, NOT pins)";
+    else if ($pins) $label = "(keeps pins, NOT groups)";
+    button -e -l ("Layout\n" + $label) -ann $what UVMP_LayoutBT;
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

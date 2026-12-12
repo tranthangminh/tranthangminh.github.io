@@ -1,0 +1,74 @@
+//UV Max Power - Layout tab, Align (moved from MAX Collections, UV > Unfold / Align, same icons): the
+//selected blocks lined up on the box of the selection. What a block is (shell, group / pin, stack):
+//the two check boxes at the top of the panel. Single UVs: Maya's own align (they land on one line).
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+global proc UVMP_AlignButton(string $icon, string $action, string $ann)
+{
+    iconTextButton -i $icon -rpt 1 -c ("UVMP_Align(\"" + $action + "\")")
+        -ann ("Align " + $ann + " of the selection's box. Whole shells, faces or objects selected: shells move, a group / pin or a stack of overlapping shells as one block while its check box at the top of the panel is on. Single UVs, edges or vertices: those UVs are put on one line (Maya's Align). G repeats it.");
+}
+
+global proc UVMP_AlignRow()
+{
+    rowLayout -nc 4 -adj 1;
+        iconTextButton -i "polyMatchUV.png" -l "Align" -st "iconAndTextHorizontal"
+            -ann "Select 2 or more shells (or groups), then an icon on the right";
+        gridLayout -numberOfColumns 1 -cellWidthHeight 35 35;
+            UVMP_AlignButton("UVAlignMiddleU.png", "avgU", "to the middle (U)");
+            UVMP_AlignButton("UVAlignMiddleV.png", "avgV", "to the middle (V)");
+        setParent ..;
+        columnLayout -adj 1;
+            iconTextButton -w 20 -i "UVEditorVAxis.png";
+        setParent ..;
+        gridLayout -numberOfColumns 3 -cellWidthHeight 30 25;
+            text -l "";
+            UVMP_AlignButton("UVAlignTop.png", "maxV", "to the top edge");
+            text -l "";
+            UVMP_AlignButton("UVAlignLeft.png", "minU", "to the left edge");
+            UVMP_AlignButton(UVMP_Dir() + "icons/AlignCenter.png", "center", "to the centre (U and V)");
+            UVMP_AlignButton("UVAlignRight.png", "maxU", "to the right edge");
+            text -l "";
+            UVMP_AlignButton("UVAlignBottom.png", "minV", "to the bottom edge");
+            text -l "";
+        setParent ..;
+    setParent ..;
+}
+
+//$action: minU, maxU, minV, maxV, avgU, avgV, center. One undo step.
+global proc UVMP_Align(string $action)
+{
+    int $shells = (`selectMode -q -component` && `selectType -q -meshUVShell`);
+    undoInfo -openChunk -chunkName "UVMP_Align";
+    string $r = UVMP_Python("align_blocks('" + $action + "', " + $shells + ", " + UVMP_BlockArgs() + ")");
+    if ($r == "UVS")
+    {
+        catch(UVMP_AlignUVs($action));
+        $r = "Align: the selected UVs.";
+    }
+    undoInfo -closeChunk;
+    if ($r == "") $r = "Error: Align failed, see Script Editor.";
+    UVMP_Status($r);
+}
+
+//Single UVs (edges / vertices: their UVs): Maya's alignUV, the selection stays
+global proc UVMP_AlignUVs(string $action)
+{
+    string $sel[] = `ls -sl -l`;
+    string $uvs[] = `polyListComponentConversion -toUV $sel`;
+    if (!size($uvs)) return;
+    select -r $uvs;
+    if ($action == "center")
+    {
+        alignUV "avgU";
+        alignUV "avgV";
+    }
+    else alignUV $action;
+    select -r $sel;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

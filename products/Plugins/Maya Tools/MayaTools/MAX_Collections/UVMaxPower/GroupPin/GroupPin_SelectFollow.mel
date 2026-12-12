@@ -74,12 +74,37 @@ global proc UVMP_SelectSets(string $kind)
     UVMP_Status("");
 }
 
+//---------------------------------------------------------------- what moves as one block
+//ONE rule for every tab, the two check boxes at the top of the panel: the selection below, Layout,
+//Unstack, Align, Snap to Padding (groups / pins and stacks) and Check Padding (stacks) ask here.
+//Two things do not follow them: pins always stay still in Layout (MAX packers), and Unstack always
+//keeps stacks of the same shape (its job is taking the other overlapping shells apart).
+global proc int UVMP_KeepSets()   { return UVMP_OptInt("AutoSelect", 1); }
+global proc int UVMP_KeepStacks() { return UVMP_OptInt("AutoSelectStack", 1); }
+
+//The groups to keep whole: all of them, none when the check box is off
+global proc string[] UVMP_KeptSets(string $kind)
+{
+    string $sets[];
+    if (UVMP_KeepSets()) $sets = UVMP_Sets($kind);
+    return $sets;
+}
+
+//Python arguments of a command that moves shells (UVMaxPower_Blocks.picked_blocks). Lock pins on:
+//the pins, so a block with a pinned shell is left alone.
+global proc string UVMP_BlockArgs()
+{
+    string $locked[];
+    if (UVMP_OptInt("LockPins", 0)) $locked = UVMP_Sets("pin");
+    return ("groups=" + UVMP_PyList(UVMP_KeptSets("group")) + ", pins=" + UVMP_PyList(UVMP_KeptSets("pin"))
+        + ", stacks=" + UVMP_KeepStacks() + ", locked=" + UVMP_PyList($locked));
+}
+
 //---------------------------------------------------------------- following the selection
 //Light the rows of the sets the selected shells are in. Options:
-//- Auto select whole Group / Pin: picking one shell of a set picks the whole set, unpicking one
+//- Select + move whole Group / Pin: picking one shell of a set picks the whole set, unpicking one
 //  unpicks the whole set.
-//- Auto select whole Auto Group Overlapping: the same for stacks of overlapping shells (needs
-//  "Overlapping shells move as one block" on).
+//- Select + move whole Auto Group Overlapping: the same for stacks of overlapping shells.
 //- Lock pins: shells of pins cannot be picked in the viewport / UV Editor, only from the list.
 //$follow 0: only remember the selection and light the rows (after the panel's own picks).
 //The panel's own re-pick is kept out of the undo queue, so Ctrl+Z steps back over the user's
@@ -94,10 +119,7 @@ global proc UVMP_SyncSelection(int $follow)
     if ($follow && UVMP_TabIs("Unwrap")) $follow = 0;
     if ($follow)
     {
-        string $sets = UVMP_OptInt("AutoSelect", 1);
-        string $stacks = (UVMP_OptInt("AutoSelectStack", 1) && UVMP_OptInt("Auto", 1));
-        string $lock = UVMP_OptInt("LockPins", 0);
-        $args = $sets + ", " + $stacks + ", " + $lock;
+        $args = UVMP_KeepSets() + ", " + UVMP_KeepStacks() + ", " + UVMP_OptInt("LockPins", 0);
     }
     string $r = UVMP_Python("on_selection(" + $args + ")");
     if ($r == "") return;

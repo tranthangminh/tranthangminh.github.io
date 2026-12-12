@@ -11,7 +11,7 @@ global proc UVMP_SetBlock(string $kind, string $title, int $listHeight)
         columnLayout -adj 1 -rowSpacing 2;
             if ($kind == "pin")
                 checkBox -l "Lock pins" -v (UVMP_OptInt("LockPins", 0)) -cc "UVMP_SaveOptions"
-                    -ann "On: pinned shells cannot be picked (so not moved) in the viewport / UV Editor; pick them from this list to edit them. Commands run on whole objects can still move them."
+                    -ann "On: pinned shells cannot be picked (so not moved) in the viewport / UV Editor; pick them from this list to edit them. Unstack, Align and Snap to Padding leave a block with a pinned shell where it is. Other commands run on whole objects can still move them."
                     UVMP_LockPinsCB;
             textScrollList -h $listHeight -ams 1 -sc ("UVMP_SelectSets(\"" + $kind + "\")")
                 -dcc ("UVMP_RenameSet(\"" + $kind + "\")")
@@ -46,10 +46,9 @@ global proc UVMP_GroupPinTab()
         UVMP_SetBlock("pin", "Pins", 90);
         UVMP_Frame("Auto Group Overlapping", "Frame_auto");
             columnLayout -adj 1 -rowSpacing 2;
-                checkBox -l "Overlapping shells move as one block" -v (UVMP_OptInt("Auto", 1))
-                    -ann "Shells that really lie on top of each other (stacks) are kept together. Touching does not count."
-                    -cc "UVMP_SaveOptions" UVMP_AutoCB;
-                button -h 24 -l "Select overlapping shells" -c "UVMP_ShowOverlaps";
+                //whether they move as one block: the check box at the top of the panel
+                button -h 24 -l "Select overlapping shells" -c "UVMP_ShowOverlaps"
+                    -ann "Select the shells that really lie on top of each other (touching does not count): the stacks 'Select + move whole Auto Group Overlapping' keeps together";
             setParent ..;
         setParent ..;
     setParent ..;

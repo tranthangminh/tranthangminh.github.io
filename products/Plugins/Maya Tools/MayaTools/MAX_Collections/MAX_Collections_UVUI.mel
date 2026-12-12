@@ -1,7 +1,8 @@
 //MAX Collections - UV tab. Part of the library (procedures, plus a run-alone line at the end): MAX_CollectionsLib.mel
 //sources this file, MAXCollectionsUI calls MAX_UVTabUI() inside the main tab layout.
-//Sub tabs Tools / Unfold / Align. The buttons' commands are in MAX_Collections_UVCmd.mel
-//(+ MAX_Collections_UVMaya2018Fix.mel on Maya 2018). Transform (texel) moved to UV Max Power, Texel tab.
+//Sub tabs Tools / Unfold / Snap. The buttons' commands are in MAX_Collections_UVCmd.mel
+//(+ MAX_Collections_UVMaya2018Fix.mel on Maya 2018). Transform (texel) moved to UV Max Power, Texel tab;
+//Align to its Layout tab.
 
 global proc MAX_UVTabUI()
 {
@@ -94,31 +95,8 @@ separator -h 20 -style "in";
             	intField -w 50 -v 30 StraightenUVField;
 	        setParent ..;
 	    setParent ..;
-	    //ALIGN AND SNAP
-	    frameLayout -l "Align and Snap" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
-    	    rowLayout -nc 5 -adj 1;
-    	        iconTextButton -i "polyMatchUV.png" -l "Align" -st "iconAndTextHorizontal";
-    	        gridLayout -numberOfColumns 1 -cellWidthHeight 35 35;
-        	        iconTextButton -i "UVAlignMiddleU.png" -c"performAlignUV avgU;" -rpt 1;
-                    iconTextButton -i "UVAlignMiddleV.png" -c"performAlignUV avgV;" -rpt 1;
-                setParent ..;
-                columnLayout -adj 1;
-                    iconTextButton -w 20 -i "UVEditorVAxis.png";
-                setParent ..;
-            	gridLayout -numberOfColumns 3 -cellWidthHeight 30 25;
-                    text -l "";
-                    iconTextButton -i "UVAlignTop.png"     -c"performAlignUV maxV;" -rpt 1;
-                    text -l "";
-
-                    iconTextButton -i "UVAlignLeft.png"    -c"performAlignUV minU;" -rpt 1;
-                    iconTextButton -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/AlignCenter.png")        -c"performAlignUV avgU; performAlignUV avgV;" -rpt 1;
-                    iconTextButton -i "UVAlignRight.png"   -c"performAlignUV maxU;" -rpt 1;
-                        
-                    text -l "";
-                    iconTextButton -i "UVAlignBottom.png"  -c"performAlignUV minV;" -rpt 1;
-                setParent ..;
-	        setParent ..;
-separator -h 20 -style "in";
+	    //SNAP, PIVOT, MATCH UVS (Align: UV Max Power, Layout tab)
+	    frameLayout -l "Snap and Pivot" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
 	        rowLayout -nc 5;
     	        text -w 20 -l "";
     	        columnLayout -w 95;
@@ -168,9 +146,9 @@ separator -h 20 -style "in";
             	floatField -w 50 -v 0.0005 MatchUVField;
     	    setParent ..;
 	    setParent ..;
-	    setParent ..; //end merged tab Unfold / Align
+	    setParent ..; //end merged tab Unfold / Snap
 	    setParent ..; //end sub tabs
-	    MAX_SubTabEndCMD("MAX_UVSubTabs", {"Tools", "Unfold / Align"});
+	    MAX_SubTabEndCMD("MAX_UVSubTabs", {"Tools", "Unfold / Snap"});
     setParent ..;
 }
 

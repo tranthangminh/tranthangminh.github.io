@@ -5,9 +5,7 @@
         -subMenu 1
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
-        -visible 1
         -data 0
         -radialPosition "S" 
         -allowOptionBoxes 1
@@ -25,9 +23,7 @@
             -tearOff 0
             -command "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Detach.mel\\\"\")" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "S" 
             -allowOptionBoxes 1
@@ -48,9 +44,7 @@
             -tearOff 0
             -command "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Combine.mel\\\"\")" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SW" 
             -allowOptionBoxes 1
@@ -71,9 +65,7 @@
             -tearOff 0
             -command "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/Clone.mel\\\"\")\n" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SE" 
             -allowOptionBoxes 1
@@ -94,9 +86,7 @@
             -tearOff 0
             -command "DetachComponent" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "N" 
             -allowOptionBoxes 1
@@ -117,9 +107,7 @@
             -tearOff 0
             -command "SeparatePolygon" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "NE" 
             -allowOptionBoxes 1
@@ -141,9 +129,7 @@
         -subMenu 1
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
-        -visible 1
         -data 0
         -radialPosition "N" 
         -allowOptionBoxes 1
@@ -161,9 +147,7 @@
             -tearOff 0
             -command "polyEditEdgeFlow -constructionHistory 1 -adjustEdgeFlow 1" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "N" 
             -allowOptionBoxes 1
@@ -184,9 +168,7 @@
             -tearOff 0
             -command "performPolyBridgeEdge 0" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "S" 
             -allowOptionBoxes 1
@@ -207,9 +189,7 @@
             -tearOff 0
             -command "FillHole" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SW" 
             -allowOptionBoxes 1
@@ -230,9 +210,7 @@
             -tearOff 0
             -command "dR_DoCmd(\"connectTool\")" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SE" 
             -allowOptionBoxes 1
@@ -254,9 +232,7 @@
         -subMenu 1
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
-        -visible 1
         -data 0
         -radialPosition "E" 
         -allowOptionBoxes 1
@@ -274,9 +250,7 @@
             -tearOff 0
             -command "polyNormalPerVertex -fn true" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "NE" 
             -allowOptionBoxes 1
@@ -297,9 +271,7 @@
             -tearOff 0
             -command "polyNormalPerVertex -ufn true" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SE" 
             -allowOptionBoxes 1
@@ -321,9 +293,7 @@
         -subMenu 1
         -tearOff 0
         -optionBox 0
-        -header 0
         -enable 1
-        -visible 1
         -data 0
         -radialPosition "W" 
         -allowOptionBoxes 1
@@ -341,9 +311,7 @@
             -tearOff 0
             -command "UVUnstackShells;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "E" 
             -allowOptionBoxes 1
@@ -363,9 +331,7 @@
             -tearOff 0
             -command "texturePanelShow;\nuvSetEditor;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "W" 
             -allowOptionBoxes 1
@@ -385,9 +351,7 @@
             -tearOff 0
             -command "MatchUVs;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SE" 
             -allowOptionBoxes 1
@@ -401,36 +365,13 @@
             menuEditorMenuItem4;
 
         menuItem
-            -label "menuEditorMenuItem7" 
-            -divider 0
-            -subMenu 0
-            -tearOff 0
-            -command "MatchUVsOptions;" 
-            -optionBox 1
-            -header 0
-            -enable 1
-            -visible 0
-            -data 0
-            -allowOptionBoxes 1
-            -postMenuCommandOnce 0
-            -enableCommandRepeat 0
-            -echoCommand 0
-            -italicized 0
-            -boldFont 1
-            -sourceType "mel" 
-            -longDivider 1
-            menuEditorMenuItem7;
-
-        menuItem
             -label "Orient Shells" 
             -divider 0
             -subMenu 0
             -tearOff 0
             -command "UVOrientShells;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "NE" 
             -allowOptionBoxes 1
@@ -450,9 +391,7 @@
             -tearOff 0
             -command "uvTkDoGetTexelDensity;\n\nfloatField -q -v uvTkTexelDensityField;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "N" 
             -allowOptionBoxes 1
@@ -472,9 +411,7 @@
             -tearOff 0
             -command "uvTkDoSetTexelDensity;\n\nfloatField -q -v uvTkTexelDensityField;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "S" 
             -allowOptionBoxes 1
@@ -494,9 +431,7 @@
             -tearOff 0
             -command "uvTkDoSetTexelDensity;\nfloatField -q -v uvTkTexelDensityField;\n\nUVOrientShells;\n\nUVUnstackShells;" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "NW" 
             -allowOptionBoxes 1
@@ -516,9 +451,7 @@
             -tearOff 0
             -command "global proc MAX_SmartUVEdgeSew(string $edges[]){\n    polySoftEdge -a 180 -ch 1 $edges;\n    select -r $edges;\n    performPolyMapSewMove 0;\n}\nglobal proc MAX_SmartUVEdgeAction(){\n    string $edges[] = `filterExpand -sm 32 -ex 1`;\n    if (!size($edges)){\n        warning \"Select edge(s) first.\";\n        return;\n    }\n    int $hasCutEdge = 0;\n    for ($edge in $edges){\n        string $uvs[] = `polyListComponentConversion -fe -tuv $edge`;\n        $uvs = `ls -fl $uvs`;\n        if (size($uvs) > 2){\n            $hasCutEdge = 1;\n            break;\n        }\n    }\n    undoInfo -openChunk -chunkName \"Smart UV Edge\";\n    int $failed = ($hasCutEdge) ? catch(MAX_SmartUVEdgeSew($edges)) : catch(`polyMapCut $edges`);\n    undoInfo -closeChunk;\n    if ($failed) warning \"Smart UV Edge failed, see Script Editor.\";\n}\nMAX_SmartUVEdgeAction();" 
             -optionBox 0
-            -header 0
             -enable 1
-            -visible 1
             -data 0
             -radialPosition "SW" 
             -allowOptionBoxes 1

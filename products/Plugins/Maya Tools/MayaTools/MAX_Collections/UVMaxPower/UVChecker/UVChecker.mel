@@ -77,10 +77,16 @@ global proc string MAXUVC_GroupFor(string $sg){
     if (catch(`connectAttr ($sg + ".message") ($new + ".maxCheckerFrom")`)) warning ("UV Checker: " + $sg + " can't be remembered, Remove gives lambert1.");
     return $new;
 }
-//The shading group a checker shading group stands in for (deleted meanwhile: initialShadingGroup)
-global proc string MAXUVC_OldGroup(string $checker){
-    string $old[] = `listConnections -s 1 -d 0 ($checker + ".maxCheckerFrom")`;
-    return (size($old) ? $old[0] : "initialShadingGroup");
+//The shading group a checker / heat shading group stands in for, "" when the link is gone
+global proc string MAXUVC_LinkOf(string $sg){
+    if (!`attributeQuery -node $sg -exists maxCheckerFrom`) return "";
+    string $old[] = `listConnections -s 1 -d 0 ($sg + ".maxCheckerFrom")`;
+    return (size($old) ? $old[0] : "");
+}
+//The same, initialShadingGroup when the link is gone
+global proc string MAXUVC_OldGroup(string $sg){
+    string $old = MAXUVC_LinkOf($sg);
+    return ($old == "") ? "initialShadingGroup" : $old;
 }
 
 //---------------------------------------------------------------- faces of a mesh per shading group
@@ -145,6 +151,59 @@ global proc string[] MAXUVC_Pieces(string $shape, string $faces[]){
     if (!size($faces)) return {$owner, $shape};
     for ($f in $faces){ $out[size($out)] = $owner; $out[size($out)] = $shape + "." + $f; }
     return $out;
+}
+//Visible mesh shapes (full paths, every instance) with faces in these shading groups. Asked by
+//connection, not by the sets' member names: after a Combine with history the members also name the
+//old meshes ("transform1.f[0:3]"), which are no objects any more.
+global proc string[] MAXUVC_MeshesOf(string $groups[]){
+    string $out[];
+    for ($g in $groups){
+        string $shapes[] = `listConnections -s 1 -d 0 -sh 1 -type mesh ($g + ".dagSetMembers")`;
+        if (size($shapes)) $shapes = `ls -l -ap -ni $shapes`;
+        appendStringArray($out, $shapes, size($shapes));
+    }
+    return stringArrayRemoveDuplicates($out);
+}
+//MAXUVC_Pieces of whole meshes
+global proc string[] MAXUVC_PiecesOf(string $shapes[]){
+    string $out[], $none[];
+    for ($s in $shapes){
+        string $one[];
+        clear $one;
+        if (catch($one = MAXUVC_Pieces($s, $none))) continue;
+        appendStringArray($out, $one, size($one));
+    }
+    return $out;
+}
+//The $pieces lying on one of the stand-in groups ($groups: checker or heat) back to the group each
+//stands in for. A face that can't be moved does not stop the others. Returns the meshes whose old
+//group is not known any more (initialShadingGroup = lambert1 now).
+global proc string[] MAXUVC_PutBack(string $pieces[], string $groups[]){
+    string $lost[];
+    for ($g in $groups){
+        string $members[];
+        clear $members;
+        for ($i = 0; $i < size($pieces); $i += 2) if ($pieces[$i] == $g) $members[size($members)] = $pieces[$i + 1];
+        if (!size($members)) continue;
+        string $old = MAXUVC_OldGroup($g);
+        if (MAXUVC_LinkOf($g) == "")
+            for ($m in $members){
+                string $mesh = `match "^[^.]*" $m`;
+                $lost[size($lost)] = `match "[^|]*$" $mesh`;
+            }
+        if (catchQuiet(`sets -e -fe $old $members`))
+            for ($m in $members) if (catch(`sets -e -fe $old $m`)) warning ("UV Checker / Heatmap: " + $m + " kept its colour.");
+    }
+    return stringArrayRemoveDuplicates($lost);
+}
+//Delete a stand-in group without faces of a visible mesh (locked: unlocked first; a referenced one
+//stays). Faces, not connections: a combined mesh may keep an empty connection to it.
+global proc MAXUVC_DeleteGroup(string $sg){
+    if (!`objExists $sg` || `referenceQuery -isNodeReferenced $sg`) return;
+    string $pieces[] = MAXUVC_PiecesOf(MAXUVC_MeshesOf({$sg}));
+    for ($i = 0; $i < size($pieces); $i += 2) if ($pieces[$i] == $sg) return;
+    lockNode -l 0 $sg;
+    delete $sg;
 }
 //MAXUVC_Pieces of everything selected: objects and groups (their meshes), faces; vertices, edges and
 //UVs count as the faces around them
@@ -249,17 +308,10 @@ global proc MAXUVC_Repeat(int $repeat){
 }
 global proc MAXUVC_RemoveWork(string $pieces[]){
     string $groups[] = MAXUVC_Groups();
-    for ($g in $groups){
-        string $members[];
-        clear $members;
-        if (size($pieces)){
-            for ($i = 0; $i < size($pieces); $i += 2) if ($pieces[$i] == $g) $members[size($members)] = $pieces[$i + 1];
-        }
-        else $members = `sets -q $g`;
-        string $old = MAXUVC_OldGroup($g);
-        if (size($members)) sets -e -fe $old $members;
-        if (!size(`sets -q $g`) && !`referenceQuery -isNodeReferenced $g`) delete $g;
-    }
+    if (!size($pieces)) $pieces = MAXUVC_PiecesOf(MAXUVC_MeshesOf($groups));      //everywhere
+    string $lost[] = MAXUVC_PutBack($pieces, $groups);
+    if (size($lost)) warning ("UV Checker: the old material is not known any more, lambert1 now on: " + stringArrayToString($lost, ", "));
+    for ($g in $groups) catch(MAXUVC_DeleteGroup($g));
     string $left[] = `ls MAX_UVChecker MAX_UVChecker_file MAX_UVChecker_uv`;
     if (!size(MAXUVC_Groups()) && size($left)) delete $left;
 }
@@ -294,7 +346,7 @@ global proc MAXUVC_Remove(){
 
 //---------------------------------------------------------------- texel heatmap
 //UV Max Power (Texel tab) colours the faces by texel density as a percent of the Base texel, 13
-//bands: 0 below 10% (dark grey), 1 = 10-20% (purple) ... 11 = 110-120%, 12 = above 120% (red).
+//bands: 0 below 5% (dark grey), 1 = 5-15% (purple) ... 11 = 105-115%, 12 = from 115% (red).
 //Same swap as the checker: each old shading group gets a heat group per band (maxTexelHeat = the
 //band), linked back by maxCheckerFrom; Hide moves the faces back along the link. Faces on the
 //checker get it back when the heatmap is hidden.
@@ -388,29 +440,23 @@ global proc MAXUVC_HeatWork(string $lines[]){
     for ($g in MAXUVC_HeatGroups())
         if (!size(`sets -q $g`) && !`referenceQuery -isNodeReferenced $g`) delete $g;
 }
-//Hide the heatmap everywhere: faces back to their old shading groups, heat nodes deleted
-global proc MAXUVC_HeatRemoveWork(){
-    for ($g in MAXUVC_HeatGroups()){
-        string $members[] = `sets -q $g`;
-        string $old = MAXUVC_OldGroup($g);
-        if (size($members)) sets -e -fe $old $members;
-        if (!`referenceQuery -isNodeReferenced $g`) delete $g;
+//Hide the heatmap everywhere: faces back to their old shading groups, heat nodes deleted (locked ones
+//too). Returns the meshes that got lambert1 because their old group is not known any more.
+global proc string[] MAXUVC_HeatRemoveWork(){
+    string $groups[] = MAXUVC_HeatGroups();
+    string $lost[] = MAXUVC_PutBack(MAXUVC_PiecesOf(MAXUVC_MeshesOf($groups)), $groups);
+    for ($g in $groups) catch(MAXUVC_DeleteGroup($g));
+    for ($shader in `ls -r 1 -type lambert "MAX_TexelHeat*"`){
+        string $used[] = `listConnections -s 0 -d 1 -type shadingEngine $shader`;
+        if (size($used) || `referenceQuery -isNodeReferenced $shader`) continue;
+        catch(`lockNode -l 0 $shader`);
+        catch(`delete $shader`);
     }
-    for ($b = 0; $b < MAXUVC_HeatBands(); $b++){
-        string $shader = "MAX_TexelHeat" + $b;
-        if (`objExists $shader` && !`referenceQuery -isNodeReferenced $shader`) delete $shader;
-    }
+    return $lost;
 }
 //Mesh shapes (full paths) that show the heatmap now
 global proc string[] MAXUVC_HeatMeshes(){
-    string $out[];
-    for ($g in MAXUVC_HeatGroups()){
-        string $members[] = `sets -q $g`;
-        if (!size($members)) continue;
-        string $nodes[] = `ls -l -o $members`;
-        $out = stringArrayCatenate($out, $nodes);
-    }
-    return stringArrayRemoveDuplicates($out);
+    return MAXUVC_MeshesOf(MAXUVC_HeatGroups());
 }
 
 //---------------------------------------------------------------- UI

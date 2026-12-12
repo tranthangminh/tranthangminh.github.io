@@ -1,0 +1,78 @@
+//UV Max Power - hotkey Alt+Shift+G: both check boxes at the top of the panel (Select + move whole
+//Group / Pin, ... Auto Group Overlapping) off, and back on as they were.
+//The command is the runTimeCommand UVMaxPower_ToggleAutoSelect, so the key can be changed in the
+//Hotkey Editor (Custom Scripts). Not Alt+Shift+A: every Maya has a Fluids command on it.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+global proc UVMP_ToggleAutoSelect()
+{
+    int $sets = UVMP_KeepSets();
+    int $stacks = UVMP_KeepStacks();
+    if ($sets || $stacks)           //any on: both off, the state remembered (1 = group / pin, 2 = overlapping)
+    {
+        optionVar -iv UVMP_AutoSelectWas ($sets + 2 * $stacks);
+        $sets = 0;
+        $stacks = 0;
+    }
+    else
+    {
+        int $was = UVMP_OptInt("AutoSelectWas", 3);
+        $sets = $was % 2;
+        $stacks = $was / 2;
+    }
+    optionVar -iv UVMP_AutoSelect $sets;
+    optionVar -iv UVMP_AutoSelectStack $stacks;
+    if (`checkBox -exists UVMP_AutoSelectCB`) checkBox -e -v $sets UVMP_AutoSelectCB;
+    if (`checkBox -exists UVMP_AutoStackCB`) checkBox -e -v $stacks UVMP_AutoStackCB;
+    UVMP_LayoutLabel();
+    string $what = "OFF";
+    if ($sets && $stacks) $what = "ON  (Group / Pin + Overlapping)";
+    else if ($sets) $what = "ON  (Group / Pin)";
+    else if ($stacks) $what = "ON  (Overlapping)";
+    UVMP_Status("Auto select " + $what);
+    if (`about -batch`) return;
+    //on screen: in the viewport, and in the UV Editor when it is open
+    catchQuiet(`inViewMessage -smg ("UV Auto select: " + $what) -pos "topCenter" -fade`);
+    catchQuiet(`inViewMessage -uvEditor -smg ("UV Auto select: " + $what) -pos "topCenter" -fade`);
+}
+
+//The command for the Hotkey Editor, then the key Alt+Shift+G, once per hotkey set (a key removed
+//later stays removed). Never over another command, never in Maya's own locked set: said instead.
+global proc UVMP_HotkeySetup()
+{
+    if (`about -batch`) return;
+    string $cmd = "UVMaxPower_ToggleAutoSelect";
+    string $ann = "UV Max Power: Select + move whole Group / Pin and Auto Group Overlapping off / on";
+    if (!`runTimeCommand -exists $cmd`)
+        catch(`runTimeCommand -annotation $ann -category "Custom Scripts" -commandLanguage "mel"
+            -command "if (`exists UVMP_ToggleAutoSelect`) UVMP_ToggleAutoSelect(); else warning \"UV Max Power: open the panel first.\";" $cmd`);
+    string $set = `hotkeySet -q -current`;
+    if ($set == "MAX_ShortcutMaster") return;       //Shortcut Master's copy, deleted with its window: next time
+    string $done[];
+    if (`optionVar -exists UVMP_HotkeySets`) $done = `optionVar -q UVMP_HotkeySets`;
+    if (stringArrayContains($set, $done)) return;
+    optionVar -sva UVMP_HotkeySets $set;
+    string $has = "";
+    catchQuiet($has = `hotkeyCheck -k "G" -alt`);
+    if ($has != "" && !`gmatch $has ("*" + $cmd + "*")`)
+    {
+        warning ("UV Max Power: Alt+Shift+G already runs " + $has + ", left as it is. Give UVMaxPower_ToggleAutoSelect another key in the Hotkey Editor (Custom Scripts).");
+        return;
+    }
+    if ($set == "Maya_Default")
+    {
+        warning "UV Max Power: Alt+Shift+G not set, the Maya_Default hotkey set is locked. Make your own set in the Hotkey Editor and open this panel again.";
+        return;
+    }
+    string $name = $cmd + "NameCommand";
+    if (catch(`nameCommand -annotation $ann -command $cmd $name`) || catch(`hotkey -keyShortcut "G" -altModifier -name $name`))
+        warning "UV Max Power: Alt+Shift+G could not be set, see Script Editor.";
+    else
+        UVMP_Status("hotkey Alt+Shift+G: auto select off / on.");
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

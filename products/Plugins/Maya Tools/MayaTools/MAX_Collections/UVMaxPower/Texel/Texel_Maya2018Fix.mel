@@ -1,7 +1,8 @@
-//UV Max Power - Texel tab: override of a Maya 2018 built-in proc (texGetTexelDensity /
-//texSetTexelDensity fail in Maya 2018 because of texCalculateTexelDensity's progress bar).
-//Sourced only on Maya 2018 or older, by UVMaxPowerLib.mel and by MAX_CollectionsLib.mel (Maya's own
-//UV Toolkit texel buttons use it too), so newer Maya versions keep their own proc.
+//UV Max Power: override of a built-in proc of Maya 2018 / 2019. texGetTexelDensity (Get of the UV
+//Toolkit, the marking menu) stops there on texCalculateTexelDensity's progress bar ("Maximum value
+//must be greater than minimum value"). The Texel tab itself measures with its own code.
+//Sourced only on Maya 2019 or older, by UVMaxPowerLib.mel and by MAX_CollectionsLib.mel, so newer
+//Maya versions keep their own proc.
 
 //fix error in Main Mel
 global proc float texCalculateTexelDensity(string $faces[], int $mapSize, int $progressBar)

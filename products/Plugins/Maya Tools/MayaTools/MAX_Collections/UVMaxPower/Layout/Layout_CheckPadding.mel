@@ -1,11 +1,11 @@
 //UV Max Power - Layout tab, Check Padding: select the UVs where two shells lie closer than the
-//Shell padding (map row at the top of the panel) + the offset next to the button.
+//Shell padding (map row at the top of the panel) + the offset next to the button; Snap to Padding.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
-//The row under the Layout button: [Check Padding] [offset] px
+//[Check Padding] [offset] px, then the Snap to Padding button
 global proc UVMP_CheckPaddingRow()
 {
-    string $ann = "Selects the UVs (as UV vertices) where two shells lie closer than Shell padding + this offset, measured outline to outline; overlapping shells too. Shells that overlap on purpose (\"Overlapping shells move as one block\") count as one. Selection: those meshes / shells; nothing selected: the scene.";
+    string $ann = "Selects the UVs (as UV vertices) where two shells lie closer than Shell padding + this offset, measured outline to outline; overlapping shells too. Overlapping shells count as one while \"Select + move whole Auto Group Overlapping\" is on. Selection: those meshes / shells; nothing selected: the scene.";
     rowLayout -nc 3 -adj 1 -cw 2 44 -cw 3 22 -cat 3 "left" 4;
         string $bt = `button -h 26 -l "Check Padding" -c "UVMP_CheckPadding" -ann $ann UVMP_CheckPaddingBT`;
         intField -w 44 -min -64 -max 64 -v (UVMP_OptInt("PadCheck", 0)) -cc "UVMP_CheckPaddingSave"
@@ -13,7 +13,7 @@ global proc UVMP_CheckPaddingRow()
         text -l "px";
     setParent ..;
     iconTextButton -h 26 -style "textOnly" -rpt 1 -l "Snap to Padding" -c "UVMP_SnapPadding"
-        -ann "Puts each selected shell's bounding box on the Shell padding grid (padding 8: lines every 8 px, like an 8 px checker): scaled across and up separately to 8, 16, 24... px and moved to the nearest grid lines (at most half a padding). A stack of overlapping shells is one box. Ctrl+Z undoes it in one step. G repeats it."
+        -ann "Puts each selected shell's bounding box on the Shell padding grid (padding 8: lines every 8 px, like an 8 px checker): scaled across and up separately to 8, 16, 24... px and moved to the nearest grid lines (at most half a padding). A group / pin, or a stack of overlapping shells, is one box while its check box at the top of the panel is on. The message says when shells end up closer than the padding. Ctrl+Z undoes it in one step. G repeats it."
         UVMP_SnapPaddingBT;
     UVMP_RepeatLookIcon("UVMP_SnapPaddingBT");
 }
@@ -22,8 +22,7 @@ global proc UVMP_CheckPaddingRow()
 global proc UVMP_SnapPadding()
 {
     undoInfo -openChunk -chunkName "UVMP_SnapPadding";
-    string $r = UVMP_Python("snap_padding(" + UVMP_Padding(0) + ", " + UVMP_MapSize() + ", "
-        + UVMP_OptInt("Auto", 1) + ")");
+    string $r = UVMP_Python("snap_padding(" + UVMP_Padding(0) + ", " + UVMP_MapSize() + ", " + UVMP_BlockArgs() + ")");
     undoInfo -closeChunk;
     if ($r == "")
     {
@@ -49,7 +48,7 @@ global proc int UVMP_CheckPaddingOffset()
 global proc UVMP_CheckPadding()
 {
     string $call = "check_padding(" + UVMP_Padding(0) + ", " + UVMP_CheckPaddingOffset() + ", "
-        + UVMP_MapSize() + ", " + UVMP_OptInt("Auto", 1) + ")";
+        + UVMP_MapSize() + ", " + UVMP_KeepStacks() + ")";
     string $r = UVMP_Python($call);
     if ($r == "")
     {

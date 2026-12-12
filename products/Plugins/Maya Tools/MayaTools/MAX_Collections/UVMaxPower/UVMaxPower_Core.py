@@ -24,6 +24,7 @@ import sys
 _PARTS = ("UVMaxPower.UVMaxPower_Shells",
           "UVMaxPower.UVMaxPower_WriteUV",
           "UVMaxPower.UVMaxPower_MeshData",
+          "UVMaxPower.UVMaxPower_Blocks",
           "UVMaxPower.Layout.Layout_MaxRaster",
           "UVMaxPower.Layout.Layout_MaxTighten",
           "UVMaxPower.Layout.Layout_MaxSearch",
@@ -32,6 +33,8 @@ _PARTS = ("UVMaxPower.UVMaxPower_Shells",
           "UVMaxPower.Layout.Layout_Run",
           "UVMaxPower.Layout.Layout_CheckPadding",
           "UVMaxPower.Layout.Layout_SnapPadding",
+          "UVMaxPower.Layout.Layout_Align",
+          "UVMaxPower.Layout.Layout_MoveSnap",
           "UVMaxPower.GroupPin.GroupPin_Sets",
           "UVMaxPower.GroupPin.GroupPin_SelectFollow",
           "UVMaxPower.GroupPin.AutoGroup_Overlapping",
@@ -183,7 +186,7 @@ def pack_shells(*args, **kwargs):
     return _parts()["StackPack_Unstack"].pack_shells(*args, **kwargs)
 
 
-# Stack / Pack buttons: only the shells the selection touches (a mesh selected as an object: all)
+# Stack Similar button: only the shells the selection touches (a mesh selected as an object: all)
 def stack_selected(meshes):
     """Stack Similar button: steps 10-11 on the picked shells. Returns 'stacked' ('' on error)."""
     parts = _parts()
@@ -193,10 +196,8 @@ def stack_selected(meshes):
     return n
 
 
-def unstack_selected(meshes):
-    """Unstack button: step 12 on the picked shells (their whole stacks). Returns 'pieces'."""
-    parts = _parts()
-    return parts["StackPack_Unstack"].pack_shells(meshes, picked=parts["StackPack_StackSimilar"].picked_uvs(meshes))
+def unstack_selected(*args, **kwargs):
+    return _parts()["StackPack_Unstack"].unstack_selected(*args, **kwargs)
 
 
 def grid_layout(*args, **kwargs):
@@ -255,12 +256,32 @@ def texel_select_range(*args, **kwargs):
     return _parts()["Texel_Measure"].texel_select_range(*args, **kwargs)
 
 
+def texel_now(*args, **kwargs):
+    return _parts()["Texel_Measure"].texel_now(*args, **kwargs)
+
+
+def texel_set(*args, **kwargs):
+    return _parts()["Texel_Measure"].texel_set(*args, **kwargs)
+
+
 def check_padding(*args, **kwargs):
     return _parts()["Layout_CheckPadding"].check_padding(*args, **kwargs)
 
 
 def snap_padding(*args, **kwargs):
     return _parts()["Layout_SnapPadding"].snap_padding(*args, **kwargs)
+
+
+def align_blocks(*args, **kwargs):
+    return _parts()["Layout_Align"].align_blocks(*args, **kwargs)
+
+
+def move_snap(*args, **kwargs):
+    return _parts()["Layout_MoveSnap"].move_snap(*args, **kwargs)
+
+
+def move_snap_watch(*args, **kwargs):
+    return _parts()["Layout_MoveSnap"].move_snap_watch(*args, **kwargs)
 
 
 def texel_heat(*args, **kwargs):

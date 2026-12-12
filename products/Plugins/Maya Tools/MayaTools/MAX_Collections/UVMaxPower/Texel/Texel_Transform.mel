@@ -1,8 +1,9 @@
 //UV Max Power - Texel tab, Texel Density frame (moved here from MAX Collections, UV > Transform):
-//Base Texel (Get / Update), five target rows (Set: each shell to that texel, Maya's
-//texSetTexelDensity; Scale: the selection as one block, polyEditUV like the UV Toolkit's Scale but
-//without writing into the Toolkit or needing the UV Editor), Ratio Scale,
-//Flip U / V. Base Texel is the optionVar MAX_Texel (MAX Collections saved it before); with the Map
+//Base Texel (Get measures it; saved at once), Set / Scale to 10%-100% of it, or to the percent of the
+//slider (Set: each shell to that texel; Scale: the selection as one block, polyEditUV like the UV
+//Toolkit's Scale but without writing into the Toolkit or needing the UV Editor), Ratio Scale,
+//Flip U / V. The numbers are our own (Texel_Measure.py), not Maya's texGet / texSetTexelDensity.
+//Base Texel is the optionVar MAX_Texel (MAX Collections saved it before); with the Map
 //size (top of the panel) it also goes to the UV Toolkit's texel density fields when it is open.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
@@ -32,47 +33,82 @@ global proc UVMP_TxPushToolkit()
     }
 }
 
-//---------------------------------------------------------------- the five target rows
-//Row $i: its slider (x 10%) of the Base Texel
-global proc UVMP_TxSlider(int $i)
+//---------------------------------------------------------------- targets: percents of the Base Texel
+//$pct: 10..100 = the buttons of the grid; 0 = the slider row, whose field may also be typed in
+global proc float UVMP_TxTarget(int $pct)
 {
-    if (!`intSlider -exists ("UVMP_TxRowSL" + $i)`) return;
-    int $s = `intSlider -q -v ("UVMP_TxRowSL" + $i)`;
-    optionVar -iv ("UVMP_TxRow" + $i) $s;
-    floatField -e -v (UVMP_TexelBase() * $s / 10.0) ("UVMP_TxRowFF" + $i);
-    text -e -l (($s * 10) + "%") ("UVMP_TxPctTX" + $i);
+    if ($pct <= 0 && `floatField -exists UVMP_TxRowFF`) return `floatField -q -v UVMP_TxRowFF`;
+    return (UVMP_TexelBase() * $pct / 100.0);
+}
+
+//The slider (x 5%): its percent and texel
+global proc UVMP_TxSlider()
+{
+    if (!`intSlider -exists UVMP_TxRowSL`) return;
+    int $pct = `intSlider -q -v UVMP_TxRowSL` * 5;
+    optionVar -iv UVMP_TxSliderPct $pct;
+    floatField -e -v (UVMP_TexelBase() * $pct / 100.0) UVMP_TxRowFF;
+    text -e -l ($pct + "%") UVMP_TxPctTX;
+}
+
+//Tooltips of the grid: the texel each percent gives now
+global proc string UVMP_TxAnn(int $pct, int $scale)
+{
+    string $to = $pct ? ($pct + "% of Base Texel = " + (`floor (UVMP_TxTarget($pct) * 100.0 + 0.5)` / 100.0) + " px/cm") : "the texel in the field on the left";
+    if ($scale) return ("Scale the selection as one block until its texel density is " + $to + " (keeps the sizes between shells; the UV Editor does not need to be open). G repeats it.");
+    return ("Every selected UV shell gets " + $to + ", each on its own about its centre. G repeats it.");
 }
 
 global proc UVMP_TxRows()
 {
-    for ($i = 0; $i < 5; $i++) UVMP_TxSlider($i);
+    UVMP_TxSlider();
+    for ($pct = 10; $pct <= 100; $pct += 10)
+    {
+        if (`iconTextButton -exists ("UVMP_TxSetBT" + $pct)`) iconTextButton -e -ann (UVMP_TxAnn($pct, 0)) ("UVMP_TxSetBT" + $pct);
+        if (`iconTextButton -exists ("UVMP_TxScaleBT" + $pct)`) iconTextButton -e -ann (UVMP_TxAnn($pct, 1)) ("UVMP_TxScaleBT" + $pct);
+    }
 }
 
-//Base Texel changed (Enter) or Update: saved, to the UV Toolkit, the rows follow
-global proc UVMP_TxUpdate()
+//Base Texel changed (typed, or Get): saved, to the UV Toolkit, the percents and the live rows follow
+global proc UVMP_TxBaseChanged()
 {
     UVMP_TxSave();
     UVMP_TxPushToolkit();
     UVMP_TxRows();
     UVMP_TexelLater();
-    print ("UV Max Power: Map Size " + UVMP_MapSize() + ", Base Texel " + UVMP_TexelBase() + "\n");
 }
 
-//Get: texel density of the selection (Maya's texGetTexelDensity) into Base Texel
+//Texel density of the selected faces now (px/cm; 0 = nothing with UVs selected)
+global proc float UVMP_TxNow()
+{
+    if (UVMP_Python("texel_now(" + UVMP_MapSize() + ")") == "") return 0;
+    float $now = `python("float(_uvmp._last)")`;
+    return $now;
+}
+
+//Get: the texel density of the selection becomes the Base Texel
 global proc UVMP_TxGet()
 {
-    float $t = texGetTexelDensity(UVMP_MapSize());
+    float $t = UVMP_TxNow();
+    if ($t <= 0)
+    {
+        UVMP_Status("No UVs selected: Base Texel stays. Select objects, UV shells or faces, then Get.");
+        return;
+    }
+    string $old = `python("'%.2f' % " + UVMP_TexelBase())`;
     floatField -e -v $t UVMP_TxBaseFF;
+    UVMP_TxBaseChanged();
+    UVMP_Status("Base Texel " + $old + " -> " + `python("'%.2f' % " + $t)` + " px/cm (saved).");
 }
 
-//Set: every selected shell gets row $i's texel (Maya's texSetTexelDensity)
-global proc UVMP_TxSet(int $i)
+//Set: every selected shell gets the texel of $pct
+global proc UVMP_TxSet(int $pct)
 {
-    float $t = `floatField -q -v ("UVMP_TxRowFF" + $i)`;
     undoInfo -openChunk -chunkName "Set Texel";
-    texSetTexelDensity($t, UVMP_MapSize());
-    UVMP_TexelAfter();
+    string $r = UVMP_Python("texel_set(" + UVMP_TxTarget($pct) + ", " + UVMP_MapSize() + ")");
+    if ($r != "") catch(UVMP_TexelAfter());
     undoInfo -closeChunk;
+    UVMP_Status(($r == "") ? "Error: Set Texel failed, see Script Editor." : $r);
 }
 
 //Scale the UVs of the selection (objects: all their UVs) as one block by $factor, U and V alike,
@@ -122,17 +158,16 @@ global proc int UVMP_TxScaleBy(float $factor, string $chunk)
     return 1;
 }
 
-//Scale: the selection as one block to row $i's texel (its texel now: Maya's Get Texel Density)
-global proc UVMP_TxScale(int $i)
+//Scale: the selection as one block to the texel of $pct
+global proc UVMP_TxScale(int $pct)
 {
-    float $target = `floatField -q -v ("UVMP_TxRowFF" + $i)`;
-    float $now = texGetTexelDensity(UVMP_MapSize());
-    if ($now == 0)
+    float $now = UVMP_TxNow();
+    if ($now <= 0)
     {
-        warning "UV Max Power: the texel density of the selection is 0 (no UVs selected?).";
+        warning "UV Max Power: select objects, UV shells, faces or UVs first (nothing with UV area is selected).";
         return;
     }
-    UVMP_TxScaleBy($target / $now, "Scale Texel");
+    UVMP_TxScaleBy(UVMP_TxTarget($pct) / $now, "Scale Texel");
 }
 
 //---------------------------------------------------------------- Ratio Scale

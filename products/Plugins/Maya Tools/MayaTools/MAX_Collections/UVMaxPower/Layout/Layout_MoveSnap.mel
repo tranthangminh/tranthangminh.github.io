@@ -1,0 +1,79 @@
+//UV Max Power - Layout tab, "Move snaps to padding grid": a shell moved with the UV Move tool lands on
+//the Shell padding grid (lines from UV 0, like a checker of that size). While dragging, the tool goes
+//in steps of it (Maya's Step Snap, counted from where the shell was); on release the
+//corner of its box nearest to a grid point is put onto it (Layout_MoveSnap.py). The tool's own settings
+//(Step Snap of the UV Toolkit) come back when the box is turned off or the panel is closed.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+global proc string UVMP_MoveSnapLabel()
+{
+    return ("Move snaps to padding grid (" + UVMP_Padding(0) + " px)");
+}
+
+global proc UVMP_MoveSnapRow()
+{
+    checkBox -l (UVMP_MoveSnapLabel()) -v (UVMP_OptInt("MoveSnap", 0)) -cc "UVMP_MoveSnapChanged"
+        -ann "On: a shell moved with the Move tool of the UV Editor (W) lands on the Shell padding grid, like a checker of that size: when you let go, the corner of its bounding box (one of the 4) nearest to a grid point goes onto it. It is moved only; Snap to Padding also makes its size fit, so all 4 edges lie on lines. Groups / stacks follow the two check boxes at the top; single UVs snap too. Your own Step Snap comes back when this is off or the panel is closed."
+        UVMP_MoveSnapCB;
+}
+
+global proc UVMP_MoveSnapChanged()
+{
+    optionVar -iv UVMP_MoveSnap `checkBox -q -v UVMP_MoveSnapCB`;
+    UVMP_MoveSnapFollow();
+}
+
+//The tool and the label as the check box and the Shell padding / Map size say now
+global proc UVMP_MoveSnapFollow()
+{
+    if (`checkBox -exists UVMP_MoveSnapCB`) checkBox -e -l (UVMP_MoveSnapLabel()) UVMP_MoveSnapCB;
+    UVMP_MoveSnap(UVMP_OptInt("MoveSnap", 0));
+}
+
+//A drag of the Move tool ended (move_snap_watch noticed it): the moved shells on the grid
+global proc UVMP_MoveSnapRelease()
+{
+    if (!UVMP_OptInt("MoveSnap", 0)) return;
+    string $tool = `currentCtx`;
+    if (`contextInfo -c $tool` != "texMove") return;
+    string $r = UVMP_Python("move_snap(" + UVMP_Padding(0) + ", " + UVMP_MapSize() + ", " + UVMP_BlockArgs() + ")");
+    if ($r != "" && $r != "0") UVMP_InfoLater();
+}
+
+//scriptJob uiDeleted of the panel: not when the panel was only rebuilt
+global proc UVMP_MoveSnapClosed()
+{
+    if (!`formLayout -exists UVMP_MainForm`) UVMP_MoveSnap(0);
+}
+
+//Set Maya's UV Move tool. Its own settings are kept in an optionVar (snap, value, spacing) before the
+//first change, so they come back even after a crash.
+global proc UVMP_MoveSnap(int $on)
+{
+    string $old = "UVMP_MoveSnapOld";
+    if (`about -batch` || !`contextInfo -exists texMoveContext`) return;
+    UVMP_Python("move_snap_watch(" + $on + ")");
+    float $step = UVMP_Padding(0) / (float)UVMP_MapSize();
+    if ($on && $step > 0)
+    {
+        if (!`optionVar -exists $old`)
+        {
+            float $is[] = {(float)`texMoveContext -q -snap texMoveContext`, (float)`texMoveContext -q -snapValue texMoveContext`,
+                           (float)`texMoveContext -q -snapComponentsRelative texMoveContext`};
+            for ($v in $is) optionVar -fva $old $v;
+        }
+        texMoveContext -e -snap 1 -snapValue $step -snapComponentsRelative 1 texMoveContext;
+        return;
+    }
+    if (!`optionVar -exists $old`) return;
+    float $was[] = `optionVar -q $old`;
+    optionVar -remove $old;
+    if (size($was) == 3)
+        texMoveContext -e -snap (int($was[0])) -snapValue $was[1] -snapComponentsRelative (int($was[2])) texMoveContext;
+}
+
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

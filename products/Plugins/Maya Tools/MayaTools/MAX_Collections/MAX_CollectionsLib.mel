@@ -8,7 +8,7 @@
 //  MAX_Collections_<Tab>UI.mel   one per tab (Setup, Model, Bake, UV, Proj): builds the tab
 //  MAX_Collections_<Tab>Cmd.mel  the tab's button commands (Setup, Model, Bake, UV)
 //  MAX_Collections_UVMaya2018Fix.mel   Maya 2018 only, after UVCmd
-//  UVMaxPower/Texel/Texel_Maya2018Fix.mel, UVMaxPower/UVChecker/UVChecker.mel   shared with UV Max Power
+//  UVMaxPower/Texel/Texel_Maya2018Fix.mel (Maya 2018 / 2019), UVMaxPower/UVChecker/UVChecker.mel   shared with UV Max Power
 //  GhostStory_Replay_HS_22/_PROJ_Ghost_CMD.mel   commands of the Ghost Story sub tab
 //Shared with other tools, sourced when a UI is built: MAX_Collections_Theme.mel (colours),
 //MAX_Collections_Widgets.mel (+ .py).
@@ -316,9 +316,9 @@ global proc MAX_LoadPartsCMD(){
         "MAX_Collections_UVCmd.mel"};
     if (getApplicationVersionAsFloat() < 2019){
         $parts[size($parts)] = "MAX_Collections_UVMaya2018Fix.mel";
-        //texel density fix (Maya's own UV Toolkit uses it too): one copy, in UV Max Power
-        $parts[size($parts)] = "UVMaxPower/Texel/Texel_Maya2018Fix.mel";
     }
+    //texel density fix, 2018 and 2019 (Maya's own UV Toolkit uses it): one copy, in UV Max Power
+    if (getApplicationVersionAsFloat() < 2020) $parts[size($parts)] = "UVMaxPower/Texel/Texel_Maya2018Fix.mel";
     //UV Checker lives in UV Max Power (UV > Tools opens its window)
     $parts[size($parts)] = "UVMaxPower/UVChecker/UVChecker.mel";
     $parts[size($parts)] = "MAX_Collections_UVUI.mel";

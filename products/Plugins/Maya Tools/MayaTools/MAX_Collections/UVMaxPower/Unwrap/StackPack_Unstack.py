@@ -1,4 +1,5 @@
-# UV Max Power - Unwrap tab, Stack / Pack. Unstack = step 12 of Auto Unwrap: each mesh packed into a square, stacks kept.
+# UV Max Power - Unwrap tab, Stack / Pack. Step 12 of Auto Unwrap (pack_shells: each mesh packed into a square, stacks
+# kept) and the Unstack button (unstack_selected: the same packing, groups kept, Shell padding between the pieces).
 # Python 2 (Maya 2018) and 3. Part of the UVMaxPower package (MAX_Collections/UVMaxPower).
 from __future__ import division, print_function
 
@@ -14,7 +15,9 @@ if __name__ == "__main__":
     _mel.eval('source "' + _root + '/UVMaxPower/UVMaxPowerLib.mel"')
 
 import math
-from UVMaxPower.UVMaxPower_MeshData import _shell_data, _write
+from UVMaxPower.UVMaxPower_Blocks import block_box, held_text, move_blocks, picked_blocks
+from UVMaxPower.UVMaxPower_MeshData import _Union, _shell_data, _write
+from UVMaxPower.UVMaxPower_Shells import _plural
 from UVMaxPower.Unwrap.StackPack_StackSimilar import _stacks
 
 
@@ -22,7 +25,8 @@ from UVMaxPower.Unwrap.StackPack_StackSimilar import _stacks
 # The pieces of a mesh (a stack = one piece, never pulled apart) into the smallest SQUARE: MaxRects,
 # each piece at the free spot highest up, then furthest left, where it fits (holes beside and under
 # big pieces get filled); the square's side is found by a binary search, 3 orders tried per size
-# (longest side, area, height; biggest first). No turn, no scale, a 2% gap.
+# (longest side, area, height; biggest first). No turn, no scale, a 2% gap (the Unstack button:
+# the Shell padding).
 PACK_GAP = 0.02
 
 
@@ -109,17 +113,13 @@ def _square_pack(boxes, gap):
     return [(best[i][0], side - best[i][1] - big[i][1]) for i in range(n)], side
 
 
-def pack_shells(meshes, picked=None):
+def pack_shells(meshes):
     """Step 12: each mesh's pieces (stacks move as one) packed into the smallest square found,
-    at the low corner of those pieces. picked ({mesh: uv ids}, picked_uvs): only the pieces with a
-    picked shell (the whole stack moves); the other shells of the mesh stay. Returns 'pieces'."""
+    at the low corner of those pieces. Returns 'pieces'."""
     total = 0
     for mesh in meshes:
         shells, us, vs, _pts = _shell_data(mesh)
         groups = _stacks(shells, us, vs)
-        only = (picked or {}).get(mesh)
-        if only is not None:
-            groups = [g for g in groups if any(shells[s][0][0] in only for s in g)]
         boxes, lows, ids = [], [], []
         for g in groups:
             members = [u for s in g for u in shells[s][0]]
@@ -142,3 +142,45 @@ def pack_shells(meshes, picked=None):
                 table[u] = (us[u] + du, vs[u] + dv)
         _write(mesh, table)
     return "%d" % total
+
+
+def _stack_ties(data, shells):
+    """The stacks (_stacks) of every mesh as lists of (mesh, face), for picked_blocks."""
+    by_mesh = {}
+    for s in shells:
+        by_mesh.setdefault(s.mesh, []).append(s)
+    out = []
+    for mesh, mine in by_mesh.items():
+        _fn, us, vs = data[mesh]
+        for g in _stacks([(s.uvs, s.faces) for s in mine], us, vs):
+            if len(g) > 1:
+                out.append([(mesh, mine[i].faces[0][0]) for i in g])
+    return out
+
+
+def unstack_selected(gap_px=8, map_size=2048, groups=(), pins=(), stacks=True, locked=()):
+    """Unstack button: the selected pieces packed into a square where they lie, gap_px pixels of
+    map_size between them. A piece = a shell with its stack (always: shells of the same shape lying
+    exactly on each other) and its group / pin (groups, pins: sets kept whole; none = check box
+    off). `stacks` (the overlap check box) is not used: taking overlapping shells apart is what
+    this button does. Each mesh on its own, meshes tied by a group together. Returns a message."""
+    data, blocks, held = picked_blocks(groups, pins, False, locked, ties=_stack_ties)
+    if not blocks:
+        return "Unstack: nothing moved%s." % held_text(held) if held else "Select UV shells (or meshes) to unstack."
+    tied = _Union()
+    for b in blocks:
+        for s in b:
+            tied.join(b[0].mesh, s.mesh)
+    parts = {}
+    for b in blocks:
+        parts.setdefault(tied.find(b[0].mesh), []).append(b)
+    moves = []
+    gap = max(0.0, float(gap_px)) / float(map_size)
+    for mine in parts.values():
+        boxes = [block_box(b, data) for b in mine]
+        offsets, _side = _square_pack([(b[2] - b[0], b[3] - b[1]) for b in boxes], gap)
+        u0, v0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        for b, box, (ox, oy) in zip(mine, boxes, offsets):
+            moves.append((b, u0 + ox - box[0], v0 + oy - box[1]))
+    move_blocks(moves, data)
+    return "Unstack: %s packed, %g px apart%s." % (_plural(len(blocks), "piece"), float(gap_px), held_text(held))

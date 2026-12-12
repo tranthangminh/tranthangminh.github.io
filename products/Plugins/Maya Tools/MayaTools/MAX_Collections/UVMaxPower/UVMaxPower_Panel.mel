@@ -234,8 +234,11 @@ global proc int UVMP_SavedMapSize()
 //Map size in pixels (the menu when the panel is open)
 global proc int UVMP_MapSize()
 {
-    if (`optionMenu -exists UVMP_MapOM`) return (int)`optionMenu -q -v UVMP_MapOM`;
-    return UVMP_SavedMapSize();
+    if (!`optionMenu -exists UVMP_MapOM`) return UVMP_SavedMapSize();
+    //the item's number, not its text: a text to int cast prints a warning on every read
+    int $sizes[] = UVMP_MapSizes();
+    int $i = `optionMenu -q -sl UVMP_MapOM`;
+    return $sizes[$i - 1];
 }
 
 //Shell / tile padding for a map size: 1/256 and 1/512 of the map
@@ -275,6 +278,7 @@ global proc UVMP_MapSave()
     optionVar -iv MAX_MapSize (UVMP_MapSize());
     optionVar -iv UVMP_Padding (UVMP_Padding(0));
     optionVar -iv UVMP_Margin (UVMP_Padding(1));
+    UVMP_MoveSnapFollow();      //Layout tab: the Move tool's step is the Shell padding
     UVMP_InfoLater();
     UVMP_TexelLater();
 }
@@ -323,19 +327,26 @@ global proc UVMP_MapRow()
 global proc UVMP_UI()
 {
     UVMP_LoadLooks();
+    //the old check box "Overlapping shells move as one block" is the second one below now
+    if (`optionVar -exists UVMP_Auto`)
+    {
+        if (!`optionVar -q UVMP_Auto`) optionVar -iv UVMP_AutoSelectStack 0;
+        optionVar -remove UVMP_Auto;
+    }
     //Responsive like MAX Collections: a form fills the panel; the tabs are scrollable with
     //-cr 1 (each page as wide as the panel, -mcw = narrowest before a horizontal scroll bar);
     //the website line at the bottom.
     string $form = `formLayout UVMP_MainForm`;
-    //selection options above the tabs: they act in every tab
+    //what moves as one block, for every tab and command (UVMP_BlockArgs)
     columnLayout -adj 1 -rowSpacing 2 UVMP_TopCL;
         UVMP_MapRow();          //Map size / Shell padding / Tile padding for every tab
         separator -h 8 -style "in";
-        checkBox -l "Auto select whole Group / Pin" -v (UVMP_OptInt("AutoSelect", 1)) -cc "UVMP_SaveOptions"
-            -ann "On: picking one shell of a group / pin picks all its shells, unpicking one unpicks them all. Off: only its row lights up (pick single shells to Remove them)."
+        string $annKey = "\nAlt+Shift+G turns both boxes off, and back on as they were (Hotkey Editor: Custom Scripts, UVMaxPower_ToggleAutoSelect).";
+        checkBox -l "Select + move whole Group / Pin" -v (UVMP_OptInt("AutoSelect", 1)) -cc "UVMP_SaveOptions"
+            -ann ("On: picking one shell of a group / pin picks all its shells, unpicking one unpicks them all; Layout, Unstack, Align and Snap to Padding move the group as one block. Off: every shell on its own (only its row lights up)." + $annKey)
             UVMP_AutoSelectCB;
-        checkBox -l "Auto select whole Auto Group Overlapping" -v (UVMP_OptInt("AutoSelectStack", 1)) -cc "UVMP_SaveOptions"
-            -ann "On: picking one shell of a stack of overlapping shells picks the whole stack (also across meshes shown in the UV Editor). Needs 'Overlapping shells move as one block' on."
+        checkBox -l "Select + move whole Auto Group Overlapping" -v (UVMP_OptInt("AutoSelectStack", 1)) -cc "UVMP_SaveOptions"
+            -ann ("On: shells that really lie on top of each other (a stack; touching does not count) are one block: picking one picks them all (also across meshes shown in the UV Editor); Layout, Align and Snap to Padding move them together, Check Padding does not report them. Off: every shell on its own." + $annKey)
             UVMP_AutoStackCB;
     setParent ..;
     tabLayout -scr 1 -cr 1 -mcw 290 -sc "UVMP_TabChanged" UVMP_Tabs;
@@ -377,7 +388,6 @@ global proc UVMP_UI()
     optionMenu -e -sl (UVMP_OptInt("Step", 1)) UVMP_StepOM;
     optionMenu -e -sl (UVMP_OptInt("Packer", 1)) UVMP_PackerOM;
     optionMenu -e -en `checkBox -q -v UVMP_RotateCB` UVMP_StepOM;
-    checkBox -e -en `checkBox -q -v UVMP_AutoCB` UVMP_AutoStackCB;
     string $packerNow = UVMP_PackerName();
     intSliderGrp -e -en ($packerNow == "raster" || $packerNow == "tiers") UVMP_PartsSL;
     UVMP_LayoutLabel();
@@ -389,6 +399,9 @@ global proc UVMP_UI()
     UVMP_InfoLater();
     UVMP_TxRatioLabel();
     UVMP_TexelLater();
+    UVMP_HotkeySetup();             //Alt+Shift+G, once per hotkey set (GroupPin/GroupPin_Hotkey.mel)
+    UVMP_MoveSnapFollow();          //Layout tab: Move snaps to the padding grid
+    scriptJob -uiDeleted UVMP_MainForm "UVMP_MoveSnapClosed";
     //follow the scene while the panel is open (the jobs die with the panel)
     scriptJob -parent UVMP_MainForm -event "SelectionChanged" "UVMP_OnSelection";
     scriptJob -parent UVMP_MainForm -event "SceneOpened" "UVMP_SceneChanged";

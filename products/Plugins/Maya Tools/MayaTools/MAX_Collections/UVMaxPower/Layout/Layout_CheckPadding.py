@@ -1,8 +1,9 @@
 # UV Max Power - Layout tab, Check Padding: the places where two shells lie closer than the Shell
 # padding (+ an offset), as UV vertices to select. Measured outline to outline: each border UV
 # against the border edges of the other blocks, so two parallel edges close together are found
-# too. Shells that overlap move as one block when "Overlapping shells move as one block" is on (as
-# in Layout): their gaps are not checked; with it off, overlapping shells are reported.
+# too. Shells that overlap are one block while "Select + move whole Auto Group Overlapping" (top of
+# the panel) is on, as in Layout: their gaps are not checked; with it off, overlapping shells are
+# reported. Shells of a group are checked against each other (they need the padding too).
 # Python 2 and 3, no numpy needed.
 from __future__ import division, print_function
 
@@ -20,25 +21,8 @@ if __name__ == "__main__":
 import math
 import time
 
-import maya.cmds as cmds
-
-from UVMaxPower.UVMaxPower_Shells import (_faces_of, _mesh_transforms, _plural, _read_all,
-                                          _selected_meshes, build_clusters)
-
-
-def _scope():
-    """(meshes, shells filter) of the selection; nothing selected: every mesh of the scene."""
-    meshes = _selected_meshes()
-    if not meshes:
-        shapes = cmds.ls(type="mesh", noIntermediate=True, long=True) or []
-        return sorted(_mesh_transforms(shapes)), None
-    selection = cmds.ls(selection=True, long=True) or []
-    comps = [x for x in selection if "." in x]
-    if not comps:
-        return meshes, None
-    picked = _faces_of(comps)
-    whole = _mesh_transforms([x for x in selection if "." not in x])
-    return meshes, lambda s: s.mesh in whole or any((s.mesh, f) in picked for f, _u in s.faces)
+from UVMaxPower.UVMaxPower_Blocks import scope
+from UVMaxPower.UVMaxPower_Shells import _plural, _read_all, build_clusters
 
 
 def _border(shell):
@@ -75,6 +59,55 @@ def _ranges(ids):
     return out
 
 
+def close_uvs(clusters, data, t, slack):
+    """(hits, pairs): the border UVs (mesh, uv) of a cluster closer than t (UV units, less the slack)
+    to the border of another one, with the two UVs of that other edge; the pairs of cluster
+    numbers they are between."""
+    hits, pairs = set(), set()
+    edges, points = [], []
+    for cid, cl in enumerate(clusters):
+        for s in cl:
+            _fn, us, vs = data[s.mesh]
+            ends = set()
+            for a, b in _border(s):
+                edges.append((cid, s.mesh, a, b, us[a], vs[a], us[b], vs[b]))
+                ends.add(a)
+                ends.add(b)
+            for a in ends:
+                points.append((cid, s.mesh, a, us[a], vs[a]))
+    if not edges or t <= 0:
+        return hits, pairs
+    lengths = sorted(math.hypot(e[6] - e[4], e[7] - e[5]) for e in edges)
+    cell = max(t, lengths[len(lengths) // 2], 1e-6)
+    grid = {}
+    for i, e in enumerate(edges):
+        x0, x1 = int(math.floor(min(e[4], e[6]) / cell)), int(math.floor(max(e[4], e[6]) / cell))
+        y0, y1 = int(math.floor(min(e[5], e[7]) / cell)), int(math.floor(max(e[5], e[7]) / cell))
+        for gx in range(x0, x1 + 1):
+            for gy in range(y0, y1 + 1):
+                grid.setdefault((gx, gy), []).append(i)
+    tol = max(t - slack, 0.0)
+    tt = tol * tol
+    for cid, mesh, a, px, py in points:
+        gx, gy = int(math.floor(px / cell)), int(math.floor(py / cell))
+        seen = set()
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for i in grid.get((gx + dx, gy + dy), ()):
+                    if i in seen:
+                        continue
+                    seen.add(i)
+                    e = edges[i]
+                    if e[0] == cid:
+                        continue
+                    if _dist2(px, py, e[4], e[5], e[6], e[7]) < tt:
+                        hits.add((mesh, a))
+                        hits.add((e[1], e[2]))
+                        hits.add((e[1], e[3]))
+                        pairs.add((min(cid, e[0]), max(cid, e[0])))
+    return hits, pairs
+
+
 def check_padding(padding_px=8, offset_px=0, map_size=2048, auto=True):
     """'message' or 'message\\n<uv components>': the border UVs of a block (shell, or shells that
     overlap when auto) closer than padding_px + offset_px pixels of map_size to the border of
@@ -82,7 +115,7 @@ def check_padding(padding_px=8, offset_px=0, map_size=2048, auto=True):
     only (nothing selected: the scene)."""
     start = time.time()
     gap_px = float(padding_px) + float(offset_px)
-    meshes, keep = _scope()
+    meshes, keep = scope()
     if not meshes:
         return "No meshes to check."
     data, shells = _read_all(meshes)
@@ -105,47 +138,9 @@ def check_padding(padding_px=8, offset_px=0, map_size=2048, auto=True):
     t = gap_px / float(map_size)
     pairs = set()
     if t > 0 and len(clusters) > 1:
-        edges, points = [], []
-        for cid, cl in enumerate(clusters):
-            for s in cl:
-                _fn, us, vs = data[s.mesh]
-                ends = set()
-                for a, b in _border(s):
-                    edges.append((cid, s.mesh, a, b, us[a], vs[a], us[b], vs[b]))
-                    ends.add(a)
-                    ends.add(b)
-                for a in ends:
-                    points.append((cid, s.mesh, a, us[a], vs[a]))
-        if edges:
-            lengths = sorted(math.hypot(e[6] - e[4], e[7] - e[5]) for e in edges)
-            cell = max(t, lengths[len(lengths) // 2], 1e-6)
-            grid = {}
-            for i, e in enumerate(edges):
-                x0, x1 = int(math.floor(min(e[4], e[6]) / cell)), int(math.floor(max(e[4], e[6]) / cell))
-                y0, y1 = int(math.floor(min(e[5], e[7]) / cell)), int(math.floor(max(e[5], e[7]) / cell))
-                for gx in range(x0, x1 + 1):
-                    for gy in range(y0, y1 + 1):
-                        grid.setdefault((gx, gy), []).append(i)
-            # Maya UVs are float32: a gap of exactly the limit reads a hair under it
-            tol = max(t - 0.01 / float(map_size), 0.0)
-            tt = tol * tol
-            for cid, mesh, a, px, py in points:
-                gx, gy = int(math.floor(px / cell)), int(math.floor(py / cell))
-                seen = set()
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
-                        for i in grid.get((gx + dx, gy + dy), ()):
-                            if i in seen:
-                                continue
-                            seen.add(i)
-                            e = edges[i]
-                            if e[0] == cid:
-                                continue
-                            if _dist2(px, py, e[4], e[5], e[6], e[7]) < tt:
-                                hits.add((mesh, a))
-                                hits.add((e[1], e[2]))
-                                hits.add((e[1], e[3]))
-                                pairs.add((min(cid, e[0]), max(cid, e[0])))
+        # Maya UVs are float32: a gap of exactly the limit reads a hair under it
+        near, pairs = close_uvs(clusters, data, t, 0.01 / float(map_size))
+        hits |= near
     seconds = time.time() - start
     if not hits:
         if t <= 0 and auto:

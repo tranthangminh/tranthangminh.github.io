@@ -1,7 +1,7 @@
-//UV Max Power - Layout tab: Layout settings, the Layout button, the sub tabs.
+//UV Max Power - Layout tab: Layout settings, the Layout button, Snap and Align, the sub tabs.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
-//Tab 3 of the panel: Map settings, Layout settings, the Layout button, the sub tabs
+//Tab Layout of the panel: Layout settings, the Layout button, Snap and Align, the sub tabs
 //Layout Result / Selection Info
 global proc UVMP_LayoutTab()
 {
@@ -40,7 +40,14 @@ global proc UVMP_LayoutTab()
         //label and tooltip follow the Packer (UVMP_LayoutLabel)
         button -h 40 -l "Layout" -c "UVMP_Layout" UVMP_LayoutBT;
         UVMP_Green("UVMP_LayoutBT");
-        UVMP_CheckPaddingRow();      //[Check Padding] [offset] px: shells closer than Shell padding
+        UVMP_Frame("Snap and Align", "Frame_snapAlign");
+            columnLayout -adj 1 -rowSpacing 3;
+                UVMP_CheckPaddingRow();      //[Check Padding] [offset] px, Snap to Padding
+                UVMP_MoveSnapRow();          //check box: the Move tool steps on the padding grid
+                separator -h 8 -style "in";
+                UVMP_AlignRow();             //the 7 align icons
+            setParent ..;
+        setParent ..;
         //sub tabs: the last Layout's result / numbers of the selection as it lies
         //-cr 1: the pages follow the panel's width (without it the widest child set the width
         //and the whole Layout tab got a horizontal scroll bar)
