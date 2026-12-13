@@ -51,11 +51,15 @@ global proc maxWidgetCorner(string $ctrl, string $opts, int $auto){
         if (!maxWidgetColor("repeatCorner")) return;
     }
     global float $gMAX_widgetColor[];
-    //Icon: a file in MayaTools/icons ("none" = colored triangle). A missing file also falls back to the triangle.
-    string $iconName = maxWidgetOption($opts, "-cornerIcon", "repeat-last.svg");
+    //Icon: a file name in MayaTools/icons, or a path with "/" from the MayaTools folder (a tool's own
+    //icon, e.g. MAX_Collections/ViewFlatten/repeat-last.png); "none" = colored triangle.
+    //A missing file also falls back to the triangle.
+    string $iconName = maxWidgetOption($opts, "-cornerIcon", "repeat-last.png");
     string $iconPath = "";
     if ($iconName != "none"){
-        $iconPath = `internalVar -uad` + "scripts/MayaTools/icons/" + $iconName;
+        string $folder = "icons/";
+        if (`gmatch $iconName "*/*"`) $folder = "";
+        $iconPath = `internalVar -uad` + "scripts/MayaTools/" + $folder + $iconName;
         if (!`filetest -f $iconPath`) $iconPath = "";
     }
     int $size = (int)maxWidgetOption($opts, "-cornerSize", "10");
@@ -82,8 +86,8 @@ global proc maxWidgetTextColor(string $ctrl, string $opts){
 //---------------------------------------------------------------- maxIconTextButton
 //Options: -repeatCorner auto|1|0  (auto = only when the button has -rpt 1, default auto)
 //         -cornerColor <token>    (default repeatCorner)
-//         -cornerIcon <file>      (in MayaTools/icons, default repeat-last.svg, none = triangle)
-//         -cornerSize <px>        (default 10, the svg is 10x10)
+//         -cornerIcon <file>      (in MayaTools/icons, or a path with / from MayaTools; default repeat-last.png, none = triangle)
+//         -cornerSize <px>        (default 10, the png is 10x10)
 //         -bgColor <token>        (background, plain -bgc)
 //         -textColor <token>|white|default  (label color through Qt; default = Maya's own color again)
 global proc string maxIconTextButton(string $ctrl, string $opts){

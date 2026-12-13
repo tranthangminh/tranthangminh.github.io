@@ -1,154 +1,139 @@
 //MAX Collections - UV tab. Part of the library (procedures, plus a run-alone line at the end): MAX_CollectionsLib.mel
 //sources this file, MAXCollectionsUI calls MAX_UVTabUI() inside the main tab layout.
-//Sub tabs Tools / Unfold / Snap. The buttons' commands are in MAX_Collections_UVCmd.mel
+//Collapsable groups Tools (UV Toolkit, UV Max Power first) / Select by Type / Unfold / Snap and Pivot. The buttons' commands are in MAX_Collections_UVCmd.mel
 //(+ MAX_Collections_UVMaya2018Fix.mel on Maya 2018). Transform (texel) moved to UV Max Power, Texel tab;
 //Align to its Layout tab.
 
 global proc MAX_UVTabUI()
 {
-    global float $gMAX_cGreen[], $gMAX_headerUV[], $gMAX_bgTertiary[]; //theme colours (MAX_Collections_Theme.mel)
+    global float $gMAX_headerUV[], $gMAX_bgTertiary[]; //theme colours (MAX_Collections_Theme.mel)
     columnLayout -w 275 -adj 1 UV;
         string $tabStrip4 = `setParent -q`;
         separator -style "none" -h 13; //room for the color strip
         catch(maxColumnLayout($tabStrip4, "-topStrip cGreen")); //tab color strip, stays on top while scrolling
     ////////////////////////////////////////////////////////
-    //UV Toolkit + UV Max Power: half the width each, they stretch with the panel
-    string $uvTopRow = `formLayout`;
-        iconTextButton -h 35 -l "UV Toolkit" -c "toggleUVToolkit;" -i "UVtoolKit.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal";
-        iconTextButton -h 35 -l "UV Max Power" -i "polyLayoutUV.png" -bgc $gMAX_cGreen[0] $gMAX_cGreen[1] $gMAX_cGreen[2] -style "iconAndTextHorizontal"
-            -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPower.mel\\\"\")"
-            -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
-    setParent ..; maxFormLayout($uvTopRow, "-columns 2");
-    //Sub tabs (switch tabs), the last opened one is remembered
-    separator -h 20 -style "in"; //divider above the sub tabs
-    tabLayout -sc "MAX_SubTabChangedCMD(\"MAX_UVSubTabs\")" MAX_UVSubTabs;
-    columnLayout -adj 1;
-        frameLayout -l "Tools" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
-        gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 92 50;
-            iconTextButton -l "*UV\nGridding"
-                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVGridding.mel\\\"\")"
-                -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriUVGridding.png") -rpt 1 -style "iconAndTextHorizontal" -ann "";
-                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-58.html\"";
-                    menuItem -l "Option" -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVGriddingOptions.mel\\\"\")";
-            iconTextButton -l "Delete Edge\nPreserve\nBorder" -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriDeleteEdgePreserveBorder.png")
-                -rpt 1 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriDeleteEdgePreserveBorder.mel\\\"\")"
-                -style "iconAndTextHorizontal" -ann "Delete Edge without touching UV";
-                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-254.html\"";
-        setParent ..;
-separator -h 20 -style "in";
-        gridLayout -columnsResizable 0 -numberOfColumns 3 -cellWidthHeight 92 50;
-            iconTextButton -l "Polyraven\nv1.0.2" -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/PolyravenUVToolsV1.0.2.png")
-                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/PolyravenUVToolsV1.0.2.mel\\\"\")"
-                -style "iconAndTextHorizontal" -ann "";
-                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://www.youtube.com/watch?v=cVTwmZStnbo\"";
-                    menuItem -l "Source link" -c "showHelp -absolute \"https://www.polyraven.com\"";
-            iconTextButton -l "UV Set\nList" -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.png")
+    //Collapsable groups from top to bottom (no sub tabs), each remembers if it is open
+    if (`optionVar -exists "MAX_SubTab_MAX_UVSubTabs"`) optionVar -remove "MAX_SubTab_MAX_UVSubTabs"; //sub tabs before 13/12
+    //13/12: the UV Toolkit group is gone (UV Toolkit + UV Max Power are the first 2 Tools buttons);
+    //UV Gridding and Delete Edge Preserve Border were taken out (their files stay in Ari_Cgjishu.net)
+    if (`optionVar -exists "MAX_UVCollapsed_Toolkit"`) optionVar -remove "MAX_UVCollapsed_Toolkit";
+    //TOOLS: as Model > Tools (icon on top, text under, 70 px, 3 columns that follow the width, rows
+    //split by a divider). Row 1: UV Toolkit, UV Max Power, UV Checker; row 2: other tools.
+    //13/12: Polyraven taken out (its files stay in ToolsAroundTheWorld)
+    MAX_CollapseFrameCMD("Tools", "MAX_UVCollapsed_Tools", $gMAX_headerUV);
+        string $uvTools1 = `formLayout`;
+            iconTextButton -h 70 -l "UV\nToolkit" -c "toggleUVToolkit;" -i "UVtoolKit.png" -style "iconAndTextVertical"
+                -ann "Show / hide Maya's UV Toolkit";
+            iconTextButton -h 70 -l "UV Max\nPower" -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/uv-max-power.png") -style "iconAndTextVertical"
+                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPower.mel\\\"\")"
+                -ann "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks";
+            //UV CHECKER (its window: UVMaxPower/UVChecker/UVChecker.mel). The texel tools (Map Size, Base
+            //Texel, Set / Scale, Ratio Scale, Flip) are in UV Max Power, Texel tab.
+            iconTextButton -h 70 -l "UV\nChecker" -style "iconAndTextVertical"
+                -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVChecker/icons/UVChecker_1.png")
+                -c "MAXUVC_Open" -ann "Open the UV Checker window: checker textures on the selected meshes / faces, Repeat, Remove Checker";
+        setParent ..; maxFormLayout($uvTools1, "-columns 3 -responsive 72"); //columns follow the width
+        separator -h 20 -style "in";
+        string $uvTools2 = `formLayout`;
+            iconTextButton -h 70 -l "UV Set\nList" -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.png")
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.mel\\\"\")"
-                -style "iconAndTextHorizontal" -ann "";
+                -style "iconAndTextVertical" -ann "";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-234.html\"";
-            iconTextButton -l "Flatten\nModel\nby UV" -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png")
+            iconTextButton -h 70 -l "Flatten\nModel by UV" -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/flattenModelbyUV.png")
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Im3dJoe/flattenModelbyUV.mel\\\"\")"
-                -style "iconAndTextHorizontal" -ann "";
+                -style "iconAndTextVertical" -ann "";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/flattenModelbyUV\"";
-         setParent ..;
+        setParent ..; maxFormLayout($uvTools2, "-columns 3 -responsive 72");
+        setParent ..;
     setParent ..;
-    	//UV CHECKER (its window: UVMaxPower/UVChecker/UVChecker.mel). The texel tools (Map Size, Base
-    	//Texel, Set / Scale, Ratio Scale, Flip) are in UV Max Power, Texel tab.
-    	string $texRow = `formLayout`;
-    	    iconTextButton -h 35 -l "UV Checker" -style "iconAndTextHorizontal"
-    	        -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVChecker/icons/UVChecker_1.png")
-    	        -c "MAXUVC_Open" -ann "Open the UV Checker window: checker textures on the selected meshes / faces, Repeat, Remove Checker";
-    	setParent ..; maxFormLayout($texRow, "-columns 1");
-    	//SELECT BY TYPE
-    	frameLayout -l "Select by Type" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
-    	    gridLayout -numberOfColumns 2 -cellWidthHeight 135 25;
-        	    iconTextButton -w 145 -i "selectBackFacingUV.png" -l "Back-Facing" -st "iconAndTextHorizontal" -c"SelectUVBackFacingComponents";
-                iconTextButton -w 145 -i "selectFrontFacingUV.png" -l "Front-Facing" -st "iconAndTextHorizontal" -c"SelectUVFrontFacingComponents";
-                iconTextButton -w 145 -i "selectOverlappingUV.png" -l "Overlapping" -st "iconAndTextHorizontal" -c"SelectUVOverlappingComponents";
-                iconTextButton -w 145 -i "selectNonOverlappingUV.png" -l "Non-Overlapping" -st "iconAndTextHorizontal" -c"SelectUVNonOverlappingComponents";
-                iconTextButton -w 145 -i "selectTextureBorders.png" -l "Texture Borders" -st "iconAndTextHorizontal" -c"SelectUVBorderComponents";
-                iconTextButton -w 145 -i "selectUnmapedFace.png" -l "Unmapped" -st "iconAndTextHorizontal" -c"SelectUnmappedFaces";
-            setParent ..;
-    	setParent ..;
-    	setParent ..; //end merged tab Tools
-	    //UNFOLD
-	    columnLayout -adj 1;
-	        frameLayout -l "Unfold" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
-	        rowLayout -nc 5 -adj 1;
-	            iconTextButton -i "polyUnfoldUV.png" -h 35 -l "Unfold Along:" -st "iconAndTextHorizontal";
-    	        iconTextButton -i "trackCursor.png" -h 35 -w 40 -l "UV" -c "uvTkDoUnfoldAlong(2); uvTkDoUnfoldAlong(1);" -ann "Unfold Along UV" -st "iconOnly"
-    	            -rpt 1;
-    	        iconTextButton -i "trackHorizontal.png" -h 35 -w 40 -l "U" -c "uvTkDoUnfoldAlong(2)" -ann "Unfold Along U" -st "iconOnly";
-            	iconTextButton -i "trackVertical.png" -h 35 -w 40 -l "V" -c "uvTkDoUnfoldAlong(1)" -ann "Unfold Along V" -st "iconOnly";
-    	    setParent ..;
-separator -h 20 -style "in";
-	        rowLayout -nc 5 -adj 1;
-	            iconTextButton -i "polyStraightenUV.png" -l "Straighten\nUVs Along:" -st "iconAndTextHorizontal";
-    	        iconTextButton -i "trackCursor.png" -h 35 -w 40 -l "UV" -c "ApplyStraightenUVCMD(12)" -ann "Straighten UVs Along UV" -st "iconOnly";
-    	        iconTextButton -i "trackHorizontal.png" -h 35 -w 40 -l "U" -c "ApplyStraightenUVCMD(1)" -ann "Straighten UVs Along U" -st "iconOnly";
-            	iconTextButton -i "trackVertical.png" -h 35 -w 40 -l "V" -c "ApplyStraightenUVCMD(2)" -ann "Straighten UVs Along V" -st "iconOnly";
-    	    setParent ..;
-    	    rowLayout -nc 5 -adj 1;
-    	        text -l "";
-        	    text -l "Angle";
-            	intSlider -w 90 -min 1 -max 9 -v 6 -s 1 -dc "UV_CalculateStraightenUVCMD()" StraightenUVSlider;
-            	intField -w 50 -v 30 StraightenUVField;
-	        setParent ..;
-	    setParent ..;
-	    //SNAP, PIVOT, MATCH UVS (Align: UV Max Power, Layout tab)
-	    frameLayout -l "Snap and Pivot" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
-	        rowLayout -nc 5;
-    	        text -w 20 -l "";
-    	        columnLayout -w 95;
-        	        text -l "Snap";
-                	gridLayout -numberOfColumns 3 -cellWidthHeight 25 25;
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells topLeft;";
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells top;";
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells topRight;";
-    
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells left;";
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells center;";
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells right;";
-                            
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottomLeft";
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottom";
-                        iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottomRight";
-                    setParent ..;
-                    text -h 24 -l "";
+    //SELECT BY TYPE
+    MAX_CollapseFrameCMD("Select by Type", "MAX_UVCollapsed_SelectByType", $gMAX_headerUV);
+        gridLayout -numberOfColumns 2 -cellWidthHeight 135 25;
+            iconTextButton -w 145 -i "selectBackFacingUV.png" -l "Back-Facing" -st "iconAndTextHorizontal" -c"SelectUVBackFacingComponents";
+            iconTextButton -w 145 -i "selectFrontFacingUV.png" -l "Front-Facing" -st "iconAndTextHorizontal" -c"SelectUVFrontFacingComponents";
+            iconTextButton -w 145 -i "selectOverlappingUV.png" -l "Overlapping" -st "iconAndTextHorizontal" -c"SelectUVOverlappingComponents";
+            iconTextButton -w 145 -i "selectNonOverlappingUV.png" -l "Non-Overlapping" -st "iconAndTextHorizontal" -c"SelectUVNonOverlappingComponents";
+            iconTextButton -w 145 -i "selectTextureBorders.png" -l "Texture Borders" -st "iconAndTextHorizontal" -c"SelectUVBorderComponents";
+            iconTextButton -w 145 -i "selectUnmapedFace.png" -l "Unmapped" -st "iconAndTextHorizontal" -c"SelectUnmappedFaces";
+        setParent ..;
+        setParent ..;
+    setParent ..;
+    //UNFOLD
+    MAX_CollapseFrameCMD("Unfold", "MAX_UVCollapsed_Unfold", $gMAX_headerUV);
+        rowLayout -nc 5 -adj 1;
+            iconTextButton -i "polyUnfoldUV.png" -h 35 -l "Unfold Along:" -st "iconAndTextHorizontal";
+            iconTextButton -i "trackCursor.png" -h 35 -w 40 -l "UV" -c "uvTkDoUnfoldAlong(2); uvTkDoUnfoldAlong(1);" -ann "Unfold Along UV" -st "iconOnly"
+                -rpt 1;
+            iconTextButton -i "trackHorizontal.png" -h 35 -w 40 -l "U" -c "uvTkDoUnfoldAlong(2)" -ann "Unfold Along U" -st "iconOnly";
+            iconTextButton -i "trackVertical.png" -h 35 -w 40 -l "V" -c "uvTkDoUnfoldAlong(1)" -ann "Unfold Along V" -st "iconOnly";
+        setParent ..;
+        separator -h 20 -style "in";
+        rowLayout -nc 5 -adj 1;
+            iconTextButton -i "polyStraightenUV.png" -l "Straighten\nUVs Along:" -st "iconAndTextHorizontal";
+            iconTextButton -i "trackCursor.png" -h 35 -w 40 -l "UV" -c "ApplyStraightenUVCMD(12)" -ann "Straighten UVs Along UV" -st "iconOnly";
+            iconTextButton -i "trackHorizontal.png" -h 35 -w 40 -l "U" -c "ApplyStraightenUVCMD(1)" -ann "Straighten UVs Along U" -st "iconOnly";
+            iconTextButton -i "trackVertical.png" -h 35 -w 40 -l "V" -c "ApplyStraightenUVCMD(2)" -ann "Straighten UVs Along V" -st "iconOnly";
+        setParent ..;
+        rowLayout -nc 5 -adj 1;
+            text -l "";
+            text -l "Angle";
+            intSlider -w 90 -min 1 -max 9 -v 6 -s 1 -dc "UV_CalculateStraightenUVCMD()" StraightenUVSlider;
+            intField -w 50 -v 30 StraightenUVField;
+        setParent ..;
+        setParent ..;
+    setParent ..;
+    //SNAP, PIVOT, MATCH UVS (Align: UV Max Power, Layout tab)
+    MAX_CollapseFrameCMD("Snap and Pivot", "MAX_UVCollapsed_SnapPivot", $gMAX_headerUV);
+        rowLayout -nc 5;
+            text -w 20 -l "";
+            columnLayout -w 95;
+                text -l "Snap";
+                gridLayout -numberOfColumns 3 -cellWidthHeight 25 25;
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells topLeft;";
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells top;";
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells topRight;";
+
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells left;";
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells center;";
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells right;";
+
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottomLeft";
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottom";
+                    iconTextButton -i "UVSnapCenter.png"   -c"uvTkDoSnapShells bottomRight";
                 setParent ..;
-                image -w 25 -i "UVEditorVAxisDisabled.png";
-    	        columnLayout;
-            	    text -l "Pivot";
-                    gridLayout -numberOfColumns 3 -cellWidthHeight 25 25;
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topLeft;";
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topMiddle;";
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topRight;";
-        
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middleLeft;";
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middle;";
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middleRight;";
-                                
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomLeft";
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomMiddle";
-                        iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomRight";
-                    setParent ..;
-                    button -w 50 -l "Reset" -c "performResetPivot;";
-        	    setParent ..;
-	        setParent ..;
-separator -h 20 -style "in";
-    	    rowLayout -nc 5 -adj 1;
-    	        iconTextButton -i "polyMatchUV.png" -l "Match UVs" -st "iconAndTextHorizontal";
-            	iconTextButton -rpt 1 -style "textOnly" -w 124 -l "Apply" -c "UV_ApplyMatchUVCMD";
-    	    setParent ..;
-    	    rowLayout -nc 5 -adj 1;
-    	        text -al "right" -l "Tolerance";
-            	intSlider -w 90 -min 1 -max 8 -v 3 -s 1 -dc "UV_CalculateMatchUVCMD()" MatchUVSlider;
-            	floatField -w 50 -v 0.0005 MatchUVField;
-    	    setParent ..;
-	    setParent ..;
-	    setParent ..; //end merged tab Unfold / Snap
-	    setParent ..; //end sub tabs
-	    MAX_SubTabEndCMD("MAX_UVSubTabs", {"Tools", "Unfold / Snap"});
+                text -h 24 -l "";
+            setParent ..;
+            image -w 25 -i "UVEditorVAxisDisabled.png";
+            columnLayout;
+                text -l "Pivot";
+                gridLayout -numberOfColumns 3 -cellWidthHeight 25 25;
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topLeft;";
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topMiddle;";
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle topRight;";
+
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middleLeft;";
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middle;";
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle middleRight;";
+
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomLeft";
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomMiddle";
+                    iconTextButton -i "UVPivotCenter.png"   -c"performPivotCycle bottomRight";
+                setParent ..;
+                button -w 50 -l "Reset" -c "performResetPivot;";
+            setParent ..;
+        setParent ..;
+        separator -h 20 -style "in";
+        rowLayout -nc 5 -adj 1;
+            iconTextButton -i "polyMatchUV.png" -l "Match UVs" -st "iconAndTextHorizontal";
+            iconTextButton -rpt 1 -style "textOnly" -w 124 -l "Apply" -c "UV_ApplyMatchUVCMD";
+        setParent ..;
+        rowLayout -nc 5 -adj 1;
+            text -al "right" -l "Tolerance";
+            intSlider -w 90 -min 1 -max 8 -v 3 -s 1 -dc "UV_CalculateMatchUVCMD()" MatchUVSlider;
+            floatField -w 50 -v 0.0005 MatchUVField;
+        setParent ..;
+        setParent ..;
+    setParent ..;
     setParent ..;
 }
 

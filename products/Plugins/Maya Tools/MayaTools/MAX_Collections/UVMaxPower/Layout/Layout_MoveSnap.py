@@ -1,7 +1,8 @@
 # UV Max Power - Layout tab, "Move snaps to padding grid": after a drag with the UV Move tool the moved
 # shells are put on the Shell padding grid of the map (lines from UV 0, like a checker of that size):
 # the corner of the bounding box (one of the 4) nearest to a grid point goes onto it, moved only.
-# Maya's Step Snap alone counts its steps from where the shell was, so a shell off the grid stayed off.
+# The drag itself is free (Maya's Step Snap counts from where the shell was, so it is not used); the
+# drag is taken back and done again onto the grid, so it stays one undo step.
 # When a drag ended: Maya sends no DragRelease event for the UV Editor, but the Move tool leaves a
 # "polyEditUV -u .. -v .." on the undo queue. A timer looks at that name (cheap) while the box is on.
 # Python 2 and 3.
@@ -25,8 +26,7 @@ import maya.mel as mel
 import maya.api.OpenMaya as om
 
 from UVMaxPower.UVMaxPower_Shells import _dag, _group_faces, _read_all, build_clusters
-from UVMaxPower.UVMaxPower_Blocks import block_box, move_blocks, scope
-from UVMaxPower.UVMaxPower_MeshData import _write
+from UVMaxPower.UVMaxPower_Blocks import block_box, scope
 
 TIMER = "UVMP_MoveSnapTimer"
 EVERY = 100         # ms
@@ -57,38 +57,82 @@ def _moved_uvs():
     return out, whole
 
 
-def move_snap(padding_px=8, map_size=2048, groups=(), pins=(), stacks=True, locked=()):
+def _long(mesh):
+    return (cmds.ls(mesh, long=True) or [mesh])[0]
+
+
+def _now(mesh):
+    """(us, vs) of a mesh as it is now."""
+    fn = om.MFnMesh(_dag(mesh))
+    return fn.getUVs(fn.currentUVSetName())
+
+
+def _undo_drag():
+    """Take the drag back when it is the last undo step (so the drag and the snap become one).
+    False when undo is off or the last step is something else: the snap is then a step of its own."""
+    if not cmds.undoInfo(query=True, state=True) or _undo("redoName") or not is_move(_undo("undoName")):
+        return False
+    cmds.undo()
+    return True
+
+
+def move_snap(padding_px=8, map_size=2048, groups=(), pins=(), stacks=True, locked=(), merge=False):
     """After a drag: every selected shell on the grid by the nearest corner of its box (a group / stack
-    as one block, only the shells selected); a part of a shell: the box of those UVs. Returns how
-    many blocks moved."""
+    as one block, only the shells selected); a part of a shell: the box of those UVs. merge: the drag
+    (the last undo step) is taken back and the UVs go from where they were straight onto the grid,
+    so one Ctrl+Z undoes both. Returns how many blocks moved."""
     step = float(padding_px) / float(map_size)
     uvs, whole = _moved_uvs()
     if step <= 0 or not uvs:
         return "0"
+    final, count = {}, 0            # {long mesh: {uv: (u, v)}}: where the UVs end
     if not whole:
         at = {}
         for mesh, ids in uvs.items():
-            fn = om.MFnMesh(_dag(mesh))
-            us, vs = fn.getUVs(fn.currentUVSetName())
-            at[mesh] = dict((i, (us[i], vs[i])) for i in ids)
+            us, vs = _now(mesh)
+            at[_long(mesh)] = dict((i, (us[i], vs[i])) for i in ids)
         pts = [p for table in at.values() for p in table.values()]
         du, dv = _corner((min(p[0] for p in pts), min(p[1] for p in pts),
                           max(p[0] for p in pts), max(p[1] for p in pts)), step)
-        if abs(du) < 1e-7 and abs(dv) < 1e-7:
-            return "0"
-        for mesh, table in at.items():
-            _write(mesh, dict((i, (p[0] + du, p[1] + dv)) for i, p in table.items()))
-        return "1"
-    meshes, keep = scope()
-    data, shells = _read_all(meshes)
-    shells = [s for s in shells if keep is None or keep(s)]
-    ties = _group_faces(list(groups or []) + list(pins or []))
-    moves = []
-    for b in build_clusters(shells, data, groups=ties, auto=bool(stacks)):
-        du, dv = _corner(block_box(b, data), step)
         if abs(du) > 1e-7 or abs(dv) > 1e-7:
-            moves.append((b, du, dv))
-    return "%d" % move_blocks(moves, data)
+            count = 1
+            final = dict((m, dict((i, (p[0] + du, p[1] + dv)) for i, p in t.items())) for m, t in at.items())
+    else:
+        meshes, keep = scope()
+        data, shells = _read_all(meshes)
+        shells = [s for s in shells if keep is None or keep(s)]
+        ties = _group_faces(list(groups or []) + list(pins or []))
+        for b in build_clusters(shells, data, groups=ties, auto=bool(stacks)):
+            du, dv = _corner(block_box(b, data), step)
+            if abs(du) < 1e-7 and abs(dv) < 1e-7:
+                continue
+            count += 1
+            for s in b:
+                _fn, us, vs = data[s.mesh]
+                table = final.setdefault(_long(s.mesh), {})
+                for u in s.uvs:
+                    table[u] = (us[u] + du, vs[u] + dv)
+    if not count:
+        return "0"                  # already on the grid: the drag stays as it was
+    if merge:
+        # every UV the drag moved goes into the one step, the ones already on the grid too
+        for mesh, ids in uvs.items():
+            table = final.setdefault(_long(mesh), {})
+            us, vs = _now(mesh)
+            for i in ids:
+                table.setdefault(i, (us[i], vs[i]))
+        _undo_drag()
+    from UVMaxPower.UVMaxPower_WriteUV import apply_uvs
+    new, old = {}, {}
+    for mesh, table in final.items():
+        us, vs = _now(mesh)
+        for u, p in table.items():
+            if abs(p[0] - us[u]) > 1e-12 or abs(p[1] - vs[u]) > 1e-12:
+                new.setdefault(mesh, {})[u] = p
+                old[(mesh, u)] = (us[u], vs[u])
+    if new:
+        apply_uvs(new, old, "UV Max Power move snap")
+    return "%d" % count
 
 
 # ---------------------------------------------------------------- noticing that a drag ended
@@ -103,6 +147,18 @@ def _undo(flag):
         return cmds.undoInfo(**{"query": True, flag: True}) or ""
     except RuntimeError:
         return ""
+
+
+def release():
+    """A drag of the Move tool ended: the moved shells on the grid, one undo step with the drag.
+    Run from Python, not inside a MEL command: Maya refuses undo while a command runs."""
+    args = mel.eval("UVMP_MoveSnapArgs()")
+    if not args:
+        return "0"
+    r = eval("move_snap(%s, merge=True)" % args, {"move_snap": move_snap})
+    if r != "0":
+        mel.eval("UVMP_InfoLater")
+    return r
 
 
 def move_snap_watch(on=True):
@@ -140,7 +196,9 @@ def move_snap_watch(on=True):
             timer.stop()
             return
         try:
-            mel.eval("UVMP_MoveSnapRelease")
+            release()
+        except Exception as e:      # never stop the timer for one bad drag
+            cmds.warning("UV Max Power: Move snap failed: %s" % e)
         finally:
             seen[0] = _undo("undoName")
 

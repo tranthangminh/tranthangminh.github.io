@@ -1,0 +1,54 @@
+//UV Max Power - shelf button. Drag this file into a Maya viewport (or source it): it adds a UV Max
+//Power button to the shelf that is open, with uv-max-power.png. Icon and UVMaxPower.mel are taken from
+//this file's own folder (no fixed path; the tool's parts load from where Install put them); dragging
+//it again updates the button. Maya 2018 and up.
+//Pasted in the Script Editor (no file to find), it uses the folder Install put the tool in.
+
+//This file's folder, from Maya itself ("Mel procedure found in: <file>")
+global proc string MAXShelf_UVMaxPowerDir()
+{
+    string $where = `whatIs "MAXShelf_UVMaxPowerDir"`;
+    string $file = `substitute "^[^:]*: " $where ""`;
+    if ($file == $where || !`filetest -f $file`)
+        return (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower");
+    //folder of the file, / only (Python: works for C:\..., C:/... and \\server\... alike)
+    return python("__import__('os').path.dirname(r'''" + $file + "''').replace('\\\\', '/')");
+}
+
+//Same in the 3 shelf files (Loop Rebuild, View Flatten, UV Max Power): adds the button to the shelf
+//that is open, or updates the one with the same label there.
+global proc MAXShelf_AddButton(string $label, string $ann, string $image, string $command, string $type)
+{
+    global string $gShelfTopLevel;
+    if ($gShelfTopLevel == "" || !`tabLayout -exists $gShelfTopLevel`){
+        warning "No shelf to add to: show it first (Windows > UI Elements > Shelf).";
+        return;
+    }
+    if (!`filetest -f $image`){
+        warning ("Icon not found: " + $image + " (the button gets Maya's default icon).");
+        $image = "commandButton.png";
+    }
+    string $shelf = `tabLayout -q -selectTab $gShelfTopLevel`;
+    string $full = $gShelfTopLevel + "|" + $shelf;
+    string $kids[] = `shelfLayout -q -childArray $full`;
+    for ($k in $kids){
+        string $b = $full + "|" + $k;
+        if (`shelfButton -exists $b` && `shelfButton -q -label $b` == $label){
+            shelfButton -e -annotation $ann -image $image -image1 $image -command $command -sourceType $type $b;
+            print ("// " + $label + ": the button on shelf \"" + $shelf + "\" is updated.\n");
+            return;
+        }
+    }
+    shelfButton -parent $full -label $label -annotation $ann -image $image -image1 $image
+        -style "iconOnly" -command $command -sourceType $type;
+    print ("// " + $label + ": button added to shelf \"" + $shelf + "\".\n");
+}
+
+{
+    string $dir = MAXShelf_UVMaxPowerDir();
+    //as MAX Collections' button: source UVMaxPower.mel, it loads the tool and opens the panel
+    string $cmd = "source \"" + $dir + "/UVMaxPower.mel\";";
+    MAXShelf_AddButton("UV Max Power",
+        "UV Max Power: Auto Unwrap, group UV shells, layout without breaking groups / stacks",
+        $dir + "/uv-max-power.png", $cmd, "mel");
+}

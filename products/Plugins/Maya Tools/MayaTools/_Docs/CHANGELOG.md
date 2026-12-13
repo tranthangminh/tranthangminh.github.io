@@ -6,6 +6,75 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-13
+
+#### UV Max Power: icon Cut / Sew
+- Nút Cut / Sew Toggle dùng icon `CutSewUVTool.png` của Maya thay cho icon chéo cut + sew tự vẽ.
+- Dòng "Toggle Select + Move: <phím>" (Group & Pin) chữ nghiêng (`obliqueLabelFont`).
+
+#### MAX Collections: tab UV, Bake theo kiểu Model > Tools
+- Nút trong khung Tools của tab UV và Bake: icon trên chữ dưới, cao 70px, 3 cột tự giảm khi panel hẹp, như Model > Tools.
+- Tab UV: hàng 1 UV Toolkit, UV Max Power, UV Checker; divider; hàng 2 UV Set List, Flatten Model by UV. Bỏ Polyraven khỏi tab (file vẫn còn).
+
+#### Loop Rebuild: nút 0 thành Respace
+- Nút 0 ở Relative ghi "Respace", chữ cam, ô rộng hơn để đủ chữ; ghi chú dưới hàng đổi theo. Chức năng không đổi.
+
+#### UV Max Power: Align thêm 4 góc
+- Tab Layout > Align: 4 ô góc trống của lưới 3×3 giờ là Align trái trên / phải trên / trái dưới / phải dưới (icon `AlignUpLeft` / `AlignUpRight` / `AlignBottomLeft` / `AlignBottomRight`), canh 2 cạnh một lần, 1 bước undo, G lặp được. UV lẻ thì dồn về góc đó.
+
+#### MAX Collections: tab UV gọn lại
+- Bỏ nhóm UV Toolkit: nút UV Toolkit và UV Max Power thành 2 ô đầu lưới Tools, cùng kiểu các ô khác, bỏ nền xanh lá.
+- Bỏ UV Gridding và Delete Edge Preserve Border khỏi tab (file vẫn còn trong `Ari_Cgjishu.net`).
+
+#### Loop Rebuild, View Flatten, UV Max Power: icon riêng + file thêm nút shelf
+- Nút trong MAX Collections dùng icon riêng của tool (`loop-rebuild.png`, `view-flatten.png`, `uv-max-power.png`) thay icon Maya (`polyReduce`, `alignTool`, `polyLayoutUV`).
+- Mới: `<tên>-shelf.mel` cạnh icon, kéo vào viewport là thêm nút vào shelf đang mở (kéo lại thì cập nhật, không trùng). Icon và tool lấy từ folder của file, không ghi cứng đường dẫn; chạy trên 2018.
+
+#### MAX Collections: tab Setup màu chủ đạo xanh dương
+- `headerSetup` từ xám đen `bgTertiary` (#343434) thành `cBlueBg` (#505661): header các nhóm tab Setup và khung cửa sổ Screenshot giờ xanh dương, cùng kiểu cam (Model), xanh lá (UV).
+- Thanh màu dưới tab Setup (`-topStrip`) từ `bgSecondary` (#222222, gần đen) thành `cBlue` (#7895cf).
+
+#### MAX Collections: màu active đổi sang #5285a6
+- Token `cActive` (Working Unit đang dùng, toggle ON ở Attribute Editor, Main Obj, view đang chọn) từ #43ffa3 thành #5285a6.
+- Nút chế độ Background Color đang chọn (trước `cGreen`) và kết quả Layout Result đang dùng ở UV Max Power (trước số cứng) cũng xài `cActive`. UV Max Power chạy riêng có màu dự phòng #5285a6; Screenshot Set Up Tool sửa số dự phòng.
+
+#### UV Max Power: Straighten Locked thành Straighten Edges, gộp Keep Straight vào Straighten
+- Khung Straighten xuống dưới Stack / Pack, chứa luôn Straighten Edges (icon mới, kèm nút info) và header Straighten Edges Options (luôn mở, không thu gọn: list cạnh, Add / Remove, Corner angle). Không còn khung Keep Straight.
+- Straighten border có icon. 2 svg mới ghi màu trực tiếp để 2018 / 2019 hiện đúng. Chỉ đổi giao diện và chữ; cạnh đã lưu và optionVar giữ nguyên.
+
+#### UV Max Power: icon cho các nút tab Unwrap
+- Khung Unwrap: hàng 1 Planar from Camera | Cut / Sew Toggle, hàng 2 Soften Inner Edges | Unfold Inside. Icon Maya cạnh chữ 2 dòng; Cut / Sew là icon Cut + Sew xếp chéo.
+- Khung Stack / Pack: icon Unstack, Stack Similar, Pack Meshes, chữ 2 dòng. Panel 300px không còn thanh cuộn ngang.
+
+#### MAX Collections: tab UV và Model bỏ sub tab, về nhóm thu gọn
+- UV: 5 nhóm UV Toolkit / Tools / Select by Type / Unfold / Snap and Pivot. Model: 4 nhóm Modify Object / Tools / Ari Tools / Misc Actions. Mỗi nhóm nhớ đóng/mở.
+- Proc chung `MAX_CollapseFrameCMD` (Bake dùng luôn, optionVar giữ như cũ). Trong mỗi nhóm có `columnLayout`, nên các hàng sát nhau và divider đúng 20px như cũ (frameLayout trống tự chèn 7px).
+
+#### MAX Collections: icon góc nút lặp dùng PNG
+- Icon repeat-last ở góc dưới trái các nút lặp (`maxIconTextButton`) đổi từ `icons/repeat-last.svg` sang `icons/repeat-last.png`.
+- Loop Rebuild, View Flatten, UV Max Power dùng `repeat-last.png` riêng trong thư mục của mình (`-cornerIcon` nhận đường dẫn tính từ MayaTools).
+
+#### MAX Collections: Background Color chia 3 chế độ
+- Setup > Start: 3 nút Maya Default / Solid / Gradient, chỉ hiện trang của chế độ đang dùng, 3 trang cao bằng nhau. Maya Default vẫn bấm là sang màu kế (thêm hàng 4 ô: đen, xám, xám sáng, gradient mặc định).
+- Gradient: 12 mẫu chuyển trên xuống dưới: khối 4×2 (7 màu cầu vồng + xám) và khối 2×2 bên phải (4 cặp hay dùng Sunset / Ocean / Horizon / Studio); trên pastel dịu, dưới tối, tương phản rõ), nút Top / Bot hẹp lại, bấm đặt cả 2 màu; bỏ 18 ô màu lẻ, 2 checkbox Top / Bot và nút Default Gradient. Ô Solid to lên 30px.
+
+#### UV Checker: khung Maya Checker (checker của UV Editor)
+- Bật / tắt checker của Maya, Size = Map size / Shell padding của UV Max Power (2048 / 8 = 256), 6 mẫu 2 màu, Gradient + 4 mẫu, ô Multi-Color; mỗi mẫu là ô vuông, 2 màu chia chéo 2 góc. Ghi vào optionVar của Maya nên Checker Map Options khớp.
+- Cửa sổ UV Checker luôn mở rộng 280px (trước đó đã rộng thì không thu hẹp lại được).
+
+#### UV Max Power: tab Layout chia 2 tab con Manual / Auto
+- Manual: Snap and Align + Selection Info. Auto: Layout settings, nút Layout, Layout Result. Bỏ hàng tab con Result / Info cũ; Layout xong tự mở Auto.
+
+#### UV Max Power: Move snap chỉ bám lưới lúc thả chuột, 1 lần Ctrl+Z
+- Bỏ Step Snap (kéo mượt, setting Move của Maya trả về như cũ). Thả chuột: góc gần nhất của khung bao vào điểm lưới Shell padding, gộp với cú kéo thành 1 bước undo.
+- Trước đó vẫn lệch lưới: Maya không phát `DragRelease` cho UV Editor, giờ nhận cú kéo qua tên undo.
+
+#### UV Max Power: phím tắt hiện trên panel, đổi được
+- Dòng "Toggle Select + Move: Alt+Shift+G" dưới 2 checkbox, nút Change: chọn Ctrl / Alt / Shift + phím, báo khi phím đang có lệnh khác.
+
+#### UV Max Power: chú thích màu Texel thành ô màu + số
+- Hàng trên 13 ô màu, hàng dưới số % chữ nhỏ, chia đều theo bề ngang panel. Dưới 5% giờ màu đen (cả heatmap).
+
 ### 2026-12-12
 
 #### UV Max Power: 2 checkbox trên cùng là luật chung cho group / pin / chồng shell

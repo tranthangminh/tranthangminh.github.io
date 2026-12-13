@@ -1,6 +1,6 @@
 //MAX Collections - Model tab. Part of the library (procedures, plus a run-alone line at the end): MAX_CollectionsLib.mel
 //sources this file, MAXCollectionsUI calls MAX_ModelTabUI() inside the main tab layout.
-//Sub tabs Tools / Misc Actions. The buttons' commands are in MAX_Collections_ModelCmd.mel.
+//Collapsable groups Modify Object / Tools / Ari Tools / Misc Actions. The buttons' commands are in MAX_Collections_ModelCmd.mel.
 
 global proc MAX_ModelTabUI()
 {
@@ -12,6 +12,9 @@ global proc MAX_ModelTabUI()
         //Shortcut Master (Hotkey Memory): Maya crashed with its window open -> give Maya's own hotkeys back
         if (!`about -batch`) catch(MAX_RunPythonModuleCMD("MAX_Collections/ShortcutMaster", "max_sm_guard", "guard()"));
     ////////////////////////////////////////////////////////
+    //Collapsable groups from top to bottom (no sub tabs), each remembers if it is open
+    if (`optionVar -exists "MAX_SubTab_MAX_ModelSubTabs"`) optionVar -remove "MAX_SubTab_MAX_ModelSubTabs"; //sub tabs before 13/12
+    MAX_CollapseFrameCMD("Modify Object", "MAX_ModelCollapsed_Modify", $gMAX_headerModel);
         string $eqModifyRow = `formLayout`;
             iconTextButton -h 56 -l "Unhide All" -ann "Unhide All except Cameras" 
                 -c "ShowAll;\nhide `listCameras`;"
@@ -48,11 +51,10 @@ separator -h 20 -style "in";
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/ForceCleanUpByCombine.mel\\\"\")"
                 -i "polyCleanup.png" -rpt 1 -style "iconAndTextHorizontal" -ann "";
         setParent ..; maxFormLayout($eqFccRow, "-columns 3");
+        setParent ..;
+    setParent ..; //end Modify Object frame
     ////////////////////////////////////////////////////////
-    //Sub tabs (switch tabs), the last opened one is remembered
-    separator -h 20 -style "in"; //divider above the sub tabs
-    tabLayout -sc "MAX_SubTabChangedCMD(\"MAX_ModelSubTabs\")" MAX_ModelSubTabs;
-    columnLayout -adj 1;
+    MAX_CollapseFrameCMD("Tools", "MAX_ModelCollapsed_Tools", $gMAX_headerModel);
         string $toolsGrid1 = `formLayout`;
             iconTextButton -h 70 -l "Rename"
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/akNameTools.mel\\\"\")"
@@ -108,10 +110,10 @@ separator -h 20 -style "in";
                 -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/HS_ModelTools/average_line.png") -style "iconAndTextVertical" -ann "Average Line Tool (from HS Tool)";
             iconTextButton -h 70 -l "Loop\nRebuild"
                 -c "MAX_RunPythonModuleCMD(\"MAX_Collections/LoopRebuild\", \"max_loop_rebuild\", \"open_loop_rebuild()\")"
-                -i "polyReduce.png" -style "iconAndTextVertical" -ann "Loop Rebuild: change how many edges the selected edge loops have (20 -> 10...) and rebuild the mesh around them, like Rebuild Curve";
+                -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/LoopRebuild/loop-rebuild.png") -style "iconAndTextVertical" -ann "Loop Rebuild: change how many edges the selected edge loops have (20 -> 10...) and rebuild the mesh around them, like Rebuild Curve";
             iconTextButton -h 70 -l "View\nFlatten"
                 -c "MAX_RunPythonModuleCMD(\"MAX_Collections/ViewFlatten\", \"max_view_flatten\", \"open_view_flatten()\")"
-                -i "alignTool.png" -style "iconAndTextVertical" -ann "View Flatten: press the selected points onto a line or one point as seen in the view, like squashing a lattice";
+                -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/ViewFlatten/view-flatten.png") -style "iconAndTextVertical" -ann "View Flatten: press the selected points onto a line or one point as seen in the view, like squashing a lattice";
             iconTextButton -h 70 -l "Rapid\nPlace\nv2.66"
                 -c "MAX_RunPythonFileCMD(\"Im3dJoe/rapidPlace2_66.py\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/rapidPlace2_66.png") -style "iconAndTextVertical" -ann "";
@@ -121,9 +123,10 @@ separator -h 20 -style "in";
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/speedCut1.69.png") -style "iconAndTextVertical" -ann "";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"https://im3djoe.gumroad.com/l/speedCut\""; 
         setParent ..; maxFormLayout($toolsGrid2, "-columns 3 -responsive 72"); //columns follow the width
+        setParent ..;
+    setParent ..; //end Tools frame
         //Collapsable group, the open/closed state is remembered
-        frameLayout -l "Ari Tools (cgjishu)" -cll 1 -cl `optionVar -q "MAX_ToolsAriCollapsed"` -bgc $gMAX_headerModel[0] $gMAX_headerModel[1] $gMAX_headerModel[2] -cc "optionVar -iv MAX_ToolsAriCollapsed 1" -ec "optionVar -iv MAX_ToolsAriCollapsed 0";
-        columnLayout -adj 1;
+        MAX_CollapseFrameCMD("Ari Tools (cgjishu)", "MAX_ToolsAriCollapsed", $gMAX_headerModel);
         string $toolsGrid3 = `formLayout`;
             iconTextButton -h 70 -l "Split\nPolygon" 
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriSplitPolygon.mel\\\"\")"
@@ -196,10 +199,8 @@ separator -h 20 -style "in";
         setParent ..; maxFormLayout($toolsGrid4, "-columns 3 -responsive 72"); //columns follow the width
         setParent ..;
         setParent ..; //end Ari Tools frame
-    setParent ..;
     ////////////////////////////////////////////////////////
-    columnLayout -adj 1;
-        columnLayout -adj 1;
+    MAX_CollapseFrameCMD("Misc Actions", "MAX_ModelCollapsed_Misc", $gMAX_headerModel);
             //One form for both rows so maxFormLayout puts the 1 px gap between them too
             string $eqMiscRow = `formLayout`;
                 iconTextButton -h 40 -rpt 1 -l "Moving Zero" -c "move -r -0 0 0 ;move -r 0 0 0 -xc live -xn;" -style "textOnly" -i1 "instancer.png";
@@ -266,8 +267,6 @@ separator -h 20 -style "in";
             setParent ..;
         setParent ..;
         setParent ..;
-        setParent ..; //end sub tabs
-        MAX_SubTabEndCMD("MAX_ModelSubTabs", {"Tools", "Misc Actions"});
     setParent ..;
 }
 

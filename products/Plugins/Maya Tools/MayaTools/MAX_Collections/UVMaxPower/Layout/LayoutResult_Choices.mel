@@ -8,6 +8,7 @@
 //is taken out of the page (-manage 0) when there is nothing to choose.
 global proc UVMP_ShowChoices()
 {
+    global float $gMAX_cActive[];          //theme, or UV Max Power's own fallback (UVMaxPower_Panel.mel)
     if (!`flowLayout -exists UVMP_ChoicesFL`) return;
     string $kids[] = `flowLayout -q -childArray UVMP_ChoicesFL`;
     string $full = `flowLayout -q -fullPathName UVMP_ChoicesFL`;
@@ -37,7 +38,7 @@ global proc UVMP_ShowChoices()
             $b = `iconTextButton -style "iconAndTextVertical" -image $image -l $label -w 124 -h 136 -c $cmd -ann $ann`;
         else
             $b = `iconTextButton -style "textOnly" -l $label -w 124 -h 26 -c $cmd -ann $ann`;
-        if ($current) iconTextButton -e -ebg 1 -bgc 0.27 0.45 0.62 $b;
+        if ($current) iconTextButton -e -ebg 1 -bgc $gMAX_cActive[0] $gMAX_cActive[1] $gMAX_cActive[2] $b;  //the result in use: active colour
     }
     setParent ..;
     //height: rows of 2 (2 fit at the narrowest panel) - the flow layout does not grow by itself

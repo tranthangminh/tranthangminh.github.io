@@ -1,8 +1,8 @@
-//UV Max Power - Unwrap tab, Keep Straight frame: Add / Remove of kept edges (one row per UV shell,
-//kind "lock" of GroupPin_Sets.mel), clicking a row, Straighten Locked.
+//UV Max Power - Unwrap tab, Straighten frame > Straighten Edges Options: Add / Remove of kept edges (one row per UV shell,
+//kind "lock" of GroupPin_Sets.mel), clicking a row, Straighten Edges (named Straighten Locked before 13/12).
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
-//KEEP STRAIGHT frame: rows are objectSets Lock_NN under UVMaxPower_Locks holding the kept edges and
+//KEPT EDGES list (Straighten Edges Options): rows are objectSets Lock_NN under UVMaxPower_Locks holding the kept edges and
 //the faces of their UV shell (so a seam edge is kept on that shell's side only, see
 //Unwrap/KeepStraight_Straighten.py). Rows are made and deleted by Add / Remove, never named by hand.
 //The list follows the selection (UVMP_KeepLight): a row is lit while one of its UV shells is
@@ -12,12 +12,12 @@
 global proc UVMP_KeepAdd()
 {
     string $root = UVMP_Root("lock");
-    undoInfo -openChunk -chunkName "MAX Keep Straight add";
+    undoInfo -openChunk -chunkName "MAX Straighten Edges add";
     string $msg = UVMP_Python("keep_add(" + UVMP_PyList(UVMP_Sets("lock")) + ", '" + $root + "')");
     undoInfo -closeChunk;
     UVMP_KeepRefresh();
-    repeatLast -ac "UVMP_KeepAdd()" -acl "Keep Straight add";
-    if ($msg == "") $msg = "Keep Straight add failed, see Script Editor.";
+    repeatLast -ac "UVMP_KeepAdd()" -acl "Straighten Edges add";
+    if ($msg == "") $msg = "Straighten Edges add failed, see Script Editor.";
     UVMP_Status($msg);
 }
 
@@ -25,12 +25,12 @@ global proc UVMP_KeepAdd()
 //selected: the lit rows are deleted. Rows left without edges are deleted. One undo step.
 global proc UVMP_KeepRemove()
 {
-    undoInfo -openChunk -chunkName "MAX Keep Straight remove";
+    undoInfo -openChunk -chunkName "MAX Straighten Edges remove";
     string $msg = UVMP_Python("keep_remove(" + UVMP_PyList(UVMP_Picked("lock")) + ", "
         + UVMP_PyList(UVMP_Sets("lock")) + ")");
     undoInfo -closeChunk;
     UVMP_KeepRefresh();
-    if ($msg == "") $msg = "Keep Straight remove failed, see Script Editor.";
+    if ($msg == "") $msg = "Straighten Edges remove failed, see Script Editor.";
     UVMP_Status($msg);
 }
 
@@ -85,32 +85,32 @@ global proc UVMP_KeepLight()
     for ($n in $names) catchQuiet(`textScrollList -e -selectUniqueTagItem $n $list`);
 }
 
-//Straighten Locked by the selection (Unwrap/KeepStraight_Straighten.py straighten_locked): the
+//Straighten Edges by the selection (Unwrap/KeepStraight_Straighten.py straighten_locked): the
 //selected edges at once (no Add needed), else the kept edges of the UV shells selected whole, else
 //nothing. The lit rows play no part. One undo step, the selection stays.
 global proc UVMP_KeepStraighten()
 {
     string $keep[] = `ls -sl -l`;
-    undoInfo -openChunk -chunkName "MAX Straighten Locked";
+    undoInfo -openChunk -chunkName "MAX Straighten Edges";
     int $corner = UVMP_OptInt("KeepCorner", 60);          //Corner angle field (Unwrap_Tab.mel)
     if (`intField -exists UVMP_KeepCornerIF`) $corner = `intField -q -v UVMP_KeepCornerIF`;
     string $msg = UVMP_Python("straighten_locked(" + UVMP_PyList(UVMP_Sets("lock")) + ", " + $corner + ")");
     undoInfo -closeChunk;
     if (size($keep)) select -r $keep;
-    if ($msg == "") $msg = "Straighten locked failed, see Script Editor.";
+    if ($msg == "") $msg = "Straighten Edges failed, see Script Editor.";
     UVMP_Status($msg);
 }
 
-//How to use Keep Straight and what Straighten Locked does (keep in step with
+//How to use the kept edges and what Straighten Edges does (keep in step with
 //Unwrap/KeepStraight_Straighten.py _straighten_mesh and KeepStraight_Solver.py)
 global proc string UVMP_KeepStepsText()
 {
     return ("Lays chosen edge lines straight on U or V and relaxes the rest of the UV shell around them. "
         + "The lines may move and their points slide along them, so the shell lies flat without flipped faces.\n\n"
         + "How to use (by what is selected):\n"
-        + "- Edges > Straighten Locked: those edges at once, no Add needed.\n"
-        + "- To keep lines for later: select the edges > Add (one row per UV shell). Then select the UV shell "
-        + "whole (UV Shell selection, or all its faces / UVs; its row lights up) > Straighten Locked.\n"
+        + "- Edges > Straighten Edges: those edges at once, no Add needed.\n"
+        + "- To keep lines for later: open Straighten Edges Options, select the edges > Add (one row per UV shell). Then select the UV shell "
+        + "whole (UV Shell selection, or all its faces / UVs; its row lights up) > Straighten Edges.\n"
         + "- Vertices, a few faces / UVs, a whole mesh or nothing: nothing is done.\n"
         + "A UV seam has two sides: an edge goes to the shell most of the selected edges belong to; "
         + "only the seam two shells share selected: also select a UV / face of the shell you want.\n\n"
@@ -126,10 +126,10 @@ global proc string UVMP_KeepStepsText()
         + "Round loops without a corner are left alone. One undo step; G repeats it.");
 }
 
-//Info button of Straighten Locked: the text above in a small window
+//Info button of Straighten Edges: the text above in a small window
 global proc UVMP_KeepStepsWindow()
 {
-    UVMP_InfoWindow("UVMP_KeepStepsWin", "What Straighten Locked does", UVMP_KeepStepsText(), 510);
+    UVMP_InfoWindow("UVMP_KeepStepsWin", "What Straighten Edges does", UVMP_KeepStepsText(), 510);
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

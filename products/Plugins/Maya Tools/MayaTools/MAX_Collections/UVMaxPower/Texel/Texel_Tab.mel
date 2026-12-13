@@ -140,18 +140,13 @@ global proc UVMP_TexelTab()
                 setParent ..;
                 string $rowB = `formLayout`;
                     button -h 30 -l "Show Heatmap" -c "UVMP_TexelHeat(0)"
-                        -ann "Colour the faces of the selected meshes (nothing selected: every mesh) by the texel of their shell as a percent of Base Texel: each colour stands for the middle of its 10% (85-95% = the 90% colour), dark grey below 5%, purple (10%) to red (115% and more), see below. The materials are swapped like the UV Checker: Hide gives the old ones back. Set / Scale here recolour it.";
+                        -ann "Colour the faces of the selected meshes (nothing selected: every mesh) by the texel of their shell as a percent of Base Texel: each colour stands for the middle of its 10% (85-95% = the 90% colour), black below 5%, purple (10%) to red (115% and more), see below. The materials are swapped like the UV Checker: Hide gives the old ones back. Set / Scale here recolour it.";
                     button -h 30 -l "Hide Heatmap" -c "UVMP_TexelHeatHide"
                         -ann "Remove the heatmap everywhere: the old materials (or the checker) come back";
                 setParent ..;
                 UVMP_Row($rowB, 2);
-                //two fixed lines, written when made (nothing changes them later); one line each,
-                //never widen the panel (UVMP_OneLine)
-                string $annLegend = "Heatmap and live colours: the percent of Base Texel in the middle of each colour (90 = 85% to 95%); the first is everything below 5%, the last 115% and more";
-                string $legend[];
-                $legend[0] = `text -l (UVMP_TexelLegendLine(0)) -al "left" -w 60 -h 18 -ann $annLegend UVMP_TexelLegend0TX`;
-                $legend[1] = `text -l (UVMP_TexelLegendLine(1)) -al "left" -w 60 -h 18 -ann $annLegend UVMP_TexelLegend1TX`;
-                UVMP_OneLine($legend);
+                //colour cells, the percent under each (Texel_Check.mel)
+                UVMP_TexelLegend("Heatmap and live colours: the percent of Base Texel in the middle of each colour (90 = 85% to 95%); the first (black) is everything below 5%, the last 115% and more");
             setParent ..;
         setParent ..;
     setParent ..;

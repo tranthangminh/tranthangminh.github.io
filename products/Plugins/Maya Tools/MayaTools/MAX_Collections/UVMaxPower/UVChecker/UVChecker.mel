@@ -346,13 +346,13 @@ global proc MAXUVC_Remove(){
 
 //---------------------------------------------------------------- texel heatmap
 //UV Max Power (Texel tab) colours the faces by texel density as a percent of the Base texel, 13
-//bands: 0 below 5% (dark grey), 1 = 5-15% (purple) ... 11 = 105-115%, 12 = from 115% (red).
+//bands: 0 below 5% (black), 1 = 5-15% (purple) ... 11 = 105-115%, 12 = from 115% (red).
 //Same swap as the checker: each old shading group gets a heat group per band (maxTexelHeat = the
 //band), linked back by maxCheckerFrom; Hide moves the faces back along the link. Faces on the
 //checker get it back when the heatmap is hidden.
 //The one colour table: the heat shaders, the legend and the live numbers of the Texel tab use it.
 global proc string MAXUVC_HeatHex(int $b){
-    string $hex[] = {"#3a3a3a", "#7a2ea8", "#5a3fc0", "#3a5bd9", "#3d8fe0", "#2fb5c9", "#2a9e6a",
+    string $hex[] = {"#000000", "#7a2ea8", "#5a3fc0", "#3a5bd9", "#3d8fe0", "#2fb5c9", "#2a9e6a",
                      "#46b84a", "#9ccc3a", "#e6d43a", "#f0a030", "#ee6a28", "#d92b2b"};
     if ($b < 0) $b = 0;
     if ($b >= size($hex)) $b = size($hex) - 1;
@@ -381,15 +381,14 @@ global proc float[] MAXUVC_HeatColor(int $b){
 }
 global proc string MAXUVC_HeatShader(int $b){
     string $name = "MAX_TexelHeat" + $b;
-    if (!`objExists $name`){
-        $name = `shadingNode -ss -asShader -n $name lambert`;
-        float $c[] = MAXUVC_HeatColor($b);
-        //colour management on: shader colours are linear, so the view shows the table's colours
-        int $cm = 0;
-        catchQuiet($cm = `colorManagementPrefs -q -cmEnabled`);
-        if ($cm) for ($i = 0; $i < 3; $i++) $c[$i] = pow($c[$i], 2.2);
-        setAttr ($name + ".color") -type double3 $c[0] $c[1] $c[2];
-    }
+    if (!`objExists $name`) $name = `shadingNode -ss -asShader -n $name lambert`;
+    //set every time: a shader made by an older version keeps up with the table
+    float $c[] = MAXUVC_HeatColor($b);
+    //colour management on: shader colours are linear, so the view shows the table's colours
+    int $cm = 0;
+    catchQuiet($cm = `colorManagementPrefs -q -cmEnabled`);
+    if ($cm) for ($i = 0; $i < 3; $i++) $c[$i] = pow($c[$i], 2.2);
+    setAttr ($name + ".color") -type double3 $c[0] $c[1] $c[2];
     return $name;
 }
 //The heat group of colour $b that stands in for shading group $sg
@@ -498,6 +497,244 @@ global proc MAXUVC_UI(){
         button -h 26 -l "Remove Checker" -c "MAXUVC_Remove" -ann "Give the selected meshes / faces their old materials back. Nothing selected: everywhere";
     setParent ..;
     setParent ..;
+    MAXUVC_MayaUI();
+}
+
+//---------------------------------------------------------------- Maya Checker (UV Editor)
+//The checker Maya draws in the UV Editor (toolbar button / Checker Map Options). Its settings are
+//kept in Maya's own optionVars (tvChecker*), so its options window and toolbar button agree with
+//this frame. Size = Map size / Shell padding of UV Max Power: one cell = one padding.
+//Mode: 0 = 2-Color, 1 = Multi-Color (performTextureViewCheckerMapOptions.mel).
+
+//Presets: 6 floats each (colour 1, colour 2)
+global proc float[] MAXUVC_MayaPreset(int $gradient, int $i){
+    float $two[] = {0.738, 0.738, 0.738,  0.463, 0.463, 0.463,     //Maya's grey
+                    1.0, 1.0, 1.0,        0.08, 0.08, 0.08,        //white / black
+                    0.36, 0.36, 0.36,     0.2, 0.2, 0.2,           //dark grey
+                    0.86, 0.91, 1.0,      0.25, 0.45, 0.8,         //blue
+                    1.0, 0.8, 0.5,        0.55, 0.3, 0.12,         //orange
+                    0.78, 0.95, 0.72,     0.22, 0.48, 0.25};       //green
+    float $grad[] = {1.0, 1.0, 1.0,       0.0, 0.0, 0.0,           //white to black (Maya's)
+                     0.25, 0.45, 1.0,     1.0, 0.3, 0.2,           //blue to red
+                     1.0, 0.9, 0.2,       0.35, 0.2, 0.8,          //yellow to purple
+                     0.3, 0.9, 0.85,      0.9, 0.3, 0.6};          //cyan to pink
+    float $out[];
+    for ($k = 0; $k < 6; $k++) $out[$k] = $gradient ? $grad[$i * 6 + $k] : $two[$i * 6 + $k];
+    return $out;
+}
+
+//Cells per side of the 0-1 tile: Map size / Shell padding (UV Max Power's row, else its saved values)
+global proc int MAXUVC_MayaDensity(){
+    int $map = 2048;
+    int $pad = 8;
+    if (`exists UVMP_MapSize` && `exists UVMP_Padding`){
+        $map = UVMP_MapSize();
+        $pad = UVMP_Padding(0);
+    } else {
+        if (`optionVar -exists MAX_MapSize`) $map = `optionVar -q MAX_MapSize`;
+        if (`optionVar -exists UVMP_Padding`) $pad = `optionVar -q UVMP_Padding`;
+    }
+    if ($pad < 1) $pad = 1;
+    int $d = $map / $pad;
+    return ($d < 1) ? 1 : $d;
+}
+global proc string MAXUVC_MayaSizeText(){
+    int $map = 2048;
+    int $pad = 8;
+    if (`exists UVMP_MapSize` && `exists UVMP_Padding`){
+        $map = UVMP_MapSize();
+        $pad = UVMP_Padding(0);
+    }
+    return ("Size " + MAXUVC_MayaDensity() + "  (" + $map + " / " + $pad + " px padding)");
+}
+
+//"r g b" of one of Maya's colour optionVars (tvCheckerColor1 ...)
+global proc string MAXUVC_TvColor(string $name){
+    float $r = `optionVar -q ($name + "rOptVar")`;
+    float $g = `optionVar -q ($name + "gOptVar")`;
+    float $b = `optionVar -q ($name + "bOptVar")`;
+    return ($r + " " + $g + " " + $b);
+}
+global proc MAXUVC_TvSetColor(string $name, float $r, float $g, float $b){
+    optionVar -fv ($name + "rOptVar") $r;
+    optionVar -fv ($name + "gOptVar") $g;
+    optionVar -fv ($name + "bOptVar") $b;
+}
+
+global proc int MAXUVC_MayaIsOn(){
+    string $panels[] = `getPanel -sty polyTexturePlacementPanel`;
+    if (size($panels)) return `textureWindow -q -displayCheckered $panels[0]`;
+    return (`optionVar -exists textureWindowDisplayCheckeredState` && `optionVar -q textureWindowDisplayCheckeredState`);
+}
+
+//Write Maya's optionVars into every UV Editor; $on: also show the checker
+global proc MAXUVC_MayaApply(int $on){
+    catch(`performTextureViewCheckerMapOptions 2`);     //Maya fills its optionVars the first time
+    int $d = MAXUVC_MayaDensity();
+    int $item = 11;                                      //Maya's Size menu: item n = 2^n (to 1024), 11 = custom
+    for ($n = 1; $n <= 10; $n++) if (pow(2, $n) == $d) $item = $n;
+    optionVar -iv tvCheckerResOptVar $item;
+    if ($item == 11) optionVar -iv tvCheckerResCustomOptVar $d;
+    if ($on) optionVar -iv textureWindowDisplayCheckeredState 1;
+    string $flags = " -checkerColorMode " + `optionVar -q tvCheckerColorModeOptVar`
+        + " -checkerColor1 " + MAXUVC_TvColor("tvCheckerColor1") + " -checkerColor2 " + MAXUVC_TvColor("tvCheckerColor2")
+        + " -cgo " + `optionVar -q tvCheckerGradientOverlayOptVar`
+        + " -checkerGradient1 " + MAXUVC_TvColor("tvCheckerGradient1") + " -checkerGradient2 " + MAXUVC_TvColor("tvCheckerGradient2")
+        + " -checkerDensity " + $d;
+    string $panels[] = `getPanel -sty polyTexturePlacementPanel`;
+    for ($p in $panels){
+        catch(eval("textureWindow -e" + $flags + " " + $p));
+        if ($on) textureWindow -e -displayCheckered 1 $p;
+    }
+    if ($on) catchQuiet(`iconTextCheckBox -e -v 1 checkeredButton`);   //the UV Editor's toolbar button
+    MAXUVC_MayaShow();
+    if (!size($panels)) warning "Maya Checker: saved, open the UV Editor to see it.";
+}
+
+global proc MAXUVC_MayaToggle(){
+    int $on = !MAXUVC_MayaIsOn();
+    if ($on){
+        MAXUVC_MayaApply(1);
+        return;
+    }
+    optionVar -iv textureWindowDisplayCheckeredState 0;
+    for ($p in `getPanel -sty polyTexturePlacementPanel`) textureWindow -e -displayCheckered 0 $p;
+    catchQuiet(`iconTextCheckBox -e -v 0 checkeredButton`);
+    MAXUVC_MayaShow();
+}
+
+//A 2-colour preset: Maya's 2-Color mode with these colours
+global proc MAXUVC_MayaColors(int $i){
+    float $c[] = MAXUVC_MayaPreset(0, $i);
+    catch(`performTextureViewCheckerMapOptions 2`);
+    optionVar -iv tvCheckerColorModeOptVar 0;
+    MAXUVC_TvSetColor("tvCheckerColor1", $c[0], $c[1], $c[2]);
+    MAXUVC_TvSetColor("tvCheckerColor2", $c[3], $c[4], $c[5]);
+    MAXUVC_MayaApply(1);
+}
+
+//A gradient preset: Gradient Overlay on with these colours
+global proc MAXUVC_MayaGradient(int $i){
+    float $c[] = MAXUVC_MayaPreset(1, $i);
+    catch(`performTextureViewCheckerMapOptions 2`);
+    optionVar -iv tvCheckerGradientOverlayOptVar 1;
+    optionVar -iv tvCheckerColorModeOptVar 0;
+    MAXUVC_TvSetColor("tvCheckerGradient1", $c[0], $c[1], $c[2]);
+    MAXUVC_TvSetColor("tvCheckerGradient2", $c[3], $c[4], $c[5]);
+    MAXUVC_MayaApply(1);
+}
+
+global proc MAXUVC_MayaGradientOn(int $on){
+    catch(`performTextureViewCheckerMapOptions 2`);
+    optionVar -iv tvCheckerGradientOverlayOptVar $on;
+    MAXUVC_MayaApply(MAXUVC_MayaIsOn());
+}
+
+global proc MAXUVC_MayaMulti(){
+    catch(`performTextureViewCheckerMapOptions 2`);
+    optionVar -iv tvCheckerColorModeOptVar 1;
+    MAXUVC_MayaApply(1);
+}
+
+//Map size / Shell padding changed (UV Max Power): a checker on screen takes the new size
+global proc MAXUVC_MayaFollow(){
+    if (MAXUVC_MayaIsOn() && size(`getPanel -sty polyTexturePlacementPanel`)) MAXUVC_MayaApply(1);
+    else MAXUVC_MayaShow();
+}
+
+//The frame's labels as things are now
+global proc MAXUVC_MayaShow(){
+    if (`text -exists MAXUVC_MayaSizeTX`) text -e -l (MAXUVC_MayaSizeText()) MAXUVC_MayaSizeTX;
+    if (`button -exists MAXUVC_MayaOnBT`) button -e -l (MAXUVC_MayaIsOn() ? "Checker: On" : "Checker: Off") MAXUVC_MayaOnBT;
+    if (`checkBox -exists MAXUVC_MayaGradCB` && `optionVar -exists tvCheckerGradientOverlayOptVar`)
+        checkBox -e -v `optionVar -q tvCheckerGradientOverlayOptVar` MAXUVC_MayaGradCB;
+}
+
+//"#rrggbb" of a colour 0-1
+global proc string MAXUVC_Hex(float $r, float $g, float $b){
+    string $digits = "0123456789abcdef";
+    float $c[] = {$r, $g, $b};
+    string $hex = "#";
+    for ($x in $c){
+        int $v = (int)($x * 255.0 + 0.5);
+        if ($v > 255) $v = 255;
+        if ($v < 0) $v = 0;
+        $hex += `substring $digits ($v / 16 + 1) ($v / 16 + 1)` + `substring $digits ($v % 16 + 1) ($v % 16 + 1)`;
+    }
+    return $hex;
+}
+
+//The picture of a swatch, a 30 px square written as SVG (from the colours above: one table, no
+//picture files to keep in step). $kind 0: split on the diagonal, colour 1 top left, colour 2
+//bottom right; 1: a gradient from corner to corner; 2: cells of every colour (Multi-Color);
+//3: a gradient from top to bottom (MAX Collections > Setup > Background Color uses it too).
+//Presentation attributes only: Maya 2018 / 2019 do not read CSS in SVG.
+global proc string MAXUVC_SwatchIcon(string $name, int $kind, float $c[]){
+
+    string $path = `internalVar -userTmpDir` + "MAXUVC_" + $name + ".svg";
+    string $body = "";
+    //both colours the same: one square (two triangles left a faint diagonal seam)
+    if ($kind == 0 && $c[0] == $c[3] && $c[1] == $c[4] && $c[2] == $c[5])
+        $body = "<rect x=\"0\" y=\"0\" width=\"30\" height=\"30\" fill=\"" + MAXUVC_Hex($c[0], $c[1], $c[2]) + "\"/>";
+    else if ($kind == 0)
+        $body = "<polygon points=\"0,0 30,0 0,30\" fill=\"" + MAXUVC_Hex($c[0], $c[1], $c[2]) + "\"/>"
+            + "<polygon points=\"30,0 30,30 0,30\" fill=\"" + MAXUVC_Hex($c[3], $c[4], $c[5]) + "\"/>";
+    else if ($kind == 1 || $kind == 3)
+        $body = "<defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"" + ($kind == 1) + "\" y2=\"1\">"
+            + "<stop offset=\"0\" stop-color=\"" + MAXUVC_Hex($c[0], $c[1], $c[2]) + "\"/>"
+            + "<stop offset=\"1\" stop-color=\"" + MAXUVC_Hex($c[3], $c[4], $c[5]) + "\"/></linearGradient></defs>"
+            + "<rect x=\"0\" y=\"0\" width=\"30\" height=\"30\" fill=\"url(#g)\"/>";
+    else {
+        int $n = size($c) / 3;
+        for ($y = 0; $y < 3; $y++)
+            for ($x = 0; $x < 3; $x++){
+                int $k = ($y * 3 + $x * 2) % $n;
+                $body += "<rect x=\"" + ($x * 10.0) + "\" y=\"" + ($y * 10.0) + "\" width=\"10\" height=\"10\" fill=\""
+                    + MAXUVC_Hex($c[$k * 3], $c[$k * 3 + 1], $c[$k * 3 + 2]) + "\"/>";
+            }
+    }
+    string $svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"30\" height=\"30\" viewBox=\"0 0 30 30\">" + $body
+        + "<rect x=\"0.5\" y=\"0.5\" width=\"29\" height=\"29\" fill=\"none\" stroke=\"#1e1e1e\" stroke-width=\"1\"/></svg>";
+    int $fid = fopen($path, "w");
+    if ($fid == 0) return "";
+    fprint $fid $svg;
+    fclose $fid;
+    return $path;
+}
+
+//A square swatch button
+global proc MAXUVC_Swatch(string $name, int $kind, float $colors[], string $cmd, string $ann){
+    string $icon = MAXUVC_SwatchIcon($name, $kind, $colors);
+    iconTextButton -style "iconOnly" -w 32 -h 32 -i $icon -c $cmd -ann $ann;
+}
+
+global proc MAXUVC_MayaUI(){
+    global float $gMAX_headerUV[];
+    string $names[] = {"Maya's grey", "white / black", "dark grey", "blue", "orange", "green"};
+    string $gradNames[] = {"white to black (Maya's)", "blue to red", "yellow to purple", "cyan to pink"};
+    frameLayout -l "Maya Checker" -bgc $gMAX_headerUV[0] $gMAX_headerUV[1] $gMAX_headerUV[2];
+    columnLayout -adj 1 -rowSpacing 4;
+        rowLayout -nc 2 -adj 2 -cw 1 90 -cat 2 "left" 8;
+            button -w 88 -h 24 -l "Checker: Off" -c "MAXUVC_MayaToggle"
+                -ann "Show / hide the checker Maya draws in the UV Editor (same as its toolbar button)" MAXUVC_MayaOnBT;
+            text -l "" -al "left" -ann "Cells per side of the 0-1 tile = Map size / Shell padding of UV Max Power: one cell is one padding. Follows them." MAXUVC_MayaSizeTX;
+        setParent ..;
+        text -l "2 colours" -al "left" -font "smallPlainLabelFont";
+        //square swatches of a fixed size, 4 px apart, from the left
+        flowLayout -columnSpacing 4 -h 32;
+            for ($i = 0; $i < size($names); $i++)
+                MAXUVC_Swatch(("two" + $i), 0, MAXUVC_MayaPreset(0, $i), ("MAXUVC_MayaColors(" + $i + ")"), ("Maya Checker, 2 colours: " + $names[$i]));
+        setParent ..;
+        checkBox -l "Gradient" -v 0 -cc "MAXUVC_MayaGradientOn(#1)" -ann "Gradient Overlay: a gradient over the checker (2 colours mode)" MAXUVC_MayaGradCB;
+        flowLayout -columnSpacing 4 -h 32;
+            for ($i = 0; $i < size($gradNames); $i++)
+                MAXUVC_Swatch(("grad" + $i), 1, MAXUVC_MayaPreset(1, $i), ("MAXUVC_MayaGradient(" + $i + ")"), ("Gradient: " + $gradNames[$i]));
+            float $multi[] = {0.85, 0.25, 0.25,  0.95, 0.75, 0.2,  0.3, 0.75, 0.35,  0.25, 0.5, 0.9,  0.6, 0.3, 0.8};
+            MAXUVC_Swatch("multi", 2, $multi, "MAXUVC_MayaMulti", "Multi-Color: Maya's many coloured checker (click a 2 colours swatch to go back)");
+        setParent ..;
+    setParent ..;
+    setParent ..;
+    MAXUVC_MayaShow();
 }
 //The checker of an older scene points at the old folder (MAX_Collections/UVChecker): same texture
 //from the folder of now. A view setting, not in the undo list.
@@ -516,6 +753,9 @@ global proc MAXUVC_FixPath(){
 global proc MAXUVC_Open(){
     catch(MAXUVC_FixPath());
     if (`window -exists MAXUVC_Window`) deleteUI -window MAXUVC_Window;
+    //always 280 px wide (the place is kept): the icons follow the width (6 a row), and once wide they
+    //asked for that width, so a window saved wide could never be made narrow again
+    if (`windowPref -exists MAXUVC_Window`) windowPref -e -w 280 MAXUVC_Window;
     window -t "UV Checker" -rtf 1 -mnb 0 -mxb 0 -w 280 MAXUVC_Window;
     columnLayout -adj 1;
         MAXUVC_UI();

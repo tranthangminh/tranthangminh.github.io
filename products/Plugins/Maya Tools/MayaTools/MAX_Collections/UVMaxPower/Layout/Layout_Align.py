@@ -22,7 +22,9 @@ from UVMaxPower.UVMaxPower_Shells import _dag, _plural
 from UVMaxPower.UVMaxPower_Blocks import block_box, held_text, move_blocks, picked_blocks
 
 WHERE = {"minU": "left", "maxU": "right", "minV": "bottom", "maxV": "top", "avgU": "middle of U",
-         "avgV": "middle of V", "center": "centre"}
+         "avgV": "middle of V", "center": "centre",
+         # corners (13/12): 2 edges at once, one key = both moves in one step
+         "minU maxV": "top left", "maxU maxV": "top right", "minU minV": "bottom left", "maxU minV": "bottom right"}
 
 
 def _loose_uvs():
@@ -50,7 +52,7 @@ def _loose_uvs():
 
 
 def align_blocks(action, shell_mode=False, groups=(), pins=(), stacks=True, locked=()):
-    """Align the selected blocks (action: a key of WHERE). shell_mode: the UV Shell component mode is
+    """Align the selected blocks (action: a key of WHERE; a corner is 2 edges, "minU maxV"...). shell_mode: the UV Shell component mode is
     on (whole shells for sure). Returns a message, or 'UVS' when single UVs are selected."""
     if not shell_mode and _loose_uvs():
         return "UVS"
@@ -63,15 +65,16 @@ def align_blocks(action, shell_mode=False, groups=(), pins=(), stacks=True, lock
     u0, v0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
     u1, v1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
     moves = []
+    edges = action.split()
     for block, (a0, b0, a1, b1) in zip(blocks, boxes):
         du = dv = 0.0
-        if action == "minU":
+        if "minU" in edges:
             du = u0 - a0
-        elif action == "maxU":
+        elif "maxU" in edges:
             du = u1 - a1
-        elif action == "minV":
+        if "minV" in edges:
             dv = v0 - b0
-        elif action == "maxV":
+        elif "maxV" in edges:
             dv = v1 - b1
         if action in ("avgU", "center"):
             du = (u0 + u1 - a0 - a1) / 2.0

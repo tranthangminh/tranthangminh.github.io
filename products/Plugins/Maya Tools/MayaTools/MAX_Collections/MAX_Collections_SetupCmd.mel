@@ -133,17 +133,123 @@ global proc SETUP_BackgroundColorBotCMD() {
     }
     if ($tempColor == 1) colorManagementPrefs -edit -cmEnabled 1;
 }
-//change Gradient Background Color
-global proc GradientBackgroundColorCMD(float $R, float $G, float $B) {
-    if (`checkBox -q -v TopCheckBox` == 1){
-        displayRGBColor backgroundTop $R $G $B;
-        button -e -bgc  $R $G $B BackgroundTopButton;
-    }
-    else{
-        displayRGBColor backgroundBottom $R $G $B;
-        button -e -bgc  $R $G $B BackgroundBottomButton;
-    }
+//BACKGROUND COLOR: 3 modes (Maya Default / Solid / Gradient), the mode shown kept in optionVar MAX_BGMode
+//Maya's own colours, in the order its Cycle Background Color (Alt+B) goes: black, grey, light grey,
+//default gradient. 6 floats: colour (or top), bottom (= colour for the solid ones).
+global proc float[] SETUP_BGMayaColors(int $i){
+    //0.0, not 0: a list that starts with whole numbers is read as int and 0.36 became 0
+    float $all[] = {0.0, 0.0, 0.0,  0.0, 0.0, 0.0,
+                    0.36, 0.36, 0.36,  0.36, 0.36, 0.36,
+                    0.631, 0.631, 0.631,  0.631, 0.631, 0.631,
+                    0.53327, 0.61721, 0.70112,  0.05127, 0.05127, 0.05127};
+    float $c[];
+    for ($k = 0; $k < 6; $k++) $c[$k] = $all[$i * 6 + $k];
+    return $c;
+}
+//12 gradients, soft pastel top, dark bottom (strong contrast, easy on the eyes): red, orange,
+//yellow, green, blue, indigo, violet, grey; then 4 common two-colour pairs: sunset (peach to
+//plum), ocean (teal to navy), horizon (sky to earth), studio (cool grey to near black)
+global proc float[] SETUP_BGGradientPreset(int $i){
+    float $all[] = {0.851, 0.639, 0.639,  0.420, 0.227, 0.227,
+                    0.859, 0.702, 0.561,  0.455, 0.314, 0.180,
+                    0.839, 0.788, 0.561,  0.420, 0.376, 0.188,
+                    0.659, 0.812, 0.639,  0.231, 0.384, 0.227,
+                    0.639, 0.765, 0.878,  0.184, 0.298, 0.431,
+                    0.671, 0.682, 0.859,  0.224, 0.231, 0.431,
+                    0.776, 0.659, 0.839,  0.333, 0.227, 0.400,
+                    0.710, 0.710, 0.710,  0.165, 0.165, 0.165,
+                    0.878, 0.655, 0.498,  0.290, 0.188, 0.376,
+                    0.561, 0.812, 0.784,  0.122, 0.188, 0.282,
+                    0.663, 0.784, 0.902,  0.420, 0.345, 0.251,
+                    0.604, 0.647, 0.694,  0.110, 0.122, 0.141};
+    float $c[];
+    for ($k = 0; $k < 6; $k++) $c[$k] = $all[$i * 6 + $k];
+    return $c;
+}
+//A gradient swatch: a plain button (as the Solid ones) painted top to bottom with a Qt style sheet;
+//MEL's -bgc takes one colour only. PySide2 in Maya 2018 / 2019, PySide6 in 2025+.
+global proc SETUP_GradientButtonLook(string $button, float $c[]){
+    string $sheet = "QPushButton{background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 "
+        + MAXUVC_Hex($c[0], $c[1], $c[2]) + ", stop:1 " + MAXUVC_Hex($c[3], $c[4], $c[5]) + "); border: none;}";  //no bevel: fills its cell as the Solid ones
+    python("try:\n    from shiboken6 import wrapInstance\n    from PySide6 import QtWidgets\nexcept ImportError:\n"
+        + "    from shiboken2 import wrapInstance\n    from PySide2 import QtWidgets\n"
+        + "from maya import OpenMayaUI as _omui\n"
+        + "_p = _omui.MQtUtil.findControl('" + $button + "')\n"
+        + "if _p: wrapInstance(int(_p), QtWidgets.QPushButton).setStyleSheet('" + $sheet + "')");
+}
+global proc SETUP_BGSetGradient(float $c[]){
+    displayRGBColor backgroundTop $c[0] $c[1] $c[2];
+    displayRGBColor backgroundBottom $c[3] $c[4] $c[5];
     displayPref -displayGradient true;
+}
+//Which of Maya's 4 colours is on now (-1: none)
+global proc int SETUP_BGMayaNow(){
+    float $bg[] = `displayRGBColor -q background`;
+    float $top[] = `displayRGBColor -q backgroundTop`;
+    float $bot[] = `displayRGBColor -q backgroundBottom`;
+    float $c[] = SETUP_BGMayaColors(3);
+    if (`displayPref -q -displayGradient`)
+        return (abs($top[0] - $c[0]) + abs($top[1] - $c[1]) + abs($top[2] - $c[2]) + abs($bot[0] - $c[3]) + abs($bot[1] - $c[4]) + abs($bot[2] - $c[5]) < 0.01) ? 3 : -1;
+    for ($i = 0; $i < 3; $i++){
+        $c = SETUP_BGMayaColors($i);
+        if (abs($bg[0] - $c[0]) + abs($bg[1] - $c[1]) + abs($bg[2] - $c[2]) < 0.01) return $i;
+    }
+    return -1;
+}
+//Maya Default: Maya's next colour, as before (cycleBackgroundColor). Its gradient step shows Maya's
+//default gradient (it used to show the last gradient picked here).
+global proc SETUP_BGMayaDefaultCMD(){
+    CycleBackgroundColor;
+    if (`displayPref -q -displayGradient`) SETUP_BGSetGradient(SETUP_BGMayaColors(3));
+    optionVar -sv MAX_BGMode "maya";
+    SETUP_BGShowCMD();
+}
+//One of Maya's 4 colours, clicked on the Maya Default page
+global proc SETUP_BGMayaSetCMD(int $i){
+    float $c[] = SETUP_BGMayaColors($i);
+    if ($i == 3) SETUP_BGSetGradient($c);
+    else {
+        displayRGBColor background $c[0] $c[1] $c[2];
+        displayPref -displayGradient false;
+    }
+    optionVar -iv displayViewportGradient `displayPref -q -displayGradient`;  //as Maya's cycle keeps it
+    optionVar -sv MAX_BGMode "maya";
+    SETUP_BGShowCMD();
+}
+global proc SETUP_BGModeCMD(string $mode){
+    optionVar -sv MAX_BGMode $mode;
+    displayPref -displayGradient ($mode == "gradient");
+    SETUP_BGShowCMD();
+}
+global proc SETUP_GradientPresetCMD(int $i){
+    SETUP_BGSetGradient(SETUP_BGGradientPreset($i));
+    optionVar -sv MAX_BGMode "gradient";
+    SETUP_BGShowCMD();
+}
+//The frame as the viewport is now: the mode's button lit, its page shown, colours on the buttons
+global proc SETUP_BGShowCMD(){
+    global float $gMAX_cActive[], $gMAX_bgControl[];
+    if (!`formLayout -exists SETUP_BGPagesFL`) return;
+    int $grad = `displayPref -q -displayGradient`;
+    string $mode = "";
+    if (`optionVar -exists MAX_BGMode`) $mode = `optionVar -q MAX_BGMode`;
+    if ($mode == "" || ($mode == "solid" && $grad) || ($mode == "gradient" && !$grad)) $mode = $grad ? "gradient" : "solid";
+    string $modes[] = {"maya", "solid", "gradient"};
+    string $buttons[] = {"SETUP_BGMayaBT", "SETUP_BGSolidBT", "SETUP_BGGradientBT"};
+    string $pages[] = {"SETUP_BGMayaPage", "SETUP_BGSolidPage", "SETUP_BGGradientPage"};
+    for ($i = 0; $i < 3; $i++){
+        int $on = ($modes[$i] == $mode);
+        if ($on) button -e -bgc $gMAX_cActive[0] $gMAX_cActive[1] $gMAX_cActive[2] $buttons[$i];  //the mode in use: active colour
+        else button -e -bgc $gMAX_bgControl[0] $gMAX_bgControl[1] $gMAX_bgControl[2] $buttons[$i];
+        layout -e -vis $on $pages[$i];
+    }
+    int $now = SETUP_BGMayaNow();
+    for ($i = 0; $i < 4; $i++) text -e -l (($i == $now) ? "^" : "") ("SETUP_BGMayaMark" + $i);
+    SETUP_ChangeButtonColorCMD();
+    float $top[] = `displayRGBColor -q backgroundTop`;
+    float $bot[] = `displayRGBColor -q backgroundBottom`;
+    button -e -bgc $top[0] $top[1] $top[2] BackgroundTopButton;
+    button -e -bgc $bot[0] $bot[1] $bot[2] BackgroundBottomButton;
 }
 
 

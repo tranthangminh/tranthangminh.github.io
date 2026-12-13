@@ -21,21 +21,22 @@ global proc UVMP_AlignRow()
         columnLayout -adj 1;
             iconTextButton -w 20 -i "UVEditorVAxis.png";
         setParent ..;
+        //3 x 3: edges in the middle of each side, corners (13/12) = 2 edges at once
         gridLayout -numberOfColumns 3 -cellWidthHeight 30 25;
-            text -l "";
+            UVMP_AlignButton(UVMP_Dir() + "icons/AlignUpLeft.png", "minU maxV", "to the top left corner");
             UVMP_AlignButton("UVAlignTop.png", "maxV", "to the top edge");
-            text -l "";
+            UVMP_AlignButton(UVMP_Dir() + "icons/AlignUpRight.png", "maxU maxV", "to the top right corner");
             UVMP_AlignButton("UVAlignLeft.png", "minU", "to the left edge");
             UVMP_AlignButton(UVMP_Dir() + "icons/AlignCenter.png", "center", "to the centre (U and V)");
             UVMP_AlignButton("UVAlignRight.png", "maxU", "to the right edge");
-            text -l "";
+            UVMP_AlignButton(UVMP_Dir() + "icons/AlignBottomLeft.png", "minU minV", "to the bottom left corner");
             UVMP_AlignButton("UVAlignBottom.png", "minV", "to the bottom edge");
-            text -l "";
+            UVMP_AlignButton(UVMP_Dir() + "icons/AlignBottomRight.png", "maxU minV", "to the bottom right corner");
         setParent ..;
     setParent ..;
 }
 
-//$action: minU, maxU, minV, maxV, avgU, avgV, center. One undo step.
+//$action: minU, maxU, minV, maxV, avgU, avgV, center, or a corner "minU maxV" (2 edges). One undo step.
 global proc UVMP_Align(string $action)
 {
     int $shells = (`selectMode -q -component` && `selectType -q -meshUVShell`);
@@ -63,7 +64,12 @@ global proc UVMP_AlignUVs(string $action)
         alignUV "avgU";
         alignUV "avgV";
     }
-    else alignUV $action;
+    else                                   //one edge, or a corner: its 2 edges
+    {
+        string $edges[];
+        tokenize $action " " $edges;
+        for ($e in $edges) alignUV $e;
+    }
     select -r $sel;
 }
 

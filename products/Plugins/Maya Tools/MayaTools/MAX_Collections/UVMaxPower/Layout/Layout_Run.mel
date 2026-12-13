@@ -39,11 +39,7 @@ global proc UVMP_Layout()
     global string $gUVMP_ResultBase;
     $gUVMP_Result = $msg;
     $gUVMP_ResultBase = $msg;
-    if (`tabLayout -exists UVMP_SubTabs`)       //show the result
-    {
-        tabLayout -e -selectTabIndex 1 UVMP_SubTabs;
-        optionVar -iv UVMP_SubTab 1;
-    }
+    UVMP_ShowLayoutPage("Auto");        //show the result
     UVMP_ShowResult();
     UVMP_Refresh();
     UVMP_SyncSelection(0);

@@ -12,10 +12,11 @@ global proc UVMP_LoadLooks()
     if (`exists MAX_ThemeInitCMD`) MAX_ThemeInitCMD();
     if (!`exists maxFormLayout` && `filetest -f ($base + "MAX_Collections_Widgets.mel")`)
         catchQuiet(eval("source \"" + $base + "MAX_Collections_Widgets.mel\""));
-    global float $gMAX_headerUV[], $gMAX_cGreen[], $gMAX_repeatLast[];
+    global float $gMAX_headerUV[], $gMAX_cGreen[], $gMAX_repeatLast[], $gMAX_cActive[];
     if (size($gMAX_headerUV) < 3) $gMAX_headerUV = {0.294, 0.355, 0.326};
     if (size($gMAX_cGreen) < 3) $gMAX_cGreen = {0.373, 0.678, 0.533};
     if (size($gMAX_repeatLast) < 3) $gMAX_repeatLast = {0.314, 0.314, 0.314};
+    if (size($gMAX_cActive) < 3) $gMAX_cActive = {0.322, 0.522, 0.651};       //#5285a6 active (selected) state
 }
 
 //Equal columns: MAX widgets when they are there, else attached here (one row)
@@ -53,7 +54,7 @@ global proc string UVMP_Frame(string $title, string $key)
 global proc UVMP_RepeatLook(string $button)
 {
     global float $gMAX_repeatLast[];
-    if (`exists maxButton`) catch(maxButton($button, "-repeatCorner 1"));
+    if (`exists maxButton`) catch(maxButton($button, "-repeatCorner 1 -cornerIcon MAX_Collections/UVMaxPower/icons/repeat-last.png"));
     if (size($gMAX_repeatLast) >= 3) button -e -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] $button;
 }
 
@@ -61,8 +62,25 @@ global proc UVMP_RepeatLook(string $button)
 global proc UVMP_RepeatLookIcon(string $button)
 {
     global float $gMAX_repeatLast[];
-    if (`exists maxIconTextButton`) catch(maxIconTextButton($button, "-repeatCorner 1 -bgColor repeatLast"));
+    if (`exists maxIconTextButton`) catch(maxIconTextButton($button, "-repeatCorner 1 -bgColor repeatLast -cornerIcon MAX_Collections/UVMaxPower/icons/repeat-last.png"));
     else if (size($gMAX_repeatLast) >= 3) iconTextButton -e -bgc $gMAX_repeatLast[0] $gMAX_repeatLast[1] $gMAX_repeatLast[2] $button;
+}
+
+//Icon + text on an iconTextButton: $icon is one of Maya's icons (e.g. "polySoftEdge.png") or a file.
+//An icon this Maya does not have (older versions): the button keeps its text only.
+global proc UVMP_ButtonIcon(string $button, string $icon)
+{
+    if ($icon == "") return;
+    if (!`filetest -f $icon` && !size(`resourceManager -nameFilter $icon`)) return;
+    iconTextButton -e -style "iconAndTextHorizontal" -i $icon $button;
+}
+
+//Two of Maya's icons on the diagonal ($first top left, $second bottom right) as one icon file in
+//Maya's temp folder (UVMaxPower_Core.icon_pair). "" when one is missing.
+global proc string UVMP_IconPair(string $name, string $first, string $second)
+{
+    string $path = `internalVar -userTmpDir` + "UVMP_" + $name + ".png";
+    return UVMP_Python("icon_pair('" + $first + "', '" + $second + "', r'" + $path + "')");
 }
 
 //Option row like BakeSet Name of MAX Collections: label on its own (left), the control fills the
@@ -279,6 +297,7 @@ global proc UVMP_MapSave()
     optionVar -iv UVMP_Padding (UVMP_Padding(0));
     optionVar -iv UVMP_Margin (UVMP_Padding(1));
     UVMP_MoveSnapFollow();      //Layout tab: the Move tool's step is the Shell padding
+    if (`exists MAXUVC_MayaFollow`) MAXUVC_MayaFollow();    //UV Checker > Maya Checker: size = map / padding
     UVMP_InfoLater();
     UVMP_TexelLater();
 }
@@ -341,13 +360,14 @@ global proc UVMP_UI()
     columnLayout -adj 1 -rowSpacing 2 UVMP_TopCL;
         UVMP_MapRow();          //Map size / Shell padding / Tile padding for every tab
         separator -h 8 -style "in";
-        string $annKey = "\nAlt+Shift+G turns both boxes off, and back on as they were (Hotkey Editor: Custom Scripts, UVMaxPower_ToggleAutoSelect).";
+        string $annKey = "\nThe hotkey below turns both boxes off, and back on as they were.";
         checkBox -l "Select + move whole Group / Pin" -v (UVMP_OptInt("AutoSelect", 1)) -cc "UVMP_SaveOptions"
             -ann ("On: picking one shell of a group / pin picks all its shells, unpicking one unpicks them all; Layout, Unstack, Align and Snap to Padding move the group as one block. Off: every shell on its own (only its row lights up)." + $annKey)
             UVMP_AutoSelectCB;
         checkBox -l "Select + move whole Auto Group Overlapping" -v (UVMP_OptInt("AutoSelectStack", 1)) -cc "UVMP_SaveOptions"
             -ann ("On: shells that really lie on top of each other (a stack; touching does not count) are one block: picking one picks them all (also across meshes shown in the UV Editor); Layout, Align and Snap to Padding move them together, Check Padding does not report them. Off: every shell on its own." + $annKey)
             UVMP_AutoStackCB;
+        UVMP_HotkeyRow();       //Toggle Select + Move: <key>  [Change]
     setParent ..;
     tabLayout -scr 1 -cr 1 -mcw 290 -sc "UVMP_TabChanged" UVMP_Tabs;
 
@@ -379,10 +399,13 @@ global proc UVMP_UI()
     string $names[] = UVMP_TabNames();
     for ($i = 0; $i < size($names); $i++)       //a label shows "&&" as "&"
         tabLayout -e -tabLabelIndex ($i + 1) (substituteAllString($names[$i], "&", "&&")) UVMP_Tabs;
-    tabLayout -e -tabLabelIndex 1 "Layout Result" -tabLabelIndex 2 "Selection Info" UVMP_SubTabs;
+    string $pages[] = UVMP_LayoutPages();
+    for ($i = 0; $i < size($pages); $i++) tabLayout -e -tabLabelIndex ($i + 1) $pages[$i] UVMP_SubTabs;
     UVMP_ShowTab(UVMP_SavedTab());
-    int $sub = UVMP_OptInt("SubTab", 1);
-    if ($sub >= 1 && $sub <= 2) tabLayout -e -selectTabIndex $sub UVMP_SubTabs;
+    if (`optionVar -exists UVMP_SubTab`) optionVar -remove UVMP_SubTab;     //before 13/12: Result / Info
+    string $page = "Manual";
+    if (`optionVar -exists UVMP_LayoutPage`) $page = `optionVar -q UVMP_LayoutPage`;
+    UVMP_ShowLayoutPage($page);
     UVMP_TabHeight("UVMP_Tabs", 1);
     UVMP_TabHeight("UVMP_SubTabs", 1);
     optionMenu -e -sl (UVMP_OptInt("Step", 1)) UVMP_StepOM;
@@ -400,6 +423,7 @@ global proc UVMP_UI()
     UVMP_TxRatioLabel();
     UVMP_TexelLater();
     UVMP_HotkeySetup();             //Alt+Shift+G, once per hotkey set (GroupPin/GroupPin_Hotkey.mel)
+    UVMP_HotkeyShow();              //the key on the line under the two boxes
     UVMP_MoveSnapFollow();          //Layout tab: Move snaps to the padding grid
     scriptJob -uiDeleted UVMP_MainForm "UVMP_MoveSnapClosed";
     //follow the scene while the panel is open (the jobs die with the panel)

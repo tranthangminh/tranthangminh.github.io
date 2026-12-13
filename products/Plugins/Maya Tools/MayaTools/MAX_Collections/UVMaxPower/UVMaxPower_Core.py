@@ -307,6 +307,32 @@ def _qt():
     return QtWidgets, (lambda ptr, cls: wrapInstance(to_int(ptr), cls))
 
 
+def icon_pair(first, second, path, size=32):
+    """One button icon from two of Maya's icons (resource names, e.g. 'polyCutUV.png'), drawn on the
+    diagonal: `first` top left, `second` bottom right, each 2/3 of the square. Drawn from this Maya's
+    own icons each time the panel is made, saved as PNG at `path`. Returns path, "" when a Maya icon
+    is missing or there is no Qt (the button then keeps its text only)."""
+    try:
+        from PySide6 import QtCore, QtGui
+    except ImportError:
+        try:
+            from PySide2 import QtCore, QtGui
+        except ImportError:
+            return ""
+    a, b = QtGui.QPixmap(":/" + first), QtGui.QPixmap(":/" + second)
+    if a.isNull() or b.isNull():
+        return ""
+    part = int(round(size * 2 / 3.0))
+    image = QtGui.QImage(size, size, QtGui.QImage.Format_ARGB32)
+    image.fill(QtCore.Qt.transparent)
+    painter = QtGui.QPainter(image)
+    painter.setRenderHint(QtGui.QPainter.SmoothPixmapTransform)
+    painter.drawPixmap(QtCore.QRect(0, 0, part, part), a)
+    painter.drawPixmap(QtCore.QRect(size - part, size - part, part, part), b)
+    painter.end()
+    return path if image.save(path, "PNG") else ""
+
+
 def one_line_labels(names):
     """Text controls (names) that stay ONE line and never ask the panel for width. Word wrap off: a
     wrapping label reports the height it would need at its smallest width (30-45 px for 18 px rows,

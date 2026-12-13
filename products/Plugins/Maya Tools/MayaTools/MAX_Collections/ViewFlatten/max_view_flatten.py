@@ -254,7 +254,7 @@ def open_view_flatten(*args):
         mel.eval('if (!`exists maxIconTextButton`) source "%sscripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel";'
                  % cmds.internalVar(userAppDir=True))
         for b in marks:
-            mel.eval('maxIconTextButton("%s", "-repeatCorner 1");' % b)
+            mel.eval('maxIconTextButton("%s", "-repeatCorner 1 -cornerIcon MAX_Collections/ViewFlatten/repeat-last.png");' % b)
     except Exception:
         pass
     cmds.showWindow(WINDOW)

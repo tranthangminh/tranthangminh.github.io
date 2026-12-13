@@ -1,7 +1,8 @@
 //UV Max Power - hotkey Alt+Shift+G: both check boxes at the top of the panel (Select + move whole
 //Group / Pin, ... Auto Group Overlapping) off, and back on as they were.
 //The command is the runTimeCommand UVMaxPower_ToggleAutoSelect, so the key can be changed in the
-//Hotkey Editor (Custom Scripts). Not Alt+Shift+A: every Maya has a Fluids command on it.
+//Hotkey Editor (Custom Scripts) or with [Change] under the two boxes. Not Alt+Shift+A: every Maya has
+//a Fluids command on it.
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
 global proc UVMP_ToggleAutoSelect()
@@ -64,11 +65,191 @@ global proc UVMP_HotkeySetup()
         warning "UV Max Power: Alt+Shift+G not set, the Maya_Default hotkey set is locked. Make your own set in the Hotkey Editor and open this panel again.";
         return;
     }
+    if (!UVMP_HotkeyPut("G", 2)) warning "UV Max Power: Alt+Shift+G could not be set, see Script Editor.";
+    else UVMP_Status("hotkey Alt+Shift+G: auto select off / on.");
+}
+
+//---------------------------------------------------------------- the key shown and changed in the panel
+//The hotkey set is the one place the key is kept: the panel looks it up (UVMP_HotkeyFind), so a key
+//changed in Maya's Hotkey Editor shows too. $mods: 1 = Ctrl, 2 = Alt (both = 3). Shift = a letter
+//in upper case, as Maya writes it.
+
+global proc string UVMP_HotkeyFlags(int $mods)
+{
+    return ((($mods % 2) ? " -ctl" : "") + (($mods / 2) ? " -alt" : ""));
+}
+
+//"Ctrl+Alt+Shift+G"
+global proc string UVMP_HotkeyText(string $key, int $mods)
+{
+    string $t = (($mods % 2) ? "Ctrl+" : "") + (($mods / 2) ? "Alt+" : "");
+    if (size($key) == 1 && `gmatch $key "[A-Z]"`) $t += "Shift+";
+    return ($t + toupper($key));
+}
+
+//The name command on $key with $mods now ("" when none)
+global proc string UVMP_HotkeyOn(string $key, int $mods)
+{
+    string $got = "";
+    //queried with the key as the object (hotkey -q -k ... is refused)
+    catchQuiet($got = eval("hotkey -q" + UVMP_HotkeyFlags($mods) + " -n \"" + $key + "\""));
+    return $got;
+}
+
+//Where the command is in the current hotkey set: "key mods" ("" = no key). The last place found is
+//tried first (optionVar UVMP_HotkeyAt), else every letter / digit / F key with every modifier.
+global proc string UVMP_HotkeyFind()
+{
+    string $name = "UVMaxPower_ToggleAutoSelectNameCommand";
+    if (`optionVar -exists UVMP_HotkeyAt`)
+    {
+        string $at[];
+        string $was = `optionVar -q UVMP_HotkeyAt`;
+        tokenize $was " " $at;
+        if (size($at) == 2 && UVMP_HotkeyOn($at[0], int($at[1])) == $name) return ($at[0] + " " + $at[1]);
+    }
+    string $keys[];
+    string $abc = "abcdefghijklmnopqrstuvwxyz";
+    for ($i = 1; $i <= 26; $i++)
+    {
+        string $c = `substring $abc $i $i`;
+        $keys[size($keys)] = $c;
+        $keys[size($keys)] = toupper($c);
+    }
+    for ($i = 0; $i <= 9; $i++) $keys[size($keys)] = $i + "";
+    for ($i = 1; $i <= 12; $i++) $keys[size($keys)] = "F" + $i;
+    for ($k in $keys)
+        for ($m = 0; $m < 4; $m++)
+            if (UVMP_HotkeyOn($k, $m) == $name)
+            {
+                optionVar -sv UVMP_HotkeyAt ($k + " " + $m);
+                return ($k + " " + $m);
+            }
+    return "";
+}
+
+//Put the command on $key + $mods (the key it had before is freed). 0 when Maya refused.
+global proc int UVMP_HotkeyPut(string $key, int $mods)
+{
+    string $cmd = "UVMaxPower_ToggleAutoSelect";
     string $name = $cmd + "NameCommand";
-    if (catch(`nameCommand -annotation $ann -command $cmd $name`) || catch(`hotkey -keyShortcut "G" -altModifier -name $name`))
-        warning "UV Max Power: Alt+Shift+G could not be set, see Script Editor.";
+    string $old = UVMP_HotkeyFind();
+    if (catch(`nameCommand -annotation "UV Max Power: auto select off / on" -command $cmd $name`)) return 0;
+    if ($old != "")
+    {
+        string $at[];
+        tokenize $old " " $at;
+        catch(eval("hotkey -k \"" + $at[0] + "\"" + UVMP_HotkeyFlags(int($at[1])) + " -n \"\""));
+    }
+    if (catch(eval("hotkey -k \"" + $key + "\"" + UVMP_HotkeyFlags($mods) + " -n \"" + $name + "\""))) return 0;
+    optionVar -sv UVMP_HotkeyAt ($key + " " + $mods);
+    UVMP_HotkeyShow();
+    return 1;
+}
+
+//The line under the two check boxes: "Toggle Select + Move: <key>", and [Change]
+global proc UVMP_HotkeyRow()
+{
+    rowLayout -nc 2 -adj 1 -cat 1 "left" 2;
+        text -l "Toggle Select + Move:" -al "left" -h 20 -fn "obliqueLabelFont" -ann "Hotkey: turns both boxes above off, and back on as they were. Also in Maya's Hotkey Editor: Custom Scripts, UVMaxPower_ToggleAutoSelect." UVMP_HotkeyTX;
+        button -l "Change" -w 60 -h 20 -c "UVMP_HotkeyWindow" -ann "Pick another key for it" UVMP_HotkeyBT;
+    setParent ..;
+    string $one[] = {"UVMP_HotkeyTX"};
+    UVMP_OneLine($one);
+}
+
+global proc UVMP_HotkeyShow()
+{
+    string $where = "none";
+    string $at[];
+    string $found = UVMP_HotkeyFind();
+    tokenize $found " " $at;
+    if (size($at) == 2) $where = UVMP_HotkeyText($at[0], int($at[1]));
+    string $l = "Toggle Select + Move: " + $where;
+    if (`text -exists UVMP_HotkeyTX`) text -e -l $l UVMP_HotkeyTX;
+    if (`text -exists UVMP_HotkeyNowTX`) text -e -l ("Now: " + $where) UVMP_HotkeyNowTX;
+}
+
+//Small window: Ctrl / Alt / Shift + a key, Set or Remove
+global proc UVMP_HotkeyWindow()
+{
+    if (`window -exists UVMP_HotkeyWin`) deleteUI UVMP_HotkeyWin;
+    string $at[];
+    string $found = UVMP_HotkeyFind();
+    tokenize $found " " $at;
+    string $key = size($at) == 2 ? $at[0] : "G";
+    int $mods = size($at) == 2 ? int($at[1]) : 2;
+    int $shift = size($key) == 1 && `gmatch $key "[A-Z]"`;
+    window -t "UV Max Power hotkey" -rtf 1 -s 0 UVMP_HotkeyWin;
+    columnLayout -adj 1 -rowSpacing 6 -cat "both" 8;
+        separator -h 4 -style "none";
+        text -l "Auto select off / on (both boxes at the top)" -al "left";
+        text -l "" -al "left" UVMP_HotkeyNowTX;
+        rowLayout -nc 4 -cw4 50 50 56 60;
+            checkBox -l "Ctrl" -v ($mods % 2) UVMP_HkCtrlCB;
+            checkBox -l "Alt" -v ($mods / 2) UVMP_HkAltCB;
+            checkBox -l "Shift" -v $shift -ann "With a letter only" UVMP_HkShiftCB;
+            textField -w 56 -tx (toupper($key)) -ann "A letter, a digit or F1 to F12" UVMP_HkKeyTF;
+        setParent ..;
+        rowLayout -nc 3 -cw3 80 80 80;
+            button -l "Set" -w 78 -c "UVMP_HotkeySet";
+            button -l "Remove" -w 78 -c "UVMP_HotkeyRemove";
+            button -l "Close" -w 78 -c "deleteUI UVMP_HotkeyWin";
+        setParent ..;
+        separator -h 4 -style "none";
+    setParent ..;
+    UVMP_HotkeyShow();
+    showWindow UVMP_HotkeyWin;
+}
+
+global proc UVMP_HotkeySet()
+{
+    string $set = `hotkeySet -q -current`;
+    if ($set == "Maya_Default")
+    {
+        confirmDialog -t "UV Max Power" -m "The Maya_Default hotkey set is locked.\nMake your own set in the Hotkey Editor first." -b "OK";
+        return;
+    }
+    string $key = strip(`textField -q -tx UVMP_HkKeyTF`);
+    int $shift = `checkBox -q -v UVMP_HkShiftCB`;
+    if (`gmatch $key "[a-zA-Z]"`) $key = $shift ? toupper($key) : tolower($key);
+    else if (`gmatch $key "[0-9]"` || `gmatch (toupper($key)) "F[1-9]"` || `gmatch (toupper($key)) "F1[0-2]"`)
+    {
+        $key = toupper($key);
+        if ($shift)
+        {
+            confirmDialog -t "UV Max Power" -m "Shift works with a letter only." -b "OK";
+            return;
+        }
+    }
     else
-        UVMP_Status("hotkey Alt+Shift+G: auto select off / on.");
+    {
+        confirmDialog -t "UV Max Power" -m "Type one letter, one digit or F1 to F12." -b "OK";
+        return;
+    }
+    int $mods = `checkBox -q -v UVMP_HkCtrlCB` + 2 * `checkBox -q -v UVMP_HkAltCB`;
+    string $name = "UVMaxPower_ToggleAutoSelectNameCommand";
+    string $has = UVMP_HotkeyOn($key, $mods);
+    if ($has != "" && $has != $name)
+    {
+        string $what = $has;
+        catchQuiet($what = `nameCommand -q -ann $has`);
+        if ($what == "") $what = $has;
+        if (`confirmDialog -t "UV Max Power" -m (UVMP_HotkeyText($key, $mods) + " already runs:\n" + $what + "\n\nUse it for UV Max Power instead?")
+            -b "Replace" -b "Cancel" -db "Cancel" -cb "Cancel"` != "Replace") return;
+    }
+    if (UVMP_HotkeyPut($key, $mods)) UVMP_Status("hotkey " + UVMP_HotkeyText($key, $mods) + ": auto select off / on.");
+    else warning "UV Max Power: the key could not be set, see Script Editor.";
+}
+
+global proc UVMP_HotkeyRemove()
+{
+    string $at[];
+    string $found = UVMP_HotkeyFind();
+    tokenize $found " " $at;
+    if (size($at) == 2) catch(eval("hotkey -k \"" + $at[0] + "\"" + UVMP_HotkeyFlags(int($at[1])) + " -n \"\""));
+    UVMP_HotkeyShow();
+    UVMP_Status("hotkey removed (auto select off / on).");
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

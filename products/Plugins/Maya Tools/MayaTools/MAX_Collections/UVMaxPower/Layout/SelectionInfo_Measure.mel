@@ -28,7 +28,7 @@ global proc UVMP_InfoLater()
     if ($gUVMP_InfoPending) return;
     if (!`tabLayout -exists UVMP_Tabs` || !`tabLayout -exists UVMP_SubTabs`) return;
     if (!`checkBox -exists UVMP_InfoAutoCB`) return;
-    if (!UVMP_TabIs("Layout") || `tabLayout -q -selectTabIndex UVMP_SubTabs` != 2) return;
+    if (!UVMP_TabIs("Layout") || !UVMP_LayoutPageIs("Manual")) return;
     if (!`checkBox -q -v UVMP_InfoAutoCB`) return;
     $gUVMP_InfoPending = 1;
     evalDeferred -lowestPriority "UVMP_InfoRun()";

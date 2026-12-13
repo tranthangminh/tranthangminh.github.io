@@ -50,20 +50,27 @@ global proc UVMP_TexelAfter()
 }
 
 //---------------------------------------------------------------- check
-//The 13 colours of the heatmap (MAXUVC_HeatHex), each with the percent of Base in its middle (90 =
-//85-95%), on two lines: $line 0 = below 5% to 60%, 1 = 70% to 115%+
-global proc string UVMP_TexelLegendLine(int $line)
+//The 13 colours of the heatmap (MAXUVC_HeatHex) as a legend: a row of colour cells, under each one
+//the percent of Base in its middle (90 = 85-95%) in a small font. Equal columns that follow the
+//panel's width (UVMP_Row); the numbers never widen it (UVMP_OneLine).
+global proc UVMP_TexelLegend(string $ann)
 {
-    string $l = "";
-    int $first = $line ? 7 : 0;
-    int $last = $line ? MAXUVC_HeatBands() - 1 : 6;
-    for ($b = $first; $b <= $last; $b++)
+    int $n = MAXUVC_HeatBands();
+    string $form = `formLayout UVMP_TexelLegendFL`;
+    for ($b = 0; $b < $n; $b++)
     {
-        string $from = ($b == 0) ? "&lt;5" : (($b == MAXUVC_HeatBands() - 1) ? "115+" : ($b * 10 + ""));
-        $l += "<font color=\"" + MAXUVC_HeatHex($b) + "\">&#9632;</font>" + $from + " ";
+        float $c[] = MAXUVC_HeatColor($b);
+        text -l "" -h 12 -bgc $c[0] $c[1] $c[2] -ann $ann;
     }
-    if ($line) $l += " %";        //short: fits the narrowest panel ("of Base Texel" in the tooltip)
-    return $l;
+    string $numbers[];
+    for ($b = 0; $b < $n; $b++)
+    {
+        string $mid = ($b == 0) ? "<5" : (($b == $n - 1) ? "115+" : ($b * 10 + ""));
+        $numbers[$b] = `text -l $mid -al "center" -h 14 -font "smallPlainLabelFont" -ann $ann`;
+    }
+    setParent ..;
+    UVMP_Row($form, $n);
+    UVMP_OneLine($numbers);
 }
 
 //Range: from / to percent of Base (remembered)

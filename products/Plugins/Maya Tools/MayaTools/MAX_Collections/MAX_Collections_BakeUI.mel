@@ -11,19 +11,20 @@ global proc MAX_BakeTabUI()
         catch(maxColumnLayout($tabStrip3, "-topStrip cRedOrange")); //tab color strip, stays on top while scrolling
         ////////////////////////////////////////////////////////
         //3 collapsable groups (no sub tabs), each remembers if it is open
-        frameLayout -l "Tools" -cll 1 -cl `optionVar -q "MAX_BakeCollapsed_Tools"` -bgc $gMAX_headerBake[0] $gMAX_headerBake[1] $gMAX_headerBake[2] -cc "optionVar -iv MAX_BakeCollapsed_Tools 1" -ec "optionVar -iv MAX_BakeCollapsed_Tools 0";
-    	    gridLayout -numberOfColumns 3 -cellWidthHeight 92 50;
-                iconTextButton -l "Swap\nTool" 
+        //Tools: as Model > Tools (icon on top, text under, 70 px, 3 columns that follow the width)
+        MAX_CollapseFrameCMD("Tools", "MAX_BakeCollapsed_Tools", $gMAX_headerBake);
+            string $bakeTools = `formLayout`;
+                iconTextButton -h 70 -l "Swap\nTool"
                     -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/SwapTool.mel\\\"\")"
-                    -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/SwapTool.png") -style "iconAndTextHorizontal" -ann "";
-                iconTextButton -l "Assign\nTextures" 
+                    -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/SwapTool.png") -style "iconAndTextVertical" -ann "";
+                iconTextButton -h 70 -l "Assign\nTextures"
                     -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.mel\\\"\")"
-                    -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.png") -style "iconAndTextHorizontal" -ann "";
-            setParent ..;
+                    -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.png") -style "iconAndTextVertical" -ann "";
+            setParent ..; maxFormLayout($bakeTools, "-columns 3 -responsive 72"); //columns follow the width
+        setParent ..;
         setParent ..;
         ////////////////////////////////////////////////////////
-        frameLayout -l "LNB (Lan Ngo Bake)" -cll 1 -cl `optionVar -q "MAX_BakeCollapsed_LNB"` -bgc $gMAX_headerBake[0] $gMAX_headerBake[1] $gMAX_headerBake[2] -cc "optionVar -iv MAX_BakeCollapsed_LNB 1" -ec "optionVar -iv MAX_BakeCollapsed_LNB 0";
-    	    columnLayout -adj 1;
+        MAX_CollapseFrameCMD("LNB (Lan Ngo Bake)", "MAX_BakeCollapsed_LNB", $gMAX_headerBake);
                 rowLayout -nc 2 -adj 2;
                     text -l "BakeSet Name:";
                     textField -w 150 -h 35 -tx "BakeSet_#" BakeSetName;
@@ -45,8 +46,7 @@ separator -h 20 -style "in";
             setParent ..;
         setParent ..;
         ////////////////////////////////////////////////////////
-        frameLayout -l "LODs" -cll 1 -cl `optionVar -q "MAX_BakeCollapsed_LODs"` -bgc $gMAX_headerBake[0] $gMAX_headerBake[1] $gMAX_headerBake[2] -cc "optionVar -iv MAX_BakeCollapsed_LODs 1" -ec "optionVar -iv MAX_BakeCollapsed_LODs 0";
-        columnLayout -adj 1;
+        MAX_CollapseFrameCMD("LODs", "MAX_BakeCollapsed_LODs", $gMAX_headerBake);
             rowColumnLayout -nc 2 -adj 1 -bgc $gMAX_bgTertiary[0] $gMAX_bgTertiary[1] $gMAX_bgTertiary[2];
                 text -h 30 -fn "boldLabelFont" -l "Caculate LODs\nbase on" BaseonText;
                 radioButtonGrp -numberOfRadioButtons 2 -cw3 0 50 75 -sl 1

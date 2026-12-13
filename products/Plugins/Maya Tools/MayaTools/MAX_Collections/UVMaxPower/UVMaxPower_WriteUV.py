@@ -73,12 +73,13 @@ def _runs(ids):
     return [tuple(r) for r in out]
 
 
-def apply_uvs(new_uvs, old_pos):
-    """Write {mesh: {uv: (u, v)}} as ONE undo step, without growing the history per cluster:
+def apply_uvs(new_uvs, old_pos, name="UV Max Power layout"):
+    """Write {mesh: {uv: (u, v)}} as ONE undo step (named name), without growing the history per
+    cluster:
     - mesh with history: one polyTweakUV node (made by a zero polyEditUV), offsets set per UV.
       Edits written straight into a shape with history are lost when the file is reopened.
     - mesh without history: the uvMaxPowerSetUVs plugin command (MFnMesh.setUVs + undo)."""
-    cmds.undoInfo(openChunk=True, chunkName="UV Max Power layout")
+    cmds.undoInfo(openChunk=True, chunkName=name)
     try:
         for mesh, table in new_uvs.items():
             if not table:

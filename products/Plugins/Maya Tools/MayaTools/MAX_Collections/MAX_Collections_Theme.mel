@@ -21,7 +21,7 @@ global proc MAX_ThemeInitCMD(){
     global float $gMAX_cCyan[];         $gMAX_cCyan         = {0.282, 0.667, 0.710}; //#48aab5 general tools
     global float $gMAX_cBlue[];         $gMAX_cBlue         = {0.471, 0.584, 0.812}; //#7895cf info, capture
     global float $gMAX_cPurple[];       $gMAX_cPurple       = {0.682, 0.616, 0.851}; //#ae9dd9 secondary
-    global float $gMAX_cActive[];       $gMAX_cActive       = {0.263, 1.000, 0.639}; //#43ffa3 selected / active state
+    global float $gMAX_cActive[];       $gMAX_cActive       = {0.322, 0.522, 0.651}; //#5285a6 selected / active state (was #43ffa3 before 13/12)
 
     //Palette mixed 20% over the panel
     global float $gMAX_cRedBg[];        $gMAX_cRedBg        = {0.402, 0.289, 0.292};
@@ -34,7 +34,7 @@ global proc MAX_ThemeInitCMD(){
     global float $gMAX_cPurpleBg[];     $gMAX_cPurpleBg     = {0.356, 0.343, 0.390};
 
     //Group header (frameLayout) background, one per main tab. Change a tab's color here only.
-    global float $gMAX_headerSetup[];   $gMAX_headerSetup   = $gMAX_bgTertiary;
+    global float $gMAX_headerSetup[];   $gMAX_headerSetup   = $gMAX_cBlueBg;      //blue (was bgTertiary grey before 13/12)
     global float $gMAX_headerModel[];   $gMAX_headerModel   = $gMAX_cOrangeBg;
     global float $gMAX_headerBake[];    $gMAX_headerBake    = $gMAX_cRedOrangeBg;
     global float $gMAX_headerUV[];      $gMAX_headerUV      = $gMAX_cGreenBg;

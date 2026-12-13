@@ -527,7 +527,7 @@ def _mark_repeat(buttons):
         mel.eval('if (!`exists maxButton`) source "%sscripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel";'
                  % cmds.internalVar(userAppDir=True))
         for b in buttons:
-            mel.eval('maxButton("%s", "-repeatCorner 1");' % b)
+            mel.eval('maxButton("%s", "-repeatCorner 1 -cornerIcon MAX_Collections/LoopRebuild/repeat-last.png");' % b)
     except Exception:
         pass
 
@@ -594,22 +594,26 @@ def open_loop_rebuild(*args):
     _form_rows(form, [(24, [(le, 0, 20, 0, 4), (F_TARGET, 20, 50, 0, half), (bo, 50, 75, half, 0),
                             (bs, 75, 100, 1, 0)], 0)])
 
-    # Relative: each loop from its own count (15 / 8 / 9, -1 -> 14 / 7 / 8). 7 equal buttons, 0 in the
-    # middle, a note about 0 under them; a line above, the Settings header below.
+    # Relative: each loop from its own count (15 / 8 / 9, -1 -> 14 / 7 / 8). 7 equal buttons, Respace (0,
+    # orange text) in the middle, a note about it under them; a line above, the Settings header below.
     cmds.separator(style='in', h=6)
-    form = cmds.formLayout(nd=700)
+    # Respace is wider (its word + the repeat corner icon); the step buttons share the rest
+    widths = [160 if d == 0 else 100 for d in DELTAS]
+    form = cmds.formLayout(nd=sum(widths))
     lm = cmds.text(l=u'Relative \u2212', al='left', fn='smallPlainLabelFont', h=16)
     lp = cmds.text(l='Relative +', al='right', fn='smallPlainLabelFont', h=16)
-    db = [cmds.button('MAXLR_d%d' % j, l=('%+d' % d if d else '0').replace('-', u'\u2212'), h=24, bgc=again, c=_ui_delta(d),
+    db = [cmds.button('MAXLR_d%d' % j, l=('%+d' % d if d else 'Respace').replace('-', u'\u2212'), h=24, bgc=again, c=_ui_delta(d),
                       ann=('Every selected loop %s %d edge%s from its own count (one undo step, G repeats it)'
                            % ('loses' if d < 0 else 'gains', abs(d), '' if abs(d) == 1 else 's')) if d else
                           'Every loop keeps its edge count, only its edges are spaced again (Even / Smart '
                           'Spacing, or the shape picked below). G repeats it')
           for j, d in enumerate(DELTAS)]
-    l0 = cmds.text(l='0 = same edge count, only re-spaces the edges', al='center', fn='smallPlainLabelFont', h=16)
+    l0 = cmds.text(l='Respace = same edge count, only re-spaces the edges', al='center', fn='smallPlainLabelFont', h=16)
     cmds.setParent('..')
-    cells = [(b, j * 100, j * 100 + 100, 1 if j else 0, 0) for j, b in enumerate(db)]
-    _form_rows(form, [(16, [(lm, 0, 350, 0, 0), (lp, 350, 700, 0, 0)], 0), (24, cells, 2), (16, [(l0, 0, 700, 0, 0)], 1)])
+    edges = [sum(widths[:j]) for j in range(len(widths) + 1)]
+    cells = [(b, edges[j], edges[j + 1], 1 if j else 0, 0) for j, b in enumerate(db)]
+    mid, full = edges[-1] // 2, edges[-1]
+    _form_rows(form, [(16, [(lm, 0, mid, 0, 0), (lp, mid, full, 0, 0)], 0), (24, cells, 2), (16, [(l0, 0, full, 0, 0)], 1)])
     form = cmds.formLayout()
     ld = cmds.text(l=u'\u00b1 Edges', al='right', h=24)
     cmds.intField(F_DELTA, v=-1, h=24, ec=_ui_delta_enter,
@@ -661,6 +665,7 @@ def open_loop_rebuild(*args):
     cmds.text(l='More products: <a href="https://%s" style="color:%s">%s</a>'
                 % (PRODUCTS, _hex(_token('cOrange', ORANGE)), PRODUCTS), hl=True, al='center', h=22, ann='Open the website')
     _mark_repeat([B_OK, B_OK_DELTA] + ['MAXLR_d%d' % j for j in range(len(DELTAS))])
+    _text_color('MAXLR_d%d' % DELTAS.index(0), _token('cOrange', ORANGE))   # Respace: orange text
     cmds.showWindow(WINDOW)
     cmds.scriptJob(e=['SelectionChanged', _ui_refresh], parent=WINDOW)
     cmds.scriptJob(e=['Undo', _ui_refresh], parent=WINDOW)

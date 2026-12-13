@@ -212,6 +212,17 @@ global proc MAX_WidgetsLoadCMD(){
     if (`exists maxFormLayout`) return;
     eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/MAX_Collections_Widgets.mel\"");
 }
+//COLLAPSABLE GROUP of a main tab (Model, UV, Bake): a frameLayout with the tab's header colour that
+//remembers if it is open (optionVar $var = 1 while closed). Inside: a columnLayout, so the rows
+//touch as before (a frameLayout alone puts 7 px between its children). Close it with 2 setParent.
+global proc string MAX_CollapseFrameCMD(string $label, string $var, float $c[]){
+    int $closed = 0;
+    if (`optionVar -exists $var`) $closed = `optionVar -q $var`;
+    string $frame = `frameLayout -l $label -cll 1 -cl $closed -bgc $c[0] $c[1] $c[2]
+        -cc ("optionVar -iv " + $var + " 1") -ec ("optionVar -iv " + $var + " 0")`;
+    columnLayout -adj 1;
+    return $frame;
+}
 //SUB TABS (switch tabs inside a main tab): label the tabs and reopen the last used one
 global proc MAX_SubTabChangedCMD(string $tabLayoutName){
     optionVar -intValue ("MAX_SubTab_" + $tabLayoutName) `tabLayout -q -selectTabIndex $tabLayoutName`;
