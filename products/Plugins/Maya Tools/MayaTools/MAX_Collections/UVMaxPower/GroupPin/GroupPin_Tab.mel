@@ -42,16 +42,39 @@ global proc UVMP_GroupPinTab()
                 -ann "Click to switch: lists and overlap check select whole UV shells, or the UV vertices of those shells"
                 UVMP_SelectAsBT;
         UVMP_RowEnd("");
-        UVMP_SetBlock("group", "Groups", 140);
-        UVMP_SetBlock("pin", "Pins", 90);
+        //Auto Group Overlapping first (16/12), the info icon says which shells it puts together
         UVMP_Frame("Auto Group Overlapping", "Frame_auto");
             columnLayout -adj 1 -rowSpacing 2;
                 //whether they move as one block: the check box at the top of the panel
-                button -h 24 -l "Select overlapping shells" -c "UVMP_ShowOverlaps"
-                    -ann "Select the shells that really lie on top of each other (touching does not count): the stacks 'Select + move whole Auto Group Overlapping' keeps together";
+                rowLayout -nc 2 -adj 1 -cw 2 28;
+                    button -h 24 -l "Select overlapping shells" -c "UVMP_ShowOverlaps"
+                        -ann "Select the shells laid on each other on purpose (the same shape stacked, or a shell wholly inside a bigger one): the blocks 'Select + move whole Auto Group Overlapping' keeps together. Shells that only partly overlap are not selected (the Check tab, Overlap, finds them).";
+                    iconTextButton -w 24 -h 24 -st "iconOnly" -i "info.png" -c "UVMP_AutoGroupInfo"
+                        -ann "Which shells Auto Group Overlapping puts together (click)";
+                setParent ..;
             setParent ..;
         setParent ..;
+        UVMP_SetBlock("group", "Groups", 140);
+        UVMP_SetBlock("pin", "Pins", 90);
     setParent ..;
+}
+
+//The info icon of Auto Group Overlapping: what it puts together, what not, where it is used
+global proc UVMP_AutoGroupInfo()
+{
+    confirmDialog -title "Auto Group Overlapping" -button "OK" -defaultButton "OK" -cancelButton "OK" -dismissString "OK"
+        -message ("Shells laid on each other ON PURPOSE become one block (also across meshes):\n"
+        + "  - the same shape stacked: a copy (or its mirror) on top of it, less than 1% of its size off\n"
+        + "    (what Stack Similar makes);\n"
+        + "  - a shell wholly inside the outline of a bigger one: on its faces or in one of its holes,\n"
+        + "    and clearly smaller (under 95% of its area).\n\n"
+        + "Not put together (a slip):\n"
+        + "  - a shell only partly on another one (part of it sticks out of the outline);\n"
+        + "  - two different shapes of about the same size on each other.\n"
+        + "The Check tab, row Overlap, finds those.\n\n"
+        + "On / off: the check box 'Select + move whole Auto Group Overlapping' at the top of the panel.\n"
+        + "Used by: picking (one shell picks its whole block), Layout, Fit into Free Space, Align,\n"
+        + "Snap to Padding. Unstack always keeps them together.");
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

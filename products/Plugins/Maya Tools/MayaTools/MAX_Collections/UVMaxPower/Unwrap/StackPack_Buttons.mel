@@ -4,19 +4,31 @@
 //STACK / PACK frame, one undo step each; the selection stays. Same code as the Auto Unwrap steps:
 //  "unstack" = step 12: the pieces packed into a square at their place (stacks move as one, groups
 //              too when the Group / Pin check box is on), Shell padding between them
-//  "stack"   = steps 10-11: similar shells stacked by moving only, the stacks oriented again
+//  "stack"   = step 10: similar shells stacked by moving only, never turned (step 11, orient, turned
+//              a layout made by hand: Auto Unwrap only, 15/12)
 //  "pack"    = steps 13-14: one scale for all the meshes, each into its block in 0-1
 //Unstack and Stack Similar work on the shells the selection touches (shells, UVs, faces...: their
 //whole shells; Unstack: their whole stacks); a mesh selected as an object: all its shells.
 //Pack Meshes: whole meshes.
+//The 2 Stack Similar check boxes as Python keywords (Stack Similar button and step 10 of Auto Unwrap)
+global proc string UVMP_StackArgs(){
+    return "scale=" + (UVMP_OptInt("StackScale", 0) ? "True" : "False")
+        + ", mirror=" + (UVMP_OptInt("StackMirror", 0) ? "True" : "False");
+}
 global proc string UVMP_UnwrapPackWork(string $what, string $meshes[]){
     string $list = UVMP_PyList($meshes);
     if ($what == "unstack"){
         return UVMP_Python("unstack_selected(" + UVMP_Padding(0) + ", " + UVMP_MapSize() + ", " + UVMP_BlockArgs() + ")");
     }
     if ($what == "stack"){
-        string $n = UVMP_Python("stack_selected(" + $list + ")");
-        return ($n == "") ? "" : ($n + " shells stacked on a similar shell.");
+        global string $gUVMP_StackedUVs[];
+        clear $gUVMP_StackedUVs;
+        string $r = UVMP_Python("stack_selected(" + $list + ", " + UVMP_StackArgs() + ")");
+        if ($r == "") return "";
+        string $lines[];
+        tokenize $r "\n" $lines;
+        if (size($lines) > 1) tokenize $lines[1] " " $gUVMP_StackedUVs;
+        return ($lines[0] + " shells stacked on a similar shell.");
     }
     string $b[];
     tokenize (UVMP_Python("grid_layout(" + $list + ")")) " " $b;
@@ -36,7 +48,9 @@ global proc UVMP_UnwrapPack(string $what){
     catch($msg = UVMP_UnwrapPackWork($what, $meshes));
     undoInfo -closeChunk;
     if (size($keep)) select -r $keep;
-    if ($msg == "") $msg = "Stack / pack failed, see Script Editor.";
+    //Stack Similar: only the shells it stacked (each one and its twin) end up selected (15/12)
+    global string $gUVMP_StackedUVs[];
+    if ($what == "stack" && $msg != "" && size($gUVMP_StackedUVs)) UVMP_SelectAs($gUVMP_StackedUVs);
     UVMP_Status($msg);
 }
 

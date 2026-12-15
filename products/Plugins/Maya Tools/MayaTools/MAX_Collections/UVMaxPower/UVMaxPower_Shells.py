@@ -133,12 +133,86 @@ class _UnionFind(object):
             self.parent[rj] = ri
 
 
+INSIDE_TOL = 1e-5      # UV units: a shell touching the outline of the bigger one still lies inside
+
+
+def _outer_loop(shell, us, vs):
+    """[(u, v)] of a shell's outer border: of its border loops (border edges walked in the faces'
+    own direction), the one with the biggest area. Holes are the other loops."""
+    edges = _boundary_edges(shell)
+    nxt = {}
+    for a, b in edges:
+        nxt.setdefault(a, []).append(b)
+    used, loops = set(), []
+    for a, b in edges:
+        if (a, b) in used:
+            continue
+        used.add((a, b))
+        loop, cur = [a], b
+        for _ in range(len(edges)):
+            if cur == a:
+                break
+            step = [c for c in nxt.get(cur, []) if (cur, c) not in used]
+            if not step:
+                break
+            used.add((cur, step[0]))
+            loop.append(cur)
+            cur = step[0]
+        if len(loop) >= 3:
+            loops.append([(us[u], vs[u]) for u in loop])
+    if not loops:
+        return []
+    return max(loops, key=_loop_area)
+
+
+def _in_polygon(p, poly, tol):
+    """p inside the polygon, or within tol of its outline."""
+    x, y = p
+    inside = False
+    n = len(poly)
+    for i in range(n):
+        ax, ay = poly[i - 1]
+        bx, by = poly[i]
+        dx, dy = bx - ax, by - ay
+        ll = dx * dx + dy * dy
+        t = 0.0 if ll <= 0.0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / ll))
+        if (ax + t * dx - x) ** 2 + (ay + t * dy - y) ** 2 <= tol * tol:
+            return True
+        if (ay > y) != (by > y) and x < ax + (y - ay) * dx / dy:
+            inside = not inside
+    return inside
+
+
+INSIDE_SMALLER = 0.95  # ... and is clearly smaller: two other shapes of the same outline on each other are a slip
+
+
+def _loop_area(poly):
+    return abs(sum(poly[i][0] * poly[i - 1][1] - poly[i - 1][0] * poly[i][1] for i in range(len(poly)))) / 2.0
+
+
+def _inside_shell(small, big):
+    """Every point of the outline of `small` lies inside the outer outline of `big` (on its faces or
+    in one of its holes), and `small` is clearly smaller: (outer loop of small, outer loop of big)."""
+    return (bool(small) and len(big) >= 3 and _loop_area(small) < INSIDE_SMALLER * _loop_area(big)
+            and all(_in_polygon(p, big, INSIDE_TOL) for p in small))
+
+
+def _box_in(a, b, tol):
+    return a[0] >= b[0] - tol and a[1] >= b[1] - tol and a[2] <= b[2] + tol and a[3] <= b[3] + tol
+
+
 def build_clusters(shells, meshes_data, groups=None, auto=True, eps=1e-6):
     """Clusters (lists of Shell) that must move as one block.
 
     groups: list of manual groups, each a list of (mesh, face index). A shell joins a group when
             one of its faces is in it (so cutting a grouped shell keeps both halves grouped).
-    auto:   shells that really overlap in UV space are merged (transitively).
+    auto:   True (the check box "Auto Group Overlapping", 15/12): shells laid on each other ON
+            PURPOSE are merged (transitively): the same shape stacked (UVMaxPower_Similar.match,
+            within STACK_TOL of the box, mirror copies too), or a shell lying wholly inside the outer
+            outline of a bigger one (on its faces or in its hole). Shells that only partly overlap
+            (a slip) stay apart: Layout / Unstack take them apart, the Check tab reports them.
+            "overlap": every pair that really overlaps is merged (the measures: Check Padding /
+            the Check tab, Selection Info, Snap to Padding's report).
     """
     uf = _UnionFind(len(shells))
     face_owner = {}
@@ -150,20 +224,51 @@ def build_clusters(shells, meshes_data, groups=None, auto=True, eps=1e-6):
         for i in members[1:]:
             uf.union(members[0], i)
     if auto:
+        raw = (auto == "overlap")
         tris = []
         for s in shells:
             _fn, us, vs = meshes_data[s.mesh]
             tris.append(_triangles(s, us, vs))
+        loops, shapes = {}, {}
+
+        def loop(k):
+            if k not in loops:
+                _fn, us, vs = meshes_data[shells[k].mesh]
+                loops[k] = _outer_loop(shells[k], us, vs)
+            return loops[k]
+
+        def shape(k):
+            if k not in shapes:
+                from UVMaxPower.UVMaxPower_Similar import Shape
+                _fn, us, vs = meshes_data[shells[k].mesh]
+                shapes[k] = Shape([uvs for _f, uvs in shells[k].faces], lambda u: (us[u], vs[u]))
+            return shapes[k]
+
+        def stacked(i, j):
+            from UVMaxPower.UVMaxPower_Similar import STACK_TOL, in_place, match
+            m = match(shape(i), shape(j))
+            return m is not None and in_place(m, shape(i), shape(j)) <= STACK_TOL * shape(j).size
+
         order = sorted(range(len(shells)), key=lambda k: shells[k].bbox[0])
         for x, i in enumerate(order):
             box_i = shells[i].bbox
             for j in order[x + 1:]:
                 box_j = shells[j].bbox
-                if box_j[0] >= box_i[2] - eps:
-                    break                       # sorted by umin: nothing further can overlap
+                if box_j[0] > box_i[2] + INSIDE_TOL:
+                    break                       # sorted by umin: nothing further can touch
                 if uf.find(i) == uf.find(j):
                     continue
-                if shells_overlap(tris[i], box_i, tris[j], box_j, eps):
+                if raw:
+                    if box_j[0] < box_i[2] - eps and shells_overlap(tris[i], box_i, tris[j], box_j, eps):
+                        uf.union(i, j)
+                    continue
+                if box_j[1] > box_i[3] + INSIDE_TOL or box_i[1] > box_j[3] + INSIDE_TOL:
+                    continue
+                if _box_in(box_j, box_i, INSIDE_TOL) and _inside_shell(loop(j), loop(i)):
+                    uf.union(i, j)
+                elif _box_in(box_i, box_j, INSIDE_TOL) and _inside_shell(loop(i), loop(j)):
+                    uf.union(i, j)
+                elif shells_overlap(tris[i], box_i, tris[j], box_j, eps) and stacked(i, j):
                     uf.union(i, j)
     clusters = {}
     for i, s in enumerate(shells):

@@ -230,6 +230,17 @@ def auto_grid(map_size, padding_px, target=512):
     return best[1] if best else min(target, map_size)
 
 
+def grid_params(grid, map_size, padding_px, margin_px):
+    """(grow, margin) in cells. grow = cells each mask is grown by (half the padding, rounded up);
+    the masks already carry 'grow' cells of padding on every side, so the border needs less.
+    MAX packer and Fit into Free Space."""
+    # 1% slack: auto_grid rounds the grid to whole cells, so 6 px / 2.9985 px cells is 2 cells
+    cell_px = float(map_size) / grid
+    grow = max(1, int(math.ceil(padding_px / cell_px / 2.0 * 0.99)))
+    margin = max(0, int(math.ceil(margin_px / cell_px * 0.99)) - grow)
+    return grow, margin
+
+
 # Tries of the Smart packer, best first in quality per second. (quality, mutations)
 SMART_TRIES = [(256, 1), (512, 1), (256, 4), (512, 4), (1024, 1), (512, 8), (1024, 4), (1024, 8)]
 

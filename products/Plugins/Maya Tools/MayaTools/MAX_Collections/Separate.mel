@@ -1,0 +1,53 @@
+//MAX Collections - Separate (marking menu, 16/12): Maya's Separate on EVERY selected mesh at once
+//(Maya's own command stops with an error when more than one object is selected). Components
+//selected: their objects. A mesh in one piece is skipped. The new pieces end selected; one undo step.
+global proc MAX_SeparateCMD()
+{
+    string $nodes[] = `ls -sl -o -l`;
+    string $meshes[];
+    for ($n in $nodes)
+    {
+        string $shapes[] = `listRelatives -ad -f -type mesh -ni $n`;
+        if (`nodeType $n` == "mesh") $shapes[size($shapes)] = $n;
+        for ($s in $shapes)
+        {
+            if (`getAttr ($s + ".intermediateObject")`) continue;
+            string $tr[] = `listRelatives -p -f $s`;
+            if (size($tr) && !stringArrayContains($tr[0], $meshes)) $meshes[size($meshes)] = $tr[0];
+        }
+    }
+    if (!size($meshes))
+    {
+        warning "Separate: select one or more meshes.";
+        return;
+    }
+    string $out[];
+    int $done = 0, $whole = 0, $failed = 0;
+    undoInfo -openChunk -chunkName "MAX_Separate";
+    for ($m in $meshes)
+    {
+        int $shells[] = `polyEvaluate -shell $m`;
+        if ($shells[0] < 2)
+        {
+            $whole++;
+            continue;
+        }
+        string $parts[];
+        if (catch($parts = `polySeparate $m`))
+        {
+            $failed++;
+            continue;
+        }
+        for ($p in $parts)
+            if (`nodeType $p` == "transform") $out[size($out)] = $p;
+        $done++;
+    }
+    undoInfo -closeChunk;
+    if (size($out)) select -r $out;
+    string $msg = "Separate: " + $done + " mesh(es) into " + size($out) + " pieces";
+    if ($whole) $msg += ", " + $whole + " already in one piece";
+    if ($failed) $msg += ", " + $failed + " failed (see Script Editor)";
+    if ($failed || !$done) warning ($msg + ".");
+    else print ($msg + ".\n");
+}
+MAX_SeparateCMD();

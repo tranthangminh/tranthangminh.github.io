@@ -58,7 +58,7 @@ def snap_padding(padding_px=8, map_size=2048, groups=(), pins=(), stacks=True, l
         return "Snap to Padding: nothing moved%s." % held_text(held) if held else "Select UV shells (or meshes) to snap."
     size = float(map_size)
     _d, everything = _read_all(sorted(data))
-    before = build_clusters(everything, data, groups=None, auto=True)
+    before = build_clusters(everything, data, groups=None, auto="overlap")
     changed = same = 0
     moved = set()
     for cl in blocks:

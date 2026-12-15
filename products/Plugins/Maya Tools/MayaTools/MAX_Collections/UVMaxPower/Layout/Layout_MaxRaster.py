@@ -21,6 +21,8 @@ import time
 
 import numpy as np
 
+from UVMaxPower.Layout.Layout_Run import grid_params  # noqa: F401  (one place, pure Python: Fit into Free Space uses it too)
+
 
 # ---------------------------------------------------------------- rasterising
 def _raster(tris, grow):
@@ -411,16 +413,6 @@ def _place(atlas, pieces, scale, grow, rotations, order, deadline, together=0.0,
         if bar is not None and (count % 16 == 0 or count == n - 1):
             bar(count + 1, n, label)
     return atlas.top, placements
-
-
-def grid_params(grid, map_size, padding_px, margin_px):
-    """(grow, margin) in cells. grow = cells each mask is grown by (half the padding, rounded up);
-    the masks already carry 'grow' cells of padding on every side, so the border needs less."""
-    # 1% slack: auto_grid rounds the grid to whole cells, so 6 px / 2.9985 px cells is 2 cells
-    cell_px = float(map_size) / grid
-    grow = max(1, int(math.ceil(padding_px / cell_px / 2.0 * 0.99)))
-    margin = max(0, int(math.ceil(margin_px / cell_px * 0.99)) - grow)
-    return grow, margin
 
 
 def _pin_mask(core, clusters, pins, pos, grid, margin, grow):

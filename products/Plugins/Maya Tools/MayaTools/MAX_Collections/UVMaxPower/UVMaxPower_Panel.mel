@@ -172,7 +172,7 @@ global proc UVMP_TabHeight(string $tabs, int $again)
 //the order can change here only (UVMP_UI builds them in this order).
 global proc string[] UVMP_TabNames()
 {
-    return {"Unwrap", "Texel", "Group & Pin", "Layout"};
+    return {"Unwrap", "Texel", "Group", "Layout", "Check"};     //"Group & Pin" before 15/12
 }
 
 //Name of the tab open now ("" without the panel)
@@ -198,11 +198,15 @@ global proc UVMP_ShowTab(string $name)
 }
 
 //The tab to open: its name (optionVar UVMP_TabName); older versions kept its number (UVMP_Tab,
-//order Unwrap / Group & Pin / Layout / Texel)
+//order Unwrap / Group & Pin / Layout / Texel). The tab Group was named "Group & Pin" before 15/12.
 global proc string UVMP_SavedTab()
 {
-    if (`optionVar -exists UVMP_TabName`) return `optionVar -q UVMP_TabName`;
-    string $old[] = {"Unwrap", "Group & Pin", "Layout", "Texel"};
+    if (`optionVar -exists UVMP_TabName`)
+    {
+        string $name = `optionVar -q UVMP_TabName`;
+        return ($name == "Group & Pin") ? "Group" : $name;
+    }
+    string $old[] = {"Unwrap", "Group", "Layout", "Texel"};
     int $n = UVMP_OptInt("Tab", 1);
     return ($n >= 1 && $n <= 4) ? $old[$n - 1] : "Unwrap";
 }
@@ -214,6 +218,17 @@ global proc UVMP_TabChanged()
     UVMP_SyncSelection(0);
     UVMP_InfoLater();        //Info tab opened: measure what is selected now
     UVMP_TexelLater();       //Texel tab opened: its live rows too
+    UVMP_CleanLater();       //Check tab opened: the Clean Up counts
+    UVMP_TopBoxesEnable();
+}
+
+//The two "Select + move whole ..." boxes do nothing on the Unwrap tab (picking follows no group
+//there): greyed out on it, back on any other tab. Their values stay as they are.
+global proc UVMP_TopBoxesEnable()
+{
+    int $on = !UVMP_TabIs("Unwrap");
+    if (`checkBox -exists UVMP_AutoSelectCB`) checkBox -e -en $on UVMP_AutoSelectCB;
+    if (`checkBox -exists UVMP_AutoStackCB`) checkBox -e -en $on UVMP_AutoStackCB;
 }
 
 //---------------------------------------------------------------- map size / padding
@@ -365,7 +380,7 @@ global proc UVMP_UI()
             -ann ("On: picking one shell of a group / pin picks all its shells, unpicking one unpicks them all; Layout, Unstack, Align and Snap to Padding move the group as one block. Off: every shell on its own (only its row lights up)." + $annKey)
             UVMP_AutoSelectCB;
         checkBox -l "Select + move whole Auto Group Overlapping" -v (UVMP_OptInt("AutoSelectStack", 1)) -cc "UVMP_SaveOptions"
-            -ann ("On: shells that really lie on top of each other (a stack; touching does not count) are one block: picking one picks them all (also across meshes shown in the UV Editor); Layout, Align and Snap to Padding move them together, Check Padding does not report them. Off: every shell on its own." + $annKey)
+            -ann ("On: shells laid on each other ON PURPOSE are one block: the same shape stacked (like Stack Similar, mirror copies too), or a shell lying wholly inside a bigger one (on it or in its hole). Picking one picks them all (also across meshes shown in the UV Editor); Layout, Align and Snap to Padding move them together. A shell that only partly overlaps another is not joined: Layout / Unstack take it apart, the Check tab reports it. Off: every shell on its own." + $annKey)
             UVMP_AutoStackCB;
         UVMP_HotkeyRow();       //Toggle Select + Move: <key>  [Change]
     setParent ..;
@@ -378,11 +393,14 @@ global proc UVMP_UI()
         //---- Texel (Texel/Texel_Tab.mel)
         UVMP_TexelTab();
 
-        //---- Group & Pin (GroupPin/GroupPin_Tab.mel)
+        //---- Group (GroupPin/GroupPin_Tab.mel)
         UVMP_GroupPinTab();
 
         //---- Layout (Layout/Layout_Tab.mel)
         UVMP_LayoutTab();
+
+        //---- Check (Check/Check_Tab.mel)
+        UVMP_CheckTab();
 
     setParent ..;   //tabs
     text -hl 1 -al "center" -h 22 -ann "Open the website"
@@ -422,8 +440,10 @@ global proc UVMP_UI()
     UVMP_InfoLater();
     UVMP_TxRatioLabel();
     UVMP_TexelLater();
-    UVMP_HotkeySetup();             //Alt+Shift+G, once per hotkey set (GroupPin/GroupPin_Hotkey.mel)
+    UVMP_CleanLater();
+    UVMP_HotkeySetup();            //Alt+Shift+G, once per hotkey set (GroupPin/GroupPin_Hotkey.mel)
     UVMP_HotkeyShow();              //the key on the line under the two boxes
+    UVMP_TopBoxesEnable();          //greyed out while the Unwrap tab is open
     UVMP_MoveSnapFollow();          //Layout tab: Move snaps to the padding grid
     scriptJob -uiDeleted UVMP_MainForm "UVMP_MoveSnapClosed";
     //follow the scene while the panel is open (the jobs die with the panel)

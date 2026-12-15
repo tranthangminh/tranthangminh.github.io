@@ -439,12 +439,26 @@ global proc MAXUVC_HeatWork(string $lines[]){
     for ($g in MAXUVC_HeatGroups())
         if (!size(`sets -q $g`) && !`referenceQuery -isNodeReferenced $g`) delete $g;
 }
-//Hide the heatmap everywhere: faces back to their old shading groups, heat nodes deleted (locked ones
-//too). Returns the meshes that got lambert1 because their old group is not known any more.
+//A mesh whose faces all went back to one shading group gets it as a whole object again, as before
+//the heatmap (fewer groupId / groupParts left in its history). Instanced meshes stay per face.
+//The groupId / groupParts themselves are NOT deleted: with them gone, Ctrl+Z / Ctrl+Y of the delete
+//crashed Maya 2018 and 2027 (15/12); an unused groupId is harmless.
+global proc MAXUVC_HeatWholeAgain(string $meshes[]){
+    for ($m in $meshes){
+        if (!`objExists $m` || size(`ls -ap $m`) > 1) continue;
+        string $sgs[] = stringArrayRemoveDuplicates(`listConnections -s 0 -d 1 -type shadingEngine $m`);
+        if (size($sgs) == 1 && !MAXUVC_IsHeat($sgs[0])) catch(`sets -e -fe $sgs[0] $m`);
+    }
+}
+//Delete the heatmap everywhere: faces back to their old shading groups (a whole mesh as a whole
+//object), heat shaders and groups deleted (locked ones too). Returns the meshes that got lambert1 because their
+//old group is not known any more.
 global proc string[] MAXUVC_HeatRemoveWork(){
     string $groups[] = MAXUVC_HeatGroups();
-    string $lost[] = MAXUVC_PutBack(MAXUVC_PiecesOf(MAXUVC_MeshesOf($groups)), $groups);
+    string $meshes[] = MAXUVC_MeshesOf($groups);
+    string $lost[] = MAXUVC_PutBack(MAXUVC_PiecesOf($meshes), $groups);
     for ($g in $groups) catch(MAXUVC_DeleteGroup($g));
+    MAXUVC_HeatWholeAgain($meshes);
     for ($shader in `ls -r 1 -type lambert "MAX_TexelHeat*"`){
         string $used[] = `listConnections -s 0 -d 1 -type shadingEngine $shader`;
         if (size($used) || `referenceQuery -isNodeReferenced $shader`) continue;

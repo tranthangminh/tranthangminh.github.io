@@ -22,6 +22,7 @@ import os
 import sys
 
 _PARTS = ("UVMaxPower.UVMaxPower_Shells",
+          "UVMaxPower.UVMaxPower_Similar",
           "UVMaxPower.UVMaxPower_WriteUV",
           "UVMaxPower.UVMaxPower_MeshData",
           "UVMaxPower.UVMaxPower_Blocks",
@@ -31,6 +32,7 @@ _PARTS = ("UVMaxPower.UVMaxPower_Shells",
           "UVMaxPower.Layout.SelectionInfo_Measure",
           "UVMaxPower.Layout.LayoutResult_Choices",
           "UVMaxPower.Layout.Layout_Run",
+          "UVMaxPower.Layout.Layout_FitFree",
           "UVMaxPower.Layout.Layout_CheckPadding",
           "UVMaxPower.Layout.Layout_SnapPadding",
           "UVMaxPower.Layout.Layout_Align",
@@ -52,7 +54,8 @@ _PARTS = ("UVMaxPower.UVMaxPower_Shells",
           "UVMaxPower.Unwrap.Unwrap_UnfoldInside",
           "UVMaxPower.Unwrap.Unwrap_SoftenInnerEdges",
           "UVMaxPower.Unwrap.KeepStraight_Solver", "UVMaxPower.Unwrap.KeepStraight_Straighten",
-          "UVMaxPower.Texel.Texel_Measure")
+          "UVMaxPower.Texel.Texel_Measure",
+          "UVMaxPower.Check.Check_Run")
 # the MAX packer needs numpy (Maya 2022+); without it only those parts are missing
 _NUMPY_PARTS = ("UVMaxPower.Layout.Layout_MaxRaster", "UVMaxPower.Layout.Layout_MaxTighten",
                 "UVMaxPower.Layout.Layout_MaxSearch")
@@ -122,6 +125,10 @@ def layout(*args, **kwargs):
     return _parts()["Layout_Run"].layout(*args, **kwargs)
 
 
+def fit_free(*args, **kwargs):
+    return _parts()["Layout_FitFree"].fit_free(*args, **kwargs)
+
+
 def auto_grid(*args, **kwargs):
     return _parts()["Layout_Run"].auto_grid(*args, **kwargs)
 
@@ -186,14 +193,18 @@ def pack_shells(*args, **kwargs):
     return _parts()["StackPack_Unstack"].pack_shells(*args, **kwargs)
 
 
-# Stack Similar button: only the shells the selection touches (a mesh selected as an object: all)
-def stack_selected(meshes):
-    """Stack Similar button: steps 10-11 on the picked shells. Returns 'stacked' ('' on error)."""
+# Stack Similar button: only the shells the selection touches (a mesh selected as an object: all).
+# Step 10 only (15/12): step 11 (orient the stacks) turned shells of a layout made by hand.
+def stack_selected(meshes, scale=False, mirror=False):
+    """Stack Similar button: step 10 on the picked shells (moved onto their twin, never turned). Returns
+    'stacked' ('' on error), then
+    on a 2nd line the UVs of the shells that were stacked (each one and its twin), to select."""
     parts = _parts()
     picked = parts["StackPack_StackSimilar"].picked_uvs(meshes)
-    n = parts["StackPack_StackSimilar"].stack_similar(meshes, picked=picked)
-    parts["AutoUnwrap_Orient"].orient_shells(meshes, True, picked=picked)
-    return n
+    n = parts["StackPack_StackSimilar"].stack_similar(meshes, picked=picked, scale=scale, mirror=mirror)
+    from UVMaxPower.UVMaxPower_MeshData import _uv_ranges
+    comps = [c for mesh, ids in parts["StackPack_StackSimilar"].LAST.items() if ids for c in _uv_ranges(mesh, ids)]
+    return n + "\n" + " ".join(comps)
 
 
 def unstack_selected(*args, **kwargs):
@@ -266,6 +277,22 @@ def texel_set(*args, **kwargs):
 
 def check_padding(*args, **kwargs):
     return _parts()["Layout_CheckPadding"].check_padding(*args, **kwargs)
+
+
+def check_rows(*args, **kwargs):
+    return _parts()["Check_Run"].check_rows(*args, **kwargs)
+
+
+def check_select(*args, **kwargs):
+    return _parts()["Check_Run"].check_select(*args, **kwargs)
+
+
+def check_fix(*args, **kwargs):
+    return _parts()["Check_Run"].check_fix(*args, **kwargs)
+
+
+def clean_sets(*args, **kwargs):
+    return _parts()["Check_Run"].clean_sets(*args, **kwargs)
 
 
 def snap_padding(*args, **kwargs):

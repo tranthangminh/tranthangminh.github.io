@@ -13,34 +13,20 @@ if __name__ == "__main__":
         _sys.path.append(_root)
     _mel.eval('source "' + _root + '/UVMaxPower/UVMaxPowerLib.mel"')
 
-import math
 from UVMaxPower.UVMaxPower_MeshData import _shell_data
 
 
 # ---------------------------------------------------------------- stack similar (step 10)
 # Maya's Stack Similar (polyUVStackSimilarShells) turns a shell to fit its twin (a box's back face
-# ends upside down) and has no flag against it. So shells are stacked here by MOVING only: inside
-# one mesh, shells with the same face / UV count and the same box are compared point by point
-# after moving one centre onto the other; when every point lands on a point of the other (within
-# 1% of the box), it is stacked. The up direction set in step 7 stays; mirror-image shapes (left /
-# right) do not match by a move and stay apart.
-STACK_TOL = 0.01
-
-
-def _all_near(pts, targets, tol):
-    """True when every point of pts has a point of targets within tol on both U and V. The
-    targets go in a grid of tol cells, so each point looks at 3 x 3 cells only (a dense shell of
-    thousands of points was compared with every point of the other: minutes per mesh)."""
-    grid = {}
-    for a, b in targets:
-        grid.setdefault((int(math.floor(a / tol)), int(math.floor(b / tol))), []).append((a, b))
-    for x, y in pts:
-        i, j = int(math.floor(x / tol)), int(math.floor(y / tol))
-        if not any(abs(x - a) <= tol and abs(y - b) <= tol
-                   for di in (-1, 0, 1) for dj in (-1, 0, 1) for a, b in grid.get((i + di, j + dj), ())):
-            return False
-    return True
-
+# ends upside down) and has no flag against it, and Match UV merges points that lie close. So shells
+# are stacked here by MOVING only: inside one mesh, a shell that is the same shape as one before it
+# (UVMaxPower_Similar.match: the faces paired one to one along the mesh, every point within 1% of the
+# box after the move) is put on it, and since 15/12 each of its UVs goes EXACTLY onto the paired UV
+# (no point left a hair off). scale (check box "Stack Similar: scale to fit"): a shell up to 10%
+# bigger / smaller is scaled onto it too. The up direction set in step 7 stays; turned or
+# mirror-image shapes (left / right) do not match by a move and stay apart, unless mirror (check box
+# "Stack Similar: mirrored too"): then a mirror image is flipped onto its twin (each UV on its pair).
+from UVMaxPower.UVMaxPower_Similar import STACK_TOL, Shape, match
 
 def picked_uvs(meshes):
     """{mesh: set of the uv ids of the whole shells its selected components touch}, for the meshes
@@ -83,51 +69,45 @@ def picked_uvs(meshes):
     return out
 
 
-def stack_similar(meshes, picked=None):
-    """Step 10, inside each mesh: stack similar shells by moving only (packed in step 12).
-    picked ({mesh: uv ids}, picked_uvs): only those shells of those meshes, stacked among
-    themselves. Returns 'stacked'."""
+LAST = {}     # {mesh: uv ids} of the shells the last stack_similar stacked (each one and its twin)
+
+
+def stack_similar(meshes, picked=None, scale=False, mirror=False):
+    """Step 10, inside each mesh: stack similar shells by moving only (packed in step 12), each UV
+    exactly on its pair. picked ({mesh: uv ids}, picked_uvs): only those shells of those meshes,
+    stacked among themselves. scale: sizes up to 10% apart are scaled to fit. mirror: mirror images
+    are flipped onto their twin too. Returns 'stacked'."""
     stacked = 0
+    LAST.clear()
     for mesh in meshes:
         shells, us, vs, _pts = _shell_data(mesh)
         only = (picked or {}).get(mesh)
         new, old = {}, {}
-        pieces = []                                   # [[target info, target points]]
+        firsts = []                                   # one Shape per kind, the one the others go on
         for uv_ids, faces in shells:
             if only is not None and uv_ids[0] not in only:
                 continue
-            uu = [us[u] for u in uv_ids]
-            vv = [vs[u] for u in uv_ids]
-            cu, cv = (min(uu) + max(uu)) / 2.0, (min(vv) + max(vv)) / 2.0
-            w, h = max(uu) - min(uu), max(vv) - min(vv)
-            item = (uv_ids, faces, cu, cv, w, h)
-            tol = STACK_TOL * max(w, h, 1e-9)
-            pts = [(us[u] - cu, vs[u] - cv) for u in uv_ids]
-            match = None
-            for piece in pieces:
-                t_ids, t_faces, tcu, tcv, tw, th = piece[0]
-                if len(t_ids) != len(uv_ids) or len(t_faces) != len(faces):
-                    continue
-                if abs(tw - w) > tol or abs(th - h) > tol:
-                    continue
-                if _all_near(pts, piece[1], tol):
-                    match = piece
+            shape = Shape([uvs for _v, uvs in faces], lambda u: (us[u], vs[u]))
+            hit = None
+            for first in firsts:
+                hit = match(shape, first, scale=bool(scale), mirror=bool(mirror))
+                if hit is not None:
                     break
-            if match is None:
-                pieces.append([item, pts])
+            if hit is None:
+                firsts.append(shape)
                 continue
-            du, dv = match[0][2] - cu, match[0][3] - cv
             stacked += 1
-            if abs(du) < 1e-12 and abs(dv) < 1e-12:
-                continue
-            for u in uv_ids:
-                new.setdefault(mesh, {})[u] = (us[u] + du, vs[u] + dv)
-                old[(mesh, u)] = (us[u], vs[u])
+            LAST.setdefault(mesh, set()).update(shape.uvs)
+            LAST[mesh].update(first.uvs)
+            for u, t in hit.pairs.items():
+                p = first.pos[t]
+                if abs(p[0] - us[u]) > 1e-9 or abs(p[1] - vs[u]) > 1e-9:
+                    new.setdefault(mesh, {})[u] = p
+                    old[(mesh, u)] = (us[u], vs[u])
         if new:
             from UVMaxPower.UVMaxPower_WriteUV import apply_uvs
             apply_uvs(new, old)
     return "%d" % stacked
-
 
 def _stacks(shells, us, vs):
     """Stacks of a mesh: [[shell index, ...]] of 2+ shells with the same face / UV count lying on

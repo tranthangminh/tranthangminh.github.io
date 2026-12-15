@@ -1,17 +1,10 @@
-//UV Max Power - Layout tab, Check Padding: select the UVs where two shells lie closer than the
-//Shell padding (map row at the top of the panel) + the offset next to the button; Snap to Padding.
+//UV Max Power - Layout tab, Snap to Padding. (Check Padding moved to the Check tab, row Padding,
+//15/12: Check/Check_Tab.mel; its numbers stay in Layout/Layout_CheckPadding.py.)
 //Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
 
-//[Check Padding] [offset] px, then the Snap to Padding button
-global proc UVMP_CheckPaddingRow()
+//The Snap to Padding button
+global proc UVMP_SnapPaddingRow()
 {
-    string $ann = "Selects the UVs (as UV vertices) where two shells lie closer than Shell padding + this offset, measured outline to outline; overlapping shells too. Overlapping shells count as one while \"Select + move whole Auto Group Overlapping\" is on. Selection: those meshes / shells; nothing selected: the scene.";
-    rowLayout -nc 3 -adj 1 -cw 2 44 -cw 3 22 -cat 3 "left" 4;
-        string $bt = `button -h 26 -l "Check Padding" -c "UVMP_CheckPadding" -ann $ann UVMP_CheckPaddingBT`;
-        intField -w 44 -min -64 -max 64 -v (UVMP_OptInt("PadCheck", 0)) -cc "UVMP_CheckPaddingSave"
-            -ann "Offset to the Shell padding, in pixels: Shell padding 8 and -1 checks gaps under 7 px" UVMP_PadCheckIF;
-        text -l "px";
-    setParent ..;
     iconTextButton -h 26 -style "textOnly" -rpt 1 -l "Snap to Padding" -c "UVMP_SnapPadding"
         -ann "Puts each selected shell's bounding box on the Shell padding grid (padding 8: lines every 8 px, like an 8 px checker): scaled across and up separately to 8, 16, 24... px and moved to the nearest grid lines (at most half a padding). A group / pin, or a stack of overlapping shells, is one box while its check box at the top of the panel is on. The message says when shells end up closer than the padding. Ctrl+Z undoes it in one step. G repeats it."
         UVMP_SnapPaddingBT;
@@ -31,40 +24,6 @@ global proc UVMP_SnapPadding()
     }
     UVMP_Status($r);
     UVMP_TexelAfter();
-}
-
-global proc UVMP_CheckPaddingSave()
-{
-    if (`intField -exists UVMP_PadCheckIF`) optionVar -iv UVMP_PadCheck `intField -q -v UVMP_PadCheckIF`;
-}
-
-global proc int UVMP_CheckPaddingOffset()
-{
-    if (`intField -exists UVMP_PadCheckIF`) return `intField -q -v UVMP_PadCheckIF`;
-    return UVMP_OptInt("PadCheck", 0);
-}
-
-//Check, then select the UVs found as UV vertices (Maya shows one component type at a time)
-global proc UVMP_CheckPadding()
-{
-    string $call = "check_padding(" + UVMP_Padding(0) + ", " + UVMP_CheckPaddingOffset() + ", "
-        + UVMP_MapSize() + ", " + UVMP_KeepStacks() + ")";
-    string $r = UVMP_Python($call);
-    if ($r == "")
-    {
-        UVMP_Status("Error: Check Padding failed, see Script Editor.");
-        return;
-    }
-    string $lines[];
-    tokenize $r "\n" $lines;
-    if (size($lines) > 1)
-    {
-        string $comps[];
-        tokenize $lines[1] " " $comps;
-        select -r $comps;
-        catch(eval("ConvertSelectionToUVs"));        //UV vertex selection mode
-    }
-    UVMP_Status($lines[0]);
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

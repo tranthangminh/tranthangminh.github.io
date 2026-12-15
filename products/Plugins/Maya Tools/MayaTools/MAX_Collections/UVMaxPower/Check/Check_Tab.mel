@@ -1,0 +1,403 @@
+//UV Max Power - Check tab: Clean Up (what the tool left in the scene: groups, pins, the Straighten
+//Edges list; the heatmap has its Delete on the Texel tab) and Check (what is wrong with the UVs after a layout), one row each with a
+//light (red: found / still there, green: clean, grey: not checked yet), a count and Select / Delete;
+//Loose stack, Hard edge and Zero UV also have Fix (Check_Run.py check_fix).
+//Scope: the selection (objects: all their shells; components: the whole shells they touch),
+//nothing selected: the scene. The numbers: Check/Check_Run.py.
+//Part of the library (procedures, plus a run-alone line at the end), sourced by UVMaxPowerLib.mel.
+
+//---------------------------------------------------------------- rows
+//Check rows in panel order, the ones with a Fix first: key|label|tooltip|tooltip of Fix ("-": no Fix).
+//The key is the Python check's name (Check_Run.py).
+global proc string[] UVMP_CheckRows()
+{
+    return {
+        "stacks|Loose stack|Stacks of the same shape not exactly on each other.|Fix: every shell of the stack goes exactly on the first one, each UV on its pair (the match of Stack Similar; a mirror copy too). Only UVs move. One Ctrl+Z.",
+        "hard|Hard edge|Hard edges that are not UV seams: a normal map bakes a line there. Selected as edges.|Fix: Soften Inner Edges (Unwrap tab) on these shells: every edge inside a UV shell becomes soft, the UV seams stay hard. One Ctrl+Z.",
+        "zero|Zero UV|Faces with no UV area (all their UVs on one point or a line), and faces without UVs (whole meshes only). Selected as faces.|Fix: those faces get their own UVs (a planar projection of only them, so the shells around stay as they are), unfolded, moved to the middle of tile U -1 V 1 and selected: place them by hand. One Ctrl+Z.",
+        "padding|Padding|UVs (as UV vertices) where two shells lie closer than Shell padding + the offset above, outline to outline.|-",
+        "overlap|Overlap|Shells partly lying on another shell (a slip). Laid on purpose is fine and not counted: the same shape stacked (Stack Similar, mirror copies too), or a shell wholly inside a bigger one.|-",
+        "self|Self-overlap|Shells folded onto themselves: two faces of one shell overlap (selected as faces).|-",
+        "tiny|Tiny UV|Shells whose longer side is under the pixels above: too small to show on the map.|-",
+        "flipped|Flipped|Mirrored shells (UVs wound the other way: the texture shows reversed) that do not lie on an unflipped twin. A mirror stack (two halves on one texture) is fine.|-",
+        "outside|Outside|Shells out of the 0-1 tile, or across the edge of a tile (UDIM).|-",
+        "uvset|UV set|Meshes with more than one UV set, or whose current set is not map1 (game engines read the first set). Selected as objects.|-"};
+}
+
+global proc string[] UVMP_CheckKeys()
+{
+    string $keys[];
+    for ($row in UVMP_CheckRows())
+    {
+        string $f[];
+        tokenize $row "|" $f;
+        $keys[size($keys)] = $f[0];
+    }
+    return $keys;
+}
+
+//One row: light, bold label, count (takes the free width, never widens the panel), then Select and
+//Fix. A row without Fix keeps the Fix place empty, so every Select stands in one column.
+//$fixCmd "": no Fix. Clean Up rows: Delete in the Select place ($wide 1: Delete takes both places).
+global proc UVMP_CheckLine(string $key, string $label, string $ann, string $btLabel, string $btCmd,
+    string $fixAnn, string $fixCmd, int $wide)
+{
+    string $form = `formLayout -h 24 ("UVMP_ChkRow_" + $key)`;
+        string $light = `text -l "" -w 10 -h 12 -bgc 0.32 0.32 0.32 -ann $ann ("UVMP_ChkLight_" + $key)`;
+        string $name = `text -l $label -al "left" -w 84 -h 22 -fn "boldLabelFont" -ann $ann`;
+        string $count = `text -l "-" -al "left" -w 40 -h 22 -ann $ann ("UVMP_ChkCount_" + $key)`;
+        string $bt = `button -l $btLabel -w ($wide ? 94 : 52) -h 22 -c $btCmd -ann $ann`;
+        string $fix = "";
+        if ($fixCmd != "") $fix = `button -l "Fix" -w 40 -h 22 -c $fixCmd -ann $fixAnn ("UVMP_ChkFix_" + $key)`;
+    setParent ..;
+    formLayout -e -af $light "left" 2 -af $light "top" 6
+        -af $name "left" 18 -af $name "top" 1
+        -af $bt "right" ($wide ? 0 : 42) -af $bt "top" 1
+        -af $count "top" 1 -ac $count "left" 2 $name -ac $count "right" 4 $bt $form;
+    if ($fix != "") formLayout -e -af $fix "right" 0 -af $fix "top" 1 $form;
+    UVMP_OneLine({$count});
+}
+//$state: 1 red (found / still there), 0 green (clean), -1 grey (not checked / failed)
+global proc UVMP_CheckLight(string $key, int $state, string $count)
+{
+    global float $gMAX_cRed[], $gMAX_cGreen[];
+    string $light = "UVMP_ChkLight_" + $key;
+    if (!`text -exists $light`) return;
+    float $c[] = {0.32, 0.32, 0.32};
+    if ($state > 0)
+    {
+        $c = {0.914, 0.349, 0.361};             //#e9595c, the theme's red
+        if (size($gMAX_cRed) >= 3) $c = $gMAX_cRed;
+    }
+    else if ($state == 0)
+    {
+        $c = {0.373, 0.678, 0.533};             //#5fad88, the theme's green
+        if (size($gMAX_cGreen) >= 3) $c = $gMAX_cGreen;
+    }
+    text -e -bgc $c[0] $c[1] $c[2] $light;
+    text -e -l $count ("UVMP_ChkCount_" + $key);
+}
+
+//"key<TAB>count<TAB>text" from Check_Run.py into its row
+global proc UVMP_CheckShowRow(string $line)
+{
+    string $f[];
+    tokenize $line "\t" $f;
+    if (size($f) < 3) return;
+    int $n = $f[1];
+    UVMP_CheckLight($f[0], ($n < 0) ? -1 : ($n > 0), ($n < 0) ? "failed, see Script Editor" : $f[2]);
+}
+
+//---------------------------------------------------------------- settings of the checks
+global proc int UVMP_CheckPaddingOffset()
+{
+    if (`intField -exists UVMP_PadCheckIF`) return `intField -q -v UVMP_PadCheckIF`;
+    return UVMP_OptInt("PadCheck", 0);
+}
+
+global proc int UVMP_CheckTiny()
+{
+    if (`intField -exists UVMP_CheckTinyIF`) return `intField -q -v UVMP_CheckTinyIF`;
+    return UVMP_OptInt("CheckTiny", 2);
+}
+
+global proc UVMP_CheckSave()
+{
+    optionVar -iv UVMP_PadCheck (UVMP_CheckPaddingOffset());
+    optionVar -iv UVMP_CheckTiny (UVMP_CheckTiny());
+}
+
+//"padding, offset, map, tiny" for Check_Run.py
+global proc string UVMP_CheckArgs()
+{
+    return (UVMP_Padding(0) + ", " + UVMP_CheckPaddingOffset() + ", " + UVMP_MapSize() + ", " + UVMP_CheckTiny());
+}
+
+//---------------------------------------------------------------- Check
+//The answer of check_select / check_fix: the row, the message, the selection mode ("none": the
+//selection stays), the components
+global proc UVMP_CheckApply(string $key, string $r, string $what)
+{
+    if ($r == "")
+    {
+        UVMP_CheckLight($key, -1, "failed, see Script Editor");
+        UVMP_Status("Error: " + $what + " failed, see Script Editor.");
+        return;
+    }
+    string $lines[];
+    tokenize $r "\n" $lines;
+    UVMP_CheckShowRow($lines[0]);
+    if (size($lines) > 3 && $lines[2] != "none")
+    {
+        string $comps[];
+        tokenize $lines[3] " " $comps;
+        string $mode = $lines[2];
+        if ($mode == "shells") UVMP_SelectAs($comps);
+        else
+        {
+            select -r $comps;
+            if ($mode == "uvs") catch(eval("ConvertSelectionToUVs"));
+            else if ($mode == "faces") catch(eval("ConvertSelectionToFaces"));
+            else if ($mode == "edges") catch(eval("ConvertSelectionToEdges"));
+        }
+    }
+    UVMP_Status($lines[1]);
+}
+
+//Select of one row: checks again, selects what it found (nothing found: the selection stays)
+global proc UVMP_CheckSelect(string $key)
+{
+    waitCursor -state on;
+    string $r = UVMP_Python("check_select('" + $key + "', " + UVMP_CheckArgs() + ")");
+    waitCursor -state off;
+    UVMP_CheckApply($key, $r, "the check");
+}
+
+//Fix of one row (Loose stack, Hard edge, Zero UV): fixes what the row finds, one undo step, then
+//the row is checked again. Zero UV selects the new pieces; the others keep the selection.
+global proc UVMP_CheckFix(string $key)
+{
+    waitCursor -state on;
+    undoInfo -openChunk -chunkName ("MAX Check Fix " + $key);
+    string $r = UVMP_Python("check_fix('" + $key + "', " + UVMP_CheckArgs() + ")");
+    undoInfo -closeChunk;
+    waitCursor -state off;
+    UVMP_CheckApply($key, $r, "Fix");
+    UVMP_TexelAfter();          //UVs changed: the heatmap and the live rows follow
+}
+
+//Check All: every row at once (one read of the shells), the selection stays
+global proc UVMP_CheckAll()
+{
+    float $start = `timerX`;
+    waitCursor -state on;
+    string $r = UVMP_Python("check_rows(" + UVMP_PyList(UVMP_CheckKeys()) + ", " + UVMP_CheckArgs() + ")");
+    waitCursor -state off;
+    UVMP_CleanRefresh();
+    if ($r == "")
+    {
+        UVMP_Status("Error: Check All failed, see Script Editor.");
+        return;
+    }
+    string $lines[];
+    tokenize $r "\n" $lines;
+    int $bad = 0;
+    for ($line in $lines)
+    {
+        UVMP_CheckShowRow($line);
+        string $f[];
+        tokenize $line "\t" $f;
+        if (size($f) > 1 && (int)$f[1] != 0) $bad++;
+    }
+    float $sec = `timerX -startTime $start`;
+    UVMP_Status("Check All: " + ($bad ? ($bad + " of " + size($lines) + " checks found something (red rows)") : "all clean")
+        + " (" + UVMP_Round1($sec) + " s). Select on a row selects it.");
+}
+
+global proc string UVMP_Round1(float $x)
+{
+    return (string)(floor($x * 10 + 0.5) / 10.0);
+}
+
+//---------------------------------------------------------------- Clean Up
+//Rows: kind of GroupPin_Sets.mel (group, pin, lock)
+global proc string[] UVMP_CleanRows()
+{
+    return {
+        "group|Groups|group|Group sets of the Group tab that hold faces of the selection (nothing selected: all). Delete: those groups go (the shells stay where they are); a group that also holds other meshes only loses the selected ones.",
+        "pin|Pins|pin|Pin sets of the Group tab, the same way as Groups.",
+        "lock|Straighten list|row|Rows of the Straighten Edges list (Unwrap tab) that hold edges of the selection (nothing selected: all)."};
+}
+
+global proc int UVMP_CleanCount(string $kind)
+{
+    string $sets[] = UVMP_Sets($kind);
+    if (!size($sets)) return 0;
+    string $r = UVMP_Python("clean_sets(" + UVMP_PyList($sets) + ")");
+    int $n = $r;
+    return $n;
+}
+
+global proc string UVMP_CleanWord(string $kind, int $n)
+{
+    for ($row in UVMP_CleanRows())
+    {
+        string $f[];
+        tokenize $row "|" $f;
+        if ($f[0] == $kind) return ($n + " " + $f[2] + (($n == 1) ? "" : "s"));
+    }
+    return ($n + "");
+}
+
+//The counts of the Clean Up rows (cheap: sets only); after the selection changes while the tab is open
+global proc UVMP_CleanRefresh()
+{
+    if (!`text -exists "UVMP_ChkLight_group"`) return;
+    for ($row in UVMP_CleanRows())
+    {
+        string $f[];
+        tokenize $row "|" $f;
+        int $n = UVMP_CleanCount($f[0]);
+        UVMP_CheckLight($f[0], ($n > 0), ($n ? UVMP_CleanWord($f[0], $n) : "clean"));
+    }
+}
+
+global proc UVMP_CleanLater()
+{
+    global int $gUVMP_CleanPending;
+    if ($gUVMP_CleanPending || !UVMP_TabIs("Check")) return;
+    $gUVMP_CleanPending = 1;
+    evalDeferred -lowestPriority "UVMP_CleanRun()";
+}
+
+global proc UVMP_CleanRun()
+{
+    global int $gUVMP_CleanPending;
+    $gUVMP_CleanPending = 0;
+    UVMP_CleanRefresh();
+}
+
+//Delete one kind (of the selection; nothing selected: all). Returns how many. One undo step with
+//Clean All (the caller opens the chunk).
+global proc int UVMP_CleanWork(string $kind)
+{
+    string $sets[] = UVMP_Sets($kind);
+    if (!size($sets)) return 0;
+    string $r = UVMP_Python("clean_sets(" + UVMP_PyList($sets) + ", True)");
+    int $n = $r;
+    string $root = UVMP_RootName($kind);
+    if (`objExists $root`)
+    {
+        string $left[] = `sets -q $root`;
+        if (!size($left)) delete $root;
+    }
+    return $n;
+}
+
+global proc UVMP_CleanAfter()
+{
+    UVMP_Refresh();
+    UVMP_KeepRefresh();
+    UVMP_SyncSelection(0);
+    UVMP_CleanRefresh();
+}
+
+//Delete of one row
+global proc UVMP_CleanDelete(string $kind)
+{
+    undoInfo -openChunk -chunkName ("MAX Clean Up " + $kind);
+    int $n;
+    int $failed = catch($n = UVMP_CleanWork($kind));
+    undoInfo -closeChunk;
+    UVMP_CleanAfter();
+    if ($failed) UVMP_Status("Error: Clean Up failed, see Script Editor.");
+    else UVMP_Status($n ? ("Clean Up: " + UVMP_CleanWord($kind, $n) + " deleted (the shells stay where they are). Ctrl+Z brings them back.") : "Clean Up: nothing to delete.");
+}
+
+//Clean All: every Clean Up row, one undo step
+global proc UVMP_CleanAll()
+{
+    string $found[];
+    for ($row in UVMP_CleanRows())
+    {
+        string $f[];
+        tokenize $row "|" $f;
+        int $n = UVMP_CleanCount($f[0]);
+        if ($n) $found[size($found)] = UVMP_CleanWord($f[0], $n);
+    }
+    if (!size($found))
+    {
+        UVMP_CleanRefresh();
+        UVMP_Status("Clean Up: nothing left in the scene.");
+        return;
+    }
+    string $sel[] = `ls -sl`;
+    string $answer = `confirmDialog -title "Clean All" -button "Delete" -button "Cancel" -defaultButton "Delete"
+        -cancelButton "Cancel" -dismissString "Cancel"
+        -message ("Delete " + stringArrayToString($found, ", ") + (size($sel) ? " of the selection" : "") + "?\nCtrl+Z brings them back.")`;
+    if ($answer != "Delete") return;
+    undoInfo -openChunk -chunkName "MAX Clean All";
+    int $failed = 0;
+    for ($row in UVMP_CleanRows())
+    {
+        string $f[];
+        tokenize $row "|" $f;
+        if (catch(UVMP_CleanWork($f[0]))) $failed = 1;
+    }
+    undoInfo -closeChunk;
+    UVMP_CleanAfter();
+    UVMP_Status($failed ? "Error: Clean All failed, see Script Editor." : ("Clean All: deleted " + stringArrayToString($found, ", ") + "."));
+}
+
+//---------------------------------------------------------------- the tab
+//Tab Check of the panel (its place: UVMP_TabNames)
+global proc UVMP_CheckTab()
+{
+    columnLayout -adj 1 -rowSpacing 4;
+        text -l "Selection; nothing selected: the whole scene." -al "left" -h 18
+            -ann "Every row works on the selected meshes / shells (objects: all their shells; UVs, faces, shells: the whole shells they touch), or on every mesh of the scene when nothing is selected."
+            UVMP_CheckScopeTX;
+        UVMP_OneLine({"UVMP_CheckScopeTX"});
+
+        //---- Clean Up
+        UVMP_Frame("Clean Up", "Frame_chkClean");
+            columnLayout -adj 1 -rowSpacing 1;
+                //on top, like Check All (16/12: green, not red; it still asks first)
+                button -h 32 -l "Clean All" -c "UVMP_CleanAll"
+                    -ann "Delete every row below at once (asks first): groups, pins, Straighten Edges rows of the selection (nothing selected: all). The shells stay where they are. One Ctrl+Z brings it all back."
+                    UVMP_CleanAllBT;
+                UVMP_Green("UVMP_CleanAllBT");
+                separator -h 6 -style "none";
+                for ($row in UVMP_CleanRows())
+                {
+                    string $f[];
+                    tokenize $row "|" $f;
+                    UVMP_CheckLine($f[0], $f[1], $f[3], "Delete", ("UVMP_CleanDelete(\"" + $f[0] + "\")"), "", "", 1);
+                }
+            setParent ..;
+        setParent ..;
+
+        //---- Check
+        UVMP_Frame("Check", "Frame_chkCheck");
+            columnLayout -adj 1 -rowSpacing 1;
+                button -h 32 -l "Check All" -c "UVMP_CheckAll"
+                    -ann "Run every check below at once: the lights and counts show what is found (red), the selection stays. Select on a row selects what that row found; Fix (first rows) fixes it." UVMP_CheckAllBT;
+                UVMP_Green("UVMP_CheckAllBT");
+                separator -h 6 -style "none";
+                //the settings of the rows below
+                string $annOff = "Padding row: offset to the Shell padding, in pixels (Shell padding 8 and -1 checks gaps under 7 px)";
+                string $annTiny = "Tiny UV row: a shell whose longer side is under this many pixels of the Map size";
+                rowLayout -nc 6 -cw 1 62 -cw 2 40 -cw 3 30 -cw 4 52 -cw 5 40 -cw 6 20 -cat 1 "left" 2 -cat 3 "left" 3 -cat 6 "left" 3;
+                    text -l "Padding +" -al "left" -ann $annOff;
+                    intField -w 40 -min -64 -max 64 -v (UVMP_OptInt("PadCheck", 0)) -cc "UVMP_CheckSave" -ann $annOff UVMP_PadCheckIF;
+                    text -l "px" -al "left" -ann $annOff;
+                    text -l "Tiny <" -al "right" -ann $annTiny;
+                    intField -w 40 -min 1 -max 64 -v (UVMP_OptInt("CheckTiny", 2)) -cc "UVMP_CheckSave" -ann $annTiny UVMP_CheckTinyIF;
+                    text -l "px" -al "left" -ann $annTiny;
+                setParent ..;
+                separator -h 6 -style "in";
+                //the rows with a Fix first, a line, then the rows to fix by hand
+                int $fixing = 1;
+                for ($row in UVMP_CheckRows())
+                {
+                    string $f[];
+                    tokenize $row "|" $f;
+                    int $canFix = ($f[3] != "-");
+                    if ($fixing && !$canFix)
+                    {
+                        separator -h 6 -style "in";
+                        $fixing = 0;
+                    }
+                    UVMP_CheckLine($f[0], $f[1], $f[2] + " Select checks again and selects them.", "Select",
+                        ("UVMP_CheckSelect(\"" + $f[0] + "\")"), ($canFix ? $f[3] : ""),
+                        ($canFix ? ("UVMP_CheckFix(\"" + $f[0] + "\")") : ""), 0);
+                }
+            setParent ..;
+        setParent ..;
+    setParent ..;
+}
+//Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
+//Skipped while UVMaxPowerLib.mel loads the parts ($gUVMP_Loading = 1). The path is written
+//here, not through UVMP_Dir(): the library (and its helper) may not be loaded yet.
+global int $gUVMP_Loading;
+if (!$gUVMP_Loading) eval("source \"" + `internalVar -uad` + "scripts/MayaTools/MAX_Collections/UVMaxPower/UVMaxPowerLib.mel\"");

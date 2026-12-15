@@ -7,8 +7,8 @@ global proc UVMP_Layout()
     UVMP_SaveOptions();
     string $groups = UVMP_PyList(UVMP_KeptSets("group"));      //none while their check box is off
     string $pins = UVMP_PyList(UVMP_Sets("pin"));
-    string $step = `optionMenu -q -v UVMP_StepOM`;
-    $step = substitute("[^0-9]+", $step, "");
+    int $step = UVMP_RotateStep();
+    if (!$step) $step = 15;        //Free: Maya's packer turns by 15 degrees (the MAX packers: smallest box + quarter turns)
     int $map = UVMP_MapSize();
     string $packer = UVMP_PackerName();
     float $together = UVMP_OptInt("KeepParts", 0) / 100.0;
@@ -17,7 +17,7 @@ global proc UVMP_Layout()
         + ", rotate=" + (`checkBox -q -v UVMP_RotateCB` ? "True" : "False")
         + ", rotate_step=" + $step
         + ", scale=" + (`checkBox -q -v UVMP_ScaleCB` ? "True" : "False")
-        + ", padding_px=" + UVMP_Padding(0)
+        + ", padding_px=" + UVMP_LayoutPadding()
         + ", margin_px=" + UVMP_Padding(1)
         + ", map_size=" + $map
         + ", packer='" + $packer + "'"
@@ -44,6 +44,76 @@ global proc UVMP_Layout()
     UVMP_Refresh();
     UVMP_SyncSelection(0);
     UVMP_Status("Layout done, see Result.");
+}
+
+//Padding + of Layout settings (16/12, Layout and Fit into Free Space): px added to the Shell
+//padding, remembered (optionVar UVMP_PadPlus)
+global proc int UVMP_PadPlus()
+{
+    int $v = `intField -exists UVMP_PadPlusIF` ? `intField -q -v UVMP_PadPlusIF` : UVMP_OptInt("PadPlus", 0);
+    optionVar -iv UVMP_PadPlus $v;
+    return $v;
+}
+
+//The gaps Layout and Fit leave: Shell padding + Padding +, never under 0
+global proc int UVMP_LayoutPadding()
+{
+    int $pad = UVMP_Padding(0) + UVMP_PadPlus();
+    return ($pad < 0) ? 0 : $pad;
+}
+
+//Rotation step of Layout settings in degrees; "Free" (16/12) gives 0
+global proc int UVMP_RotateStep()
+{
+    string $step = `optionMenu -q -v UVMP_StepOM`;
+    if ($step == "Free") return 0;
+    return (int)substitute("[^0-9]+", $step, "");
+}
+
+//Fit into Free Space: the selected blocks into the free space of the 0-1 tile, the other shells of
+//the meshes shown stay. Same settings as Layout (Map size, paddings + Padding +, Rotate + step, Layout
+//Time = how long it may search; Esc keeps the best so far); the rows go to Layout Result. One undo
+//step. Afterwards every shell it was given is selected again, placed or not (the 'Picked' line).
+global proc UVMP_FitFree()
+{
+    UVMP_SaveOptions();
+    int $rot = `checkBox -q -v UVMP_RotateCB`;      //Rotate + step of Layout settings (Free: every 15 deg + smallest box)
+    int $step = UVMP_RotateStep();
+    string $call = "fit_free(" + UVMP_BlockArgs()
+        + ", rotate=" + ($rot ? "True" : "False")
+        + ", rotate_step=" + ($step ? $step : 90)
+        + ", free_rotate=" + (($rot && !$step) ? "True" : "False")
+        + ", padding_px=" + UVMP_LayoutPadding()
+        + ", padding_offset=" + UVMP_PadPlus()
+        + ", margin_px=" + UVMP_Padding(1)
+        + ", map_size=" + UVMP_MapSize()
+        + ", budget=" + `intField -q -v UVMP_TimeIF` + ")";
+    waitCursor -state on;
+    undoInfo -openChunk -chunkName "UVMP_FitFree";
+    string $msg = UVMP_Python($call);
+    string $picked[];
+    string $lines[];
+    tokenize $msg "\n" $lines;
+    for ($line in $lines)
+        if (`gmatch $line "Picked\t*"`) tokenize (substitute("^Picked\t", $line, "")) " " $picked;
+    if (size($picked)) UVMP_SelectAs($picked);
+    undoInfo -closeChunk;
+    waitCursor -state off;
+    if ($msg == "") $msg = "Error\tFit into Free Space failed, see Script Editor.";
+    if (`gmatch $msg "Error*"`)
+    {
+        warning ("UV Max Power: " + substitute("^Error\t", $msg, ""));
+        return;
+    }
+    global string $gUVMP_Result;
+    global string $gUVMP_ResultBase;
+    $gUVMP_Result = $msg;
+    $gUVMP_ResultBase = $msg;
+    UVMP_ShowResult();
+    UVMP_Refresh();
+    UVMP_SyncSelection(0);
+    string $placed = `match "[0-9]+ placed of [0-9]+ blocks*" $msg`;
+    UVMP_Status("Fit into Free Space: " + $placed + ", all selected" + (`gmatch $msg "*did not fit*"` ? " (some did not fit, see Result)." : "."));
 }
 
 //Result frame of the Layout tab: one row per line 'Label<TAB>value' of run_layout (kept until the

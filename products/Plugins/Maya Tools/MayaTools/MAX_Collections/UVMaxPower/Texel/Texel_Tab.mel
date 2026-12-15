@@ -140,9 +140,9 @@ global proc UVMP_TexelTab()
                 setParent ..;
                 string $rowB = `formLayout`;
                     button -h 30 -l "Show Heatmap" -c "UVMP_TexelHeat(0)"
-                        -ann "Colour the faces of the selected meshes (nothing selected: every mesh) by the texel of their shell as a percent of Base Texel: each colour stands for the middle of its 10% (85-95% = the 90% colour), black below 5%, purple (10%) to red (115% and more), see below. The materials are swapped like the UV Checker: Hide gives the old ones back. Set / Scale here recolour it.";
-                    button -h 30 -l "Hide Heatmap" -c "UVMP_TexelHeatHide"
-                        -ann "Remove the heatmap everywhere: the old materials (or the checker) come back";
+                        -ann "Colour the faces of the selected meshes (nothing selected: every mesh) by the texel of their shell as a percent of Base Texel: each colour stands for the middle of its 10% (85-95% = the 90% colour), black below 5%, purple (10%) to red (115% and more), see below. The materials are swapped like the UV Checker: Delete Heatmap gives the old ones back. Set / Scale here recolour it.";
+                    button -h 30 -l "Delete Heatmap" -c "UVMP_TexelHeatHide"
+                        -ann "Delete the heatmap everywhere: the old materials (or the checker) come back; its shaders, shading groups and the groupId / groupParts it added are deleted, nothing is left in the scene";
                 setParent ..;
                 UVMP_Row($rowB, 2);
                 //colour cells, the percent under each (Texel_Check.mel)

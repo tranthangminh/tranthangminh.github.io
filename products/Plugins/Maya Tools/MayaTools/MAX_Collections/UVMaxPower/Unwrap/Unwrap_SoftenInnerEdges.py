@@ -27,6 +27,16 @@ def soften_inner_edges():
     meshes, picked = _picked_uvs()
     if not meshes:
         return "Select meshes, or faces / UVs of the shells to soften."
+    total, done = soften_inner(meshes, picked)
+    if not total:
+        return "No edge inside a UV shell in the selection."
+    return "%d edges inside UV shells softened (%d mesh%s); UV seams kept as they were." % (
+        total, done, "" if done == 1 else "es")
+
+
+def soften_inner(meshes, picked):
+    """The work of the button, also Fix of the Check tab's Hard edge row: meshes (transform paths),
+    picked {mesh: uv ids} (a mesh not in it: all its shells). Returns (edges softened, meshes)."""
     total = done = 0
     for mesh in meshes:
         path = _dag(mesh)
@@ -51,7 +61,4 @@ def soften_inner_edges():
             cmds.polySoftEdge(_edge_ranges(mesh, soft), angle=180, constructionHistory=True)
             total += len(soft)
             done += 1
-    if not total:
-        return "No edge inside a UV shell in the selection."
-    return "%d edges inside UV shells softened (%d mesh%s); UV seams kept as they were." % (
-        total, done, "" if done == 1 else "es")
+    return total, done

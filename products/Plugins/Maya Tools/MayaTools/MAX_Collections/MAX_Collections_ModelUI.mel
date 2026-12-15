@@ -187,11 +187,7 @@ separator -h 20 -style "in";
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriQuickSelecter.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriQuickSelecter.png") -style "iconAndTextVertical" -ann "Store your selection (vertices, edges, faces,...)";
                 popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-356.html\"";
-            iconTextButton -h 70 -l "UV Set\nList"//
-                -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.mel\\\"\")"
-                -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriUVSetList.png") -style "iconAndTextVertical" -ann "";
-                popupMenu;menuItem -l "How to use" -c "showHelp -absolute \"http://cgjishu.net/blog-entry-234.html\"";
-            
+            //UV Set List: only in the UV tab (16/12)
             iconTextButton -h 70 -l "Material\nList"//
                 -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/Ari_Cgjishu.net/AriMaterialList.mel\\\"\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Ari_Cgjishu.net/AriMaterialList.png") -style "iconAndTextVertical" -ann "";

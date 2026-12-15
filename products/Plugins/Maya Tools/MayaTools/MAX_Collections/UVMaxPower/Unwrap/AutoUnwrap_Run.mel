@@ -220,8 +220,10 @@ global proc UVMP_AutoUnwrapSteps(string $meshes[]){
     }
     //10-12, check box "Stack similar shells" (off: all three skipped), each mesh on its own (shells of
     //   different meshes never stack: each mesh is placed as a whole in steps 13-14):
-    //10.  stack similar shells by MOVING only (stack_similar, answer "stacked"); Maya's Stack Similar
-    //    turns shells to fit and would undo the up direction of step 7
+    //10.  stack similar shells by MOVING only (stack_similar, answer "stacked"), each UV exactly on its
+    //    pair (15/12); "Stack Similar: scale to fit" on: sizes up to 10% apart scaled to fit;
+    //    "mirrored too" on: mirror images flipped onto their twin. Maya's
+    //    Stack Similar turns shells to fit and would undo the up direction of step 7
     //11. orient again, only the stacked shells (orient_shells stacked_only)
     //12. pack each mesh's pieces (a stack = one piece) into the smallest square (pack_shells)
     global string $gUVMP_UnwrapStacked;
@@ -229,7 +231,7 @@ global proc UVMP_AutoUnwrapSteps(string $meshes[]){
     if (UVMP_OptInt("UnwrapStack", 1)){
         string $list = UVMP_PyList($meshes);
         UVMP_UnwrapStep("10/14 stack similar");
-        $gUVMP_UnwrapStacked = UVMP_Python("stack_similar(" + $list + ")");
+        $gUVMP_UnwrapStacked = UVMP_Python("stack_similar(" + $list + ", None, " + UVMP_StackArgs() + ")");
         if ($gUVMP_UnwrapStacked == "") error "Unwrap: stacking similar shells failed, see Script Editor.";
         UVMP_UnwrapStep("11/14 orient stacked");
         if (UVMP_Python("orient_shells(" + $list + ", True)") == "") error "Unwrap: orienting the stacked shells failed, see Script Editor.";

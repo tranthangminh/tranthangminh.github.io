@@ -19,7 +19,7 @@ global proc UVMP_LayoutManualPage()
     columnLayout -adj 1 -rowSpacing 4 UVMP_ManualPage;
         UVMP_Frame("Snap and Align", "Frame_snapAlign");
             columnLayout -adj 1 -rowSpacing 3;
-                UVMP_CheckPaddingRow();      //[Check Padding] [offset] px, Snap to Padding
+                UVMP_SnapPaddingRow();       //Snap to Padding (Check Padding: the Check tab)
                 UVMP_MoveSnapRow();          //check box: a moved shell lands on the padding grid
                 separator -h 8 -style "in";
                 UVMP_AlignRow();             //the 7 align icons
@@ -76,10 +76,18 @@ global proc UVMP_LayoutAutoPage()
                 UVMP_FieldRow("Layout Time", $annTime);
                     intField -w 50 -min 1 -max 600 -v (UVMP_OptInt("Time", 60)) -cc "UVMP_SaveOptions" -ann $annTime UVMP_TimeIF;
                 UVMP_RowEnd("seconds");
+                //16/12: Layout and Fit into Free Space (like Padding + of the Check tab)
+                string $annPadPlus = "Layout and Fit into Free Space: pixels added to the Shell padding (top of the panel) for the gaps they leave; negative = tighter (Shell padding 8 and -2 packs with 6 px gaps). Check Padding has its own field.";
+                UVMP_FieldRow("Padding +", $annPadPlus);
+                    intField -w 50 -min -64 -max 64 -v (UVMP_OptInt("PadPlus", 0)) -cc "UVMP_PadPlus" -ann $annPadPlus UVMP_PadPlusIF;
+                UVMP_RowEnd("px");
                 UVMP_RowStart("", "");
                     checkBox -l "Rotate" -v (UVMP_OptInt("Rotate", 0)) -cc "UVMP_SaveOptions" UVMP_RotateCB;
-                    optionMenu -cc "UVMP_SaveOptions" -ann "Rotation step" UVMP_StepOM;
-                        menuItem -l "90 deg"; menuItem -l "45 deg"; menuItem -l "30 deg"; menuItem -l "15 deg";
+                    //Free (16/12): Fit into Free Space tries every 15 degrees plus each shell's
+                    //smallest-box turn; Smart / Maya turn by 15 degrees; MAX packers: quarter turns
+                    //of each piece's smallest box (as with every step)
+                    optionMenu -cc "UVMP_SaveOptions" -ann "Rotation step (Layout and Fit into Free Space). Free: Fit into Free Space tries every 15 degrees plus the turn that puts each shell in its smallest box; Smart / Maya turn by 15 degrees; the MAX packers always turn each piece to its smallest box, then by quarter turns." UVMP_StepOM;
+                        menuItem -l "90 deg"; menuItem -l "45 deg"; menuItem -l "30 deg"; menuItem -l "15 deg"; menuItem -l "Free";
                 UVMP_RowEnd("");
                 checkBox -l "Scale to the same texel density" -v (UVMP_OptInt("Scale", 0))
                     -ann "Off: every shell / group keeps its current size (different texel densities)"
@@ -89,6 +97,9 @@ global proc UVMP_LayoutAutoPage()
         //label and tooltip follow the Packer (UVMP_LayoutLabel)
         button -h 40 -l "Layout" -c "UVMP_Layout" UVMP_LayoutBT;
         UVMP_Green("UVMP_LayoutBT");
+        //Fit into Free Space: the same settings as Layout (Padding +, Rotate + step, Layout Time)
+        button -h 28 -l "Fit into Free Space" -c "UVMP_FitFree"
+            -ann "Put the selected shells into the free space of the 0-1 tile; every other shell of the meshes shown in the UV Editor stays where it is. Sizes kept (texel), gaps at least Shell padding + Padding +, Tile padding kept from the border. Rotate and its step (Free too) of Layout settings above. Searches many orders and spots (the tightest hole first, a smaller block is moved to make room for a bigger one) within Layout Time, stops once everything is in; Esc keeps the best so far. A group / pin / stack moves as one block while its check box at the top of the panel is on. Blocks that find no room stay where they were and are selected afterwards." UVMP_FitFreeBT;
         UVMP_Frame("Layout Result", "Frame_layoutResult");
             columnLayout -adj 1 -rowSpacing 2 UVMP_ResultCL;
                 //fixed rows (UVMP_SlotRows), then the thumbnails of the kept results (UVMP_ShowChoices)

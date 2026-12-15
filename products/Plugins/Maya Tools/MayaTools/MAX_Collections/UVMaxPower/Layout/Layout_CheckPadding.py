@@ -1,9 +1,15 @@
 # UV Max Power - Layout tab, Check Padding: the places where two shells lie closer than the Shell
 # padding (+ an offset), as UV vertices to select. Measured outline to outline: each border UV
 # against the border edges of the other blocks, so two parallel edges close together are found
-# too. Shells that overlap are one block while "Select + move whole Auto Group Overlapping" (top of
-# the panel) is on, as in Layout: their gaps are not checked; with it off, overlapping shells are
-# reported. Shells of a group are checked against each other (they need the padding too).
+# too. Shells of a group are checked against each other (they need the padding too).
+# Shells that overlap (15/12, whatever the check boxes at the top of the panel say):
+#  - laid on each other on purpose (build_clusters auto: the same shape stacked, or a shell wholly
+#    inside a bigger one): fine;
+#  - the same shape lying exactly on each other (a stack, mirror copies too): fine, one block;
+#  - the same shape within 1% of the box but not exactly on each other: "stack not aligned" (Stack
+#    Similar puts each UV exactly on its pair);
+#  - anything else (other shapes, or a copy moved more than that): "overlap", always reported.
+# The same shape = UVMaxPower_Similar.match, the one test Stack Similar uses too.
 # Python 2 and 3, no numpy needed.
 from __future__ import division, print_function
 
@@ -22,7 +28,38 @@ import math
 import time
 
 from UVMaxPower.UVMaxPower_Blocks import scope
-from UVMaxPower.UVMaxPower_Shells import _plural, _read_all, build_clusters
+from UVMaxPower.UVMaxPower_Shells import _plural, _read_all, _triangles, build_clusters, shells_overlap
+from UVMaxPower.UVMaxPower_Similar import STACK_TOL, Shape, in_place, match
+
+ALIGNED_PX = 0.1   # a stack whose paired UVs are this close (pixels of the map) lies exactly on itself
+
+
+def _shape(s, data):
+    _fn, us, vs = data[s.mesh]
+    return Shape([uvs for _f, uvs in s.faces], lambda u: (us[u], vs[u]))
+
+
+def sort_overlaps(cluster, data, map_size):
+    """Shells lying on each other (one cluster of build_clusters auto): (stacks not aligned, shells
+    that overlap another shape). A stack = shells of the same shape within 1% of the box of the first
+    one; aligned when every paired UV is within ALIGNED_PX."""
+    kinds = []                         # [first Shape, [shell, ...], aligned]
+    for s in cluster:
+        shape = _shape(s, data)
+        for kind in kinds:
+            m = match(shape, kind[0])
+            if m is not None:
+                d = in_place(m, shape, kind[0])
+                if d <= STACK_TOL * kind[0].size:
+                    kind[1].append(s)
+                    if d > ALIGNED_PX / float(map_size):
+                        kind[2] = False
+                    break
+        else:
+            kinds.append([shape, [s], True])
+    loose = [k for k in kinds if len(k[1]) > 1 and not k[2]]
+    other = [s for k in kinds for s in k[1]] if len(kinds) > 1 else []
+    return loose, other
 
 
 def _border(shell):
@@ -108,11 +145,48 @@ def close_uvs(clusters, data, t, slack):
     return hits, pairs
 
 
+def find_padding(data, shells, gap_px, map_size):
+    """What Check Padding finds, for check_padding and the Check tab (one place): {'near': border
+    UVs (mesh, uv) closer than gap_px to another block, 'pairs': block pairs, 'overlap': [Shell]
+    lying on another shape, 'loose': [[Shell]] stacks not exactly on each other, 't': gap in UV}.
+    Shells lying on each other are one block; a stack is fine, other shapes on top are reported
+    (the panel's check boxes no longer change this: 15/12)."""
+    clusters = build_clusters(shells, data, groups=None, auto="overlap")
+    overlap, loose = [], []
+    for cl in clusters:
+        if len(cl) < 2:
+            continue
+        # laid on purpose (stacks, a shell inside a bigger one): one block; its stacks of the same
+        # shape must still lie exactly on each other
+        blocks = build_clusters(cl, data, groups=None, auto=True)
+        for b in blocks:
+            if len(b) > 1:
+                loose.extend(k[1] for k in sort_overlaps(b, data, map_size)[0])
+        if len(blocks) < 2:
+            continue
+        # shells of two different blocks lying on each other: a slip, reported
+        owner = dict((id(s), k) for k, b in enumerate(blocks) for s in b)
+        tris = [_triangles(s, data[s.mesh][1], data[s.mesh][2]) for s in cl]
+        hit = set()
+        for i in range(len(cl)):
+            for j in range(i + 1, len(cl)):
+                if owner[id(cl[i])] != owner[id(cl[j])] and shells_overlap(tris[i], cl[i].bbox, tris[j], cl[j].bbox):
+                    hit.update((i, j))
+        overlap.extend(cl[i] for i in sorted(hit))
+    t = float(gap_px) / float(map_size)
+    near, pairs = set(), set()
+    if t > 0 and len(clusters) > 1:
+        # Maya UVs are float32: a gap of exactly the limit reads a hair under it
+        near, pairs = close_uvs(clusters, data, t, 0.01 / float(map_size))
+    return {"near": near, "pairs": pairs, "overlap": overlap, "loose": loose, "t": t}
+
+
 def check_padding(padding_px=8, offset_px=0, map_size=2048, auto=True):
-    """'message' or 'message\\n<uv components>': the border UVs of a block (shell, or shells that
-    overlap when auto) closer than padding_px + offset_px pixels of map_size to the border of
-    another block, with the two UVs of that other border edge. Selection: those meshes / shells
-    only (nothing selected: the scene)."""
+    """'message' or 'message\\n<uv components>': the border UVs of a block (shell, or shells lying
+    on each other) closer than padding_px + offset_px pixels of map_size to the border of another
+    block, with the two UVs of that other border edge; plus the border UVs of shells that overlap
+    another shape and of stacks not exactly on each other (sort_overlaps). auto: not used any more
+    (kept for old calls). Selection: those meshes / shells only (nothing selected: the scene)."""
     start = time.time()
     gap_px = float(padding_px) + float(offset_px)
     meshes, keep = scope()
@@ -123,27 +197,17 @@ def check_padding(padding_px=8, offset_px=0, map_size=2048, auto=True):
         shells = [s for s in shells if keep(s)]
     if len(shells) < 2:
         return "Select 2 or more UV shells (or meshes) to check."
-    clusters = build_clusters(shells, data, groups=None, auto=bool(auto))
-    hits = set()
-    overlap = 0
-    if not auto:
-        # overlapping shells (Layout keeps them apart when the option is off): all their border UVs
-        for cl in build_clusters(shells, data, groups=None, auto=True):
-            if len(cl) > 1:
-                overlap += len(cl)
-                for s in cl:
-                    for a, b in _border(s):
-                        hits.add((s.mesh, a))
-                        hits.add((s.mesh, b))
-    t = gap_px / float(map_size)
-    pairs = set()
-    if t > 0 and len(clusters) > 1:
-        # Maya UVs are float32: a gap of exactly the limit reads a hair under it
-        near, pairs = close_uvs(clusters, data, t, 0.01 / float(map_size))
-        hits |= near
+    found = find_padding(data, shells, gap_px, map_size)
+    pairs, t = found["pairs"], found["t"]
+    overlap, loose = len(found["overlap"]), len(found["loose"])
+    hits = set(found["near"])
+    for s in found["overlap"] + [s for k in found["loose"] for s in k]:
+        for a, b in _border(s):
+            hits.add((s.mesh, a))
+            hits.add((s.mesh, b))
     seconds = time.time() - start
     if not hits:
-        if t <= 0 and auto:
+        if t <= 0:
             return "Check Padding: Shell padding %g %+d px = %g px, no gap to check." % (
                 float(padding_px), int(offset_px), gap_px)
         return "Check Padding: all shells at least %g px apart (%s, %.1f s)." % (gap_px, _plural(len(shells), "shell"), seconds)
@@ -152,7 +216,9 @@ def check_padding(padding_px=8, offset_px=0, map_size=2048, auto=True):
     if pairs:
         parts.append("%s closer than %g px between %s" % (_plural(len(hits), "UV"), gap_px, _plural(len(blocks), "block")))
     if overlap:
-        parts.append("%s overlap" % _plural(overlap, "shell"))
+        parts.append("%s partly overlap another shell (not stacked, not inside it)" % _plural(overlap, "shell"))
+    if loose:
+        parts.append("%s not exactly on each other (Stack Similar aligns them)" % _plural(loose, "stack"))
     msg = "Check Padding: %s (%.1f s)." % ("; ".join(parts), seconds)
     by_mesh = {}
     for m, uv in hits:

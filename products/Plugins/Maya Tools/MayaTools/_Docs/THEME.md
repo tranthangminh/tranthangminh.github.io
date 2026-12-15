@@ -26,7 +26,7 @@ global proc MyToolUI(){
 | `bgTertiary` | #343434 | 0.204 0.204 0.204 | theme.css | Header nhóm (Working Unit, Camera...), header frame HowToUse / Screenshot Set Up, nhãn Maps / Prefix / Suffix của Assign Textures |
 | `bgControl` | #5d5d5d | 0.365 0.365 0.365 | MayaTools | Nút thường (màu nút mặc định của Maya, nên nút không set `-bgc` cũng cùng màu) |
 | `repeatLast` | #505050 | 0.314 0.314 0.314 | MayaTools | Nền nút có `-rpt 1` (sáng hơn nền panel, tối hơn nút thường), kèm icon repeat-last góc dưới trái. Trong panel do `maxMarkRepeatButtons` tô |
-| `cRed` | #e9595c | 0.914 0.349 0.361 | MayaTools | Lỗi, OFF, xoá (Auto Save OFF, Undo OFF, Errors found, Delete), nút Save & Bakeup khi quá 10 phút chưa bakeup |
+| `cRed` | #e9595c | 0.914 0.349 0.361 | MayaTools | Lỗi, OFF, xoá (Auto Save OFF, Undo OFF, Errors found, Delete), nút Save & Bakeup khi quá 10 phút chưa bakeup; UV Max Power tab Check: đèn đỏ (còn / có lỗi); nút Clean All xanh như Check All từ 16/12 |
 | `cRedOrange` | #d6806d | 0.839 0.502 0.427 | MayaTools | Tool FX (để sẵn, chưa có nút nào dùng) |
 | `cOrange` | #db9456 | 0.859 0.580 0.337 | MayaTools | Tool Model (nút Store/Get của SwapTool) |
 | `cYellow` | #bfb23a | 0.749 0.698 0.227 | MayaTools | Cảnh báo |

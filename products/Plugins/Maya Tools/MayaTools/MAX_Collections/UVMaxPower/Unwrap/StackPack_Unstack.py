@@ -160,11 +160,12 @@ def _stack_ties(data, shells):
 
 def unstack_selected(gap_px=8, map_size=2048, groups=(), pins=(), stacks=True, locked=()):
     """Unstack button: the selected pieces packed into a square where they lie, gap_px pixels of
-    map_size between them. A piece = a shell with its stack (always: shells of the same shape lying
-    exactly on each other) and its group / pin (groups, pins: sets kept whole; none = check box
-    off). `stacks` (the overlap check box) is not used: taking overlapping shells apart is what
-    this button does. Each mesh on its own, meshes tied by a group together. Returns a message."""
-    data, blocks, held = picked_blocks(groups, pins, False, locked, ties=_stack_ties)
+    map_size between them. A piece = a shell with what lies on it on purpose (always, whatever the
+    check box `stacks` says: shells of the same shape stacked, and shells lying wholly inside a
+    bigger one, build_clusters auto, 15/12) and its group / pin (groups, pins: sets kept whole;
+    none = check box off). Shells that only partly overlap are taken apart: that is what this
+    button does. Each mesh on its own, meshes tied by a group together. Returns a message."""
+    data, blocks, held = picked_blocks(groups, pins, True, locked, ties=_stack_ties)
     if not blocks:
         return "Unstack: nothing moved%s." % held_text(held) if held else "Select UV shells (or meshes) to unstack."
     tied = _Union()

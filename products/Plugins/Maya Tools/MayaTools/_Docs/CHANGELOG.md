@@ -6,6 +6,72 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-16
+
+#### Marking menu: Separate nhiều object một lúc
+- Mục Separate gọi `MAX_Collections/Separate.mel` thay cho `SeparatePolygon` của Maya (báo lỗi khi chọn nhiều object): tách từng mesh đang chọn (chọn component thì lấy object của nó), mesh chỉ 1 phần thì bỏ qua, xong chọn hết các phần, 1 lần Ctrl+Z. Cần cài prefs (Install.bat chọn 3, đóng Maya trước).
+
+#### MAX Collections: Swap Tool thành 3 tab, tab Model bỏ UV Set List
+- Cửa sổ Swap Tool: 3 tab (Swap Tool, Swap 2 Objects, Layer Management) thay cho 3 khung thu gọn; nhớ tab đang mở (optionVar `MAX_SwapToolTab`). Tên giữ như cũ. Rộng tối thiểu 320 px (trước 240) cho đủ 3 tab (đo trong Maya 2027: 300 px). List của Swap 2 Objects cao 40 px (trước 30) cho hiện đủ 2 dòng. List của tab Swap Tool và Layer Management giãn theo chiều cao cửa sổ (formLayout), bỏ giới hạn 500 px; cửa sổ mở ra cao 400 px và không còn tự thu nhỏ khi bấm Get / Store / mở Layers Settings.
+- Tab Model > Tools: bỏ nút UV Set List (vẫn còn ở tab UV).
+
+#### UV Max Power: Fit chọn lại toàn bộ, Auto Group Overlapping lên đầu tab Group
+- Fit into Free Space xong thì chọn lại tất cả shell đã đem đi xếp (cả khối đã vào lẫn khối không vừa), không chỉ chọn khối không vừa; Result vẫn báo số khối không vừa.
+- Tab Group: khung Auto Group Overlapping lên trên Groups / Pins; icon info cạnh nút Select overlapping shells, bấm ra hộp mô tả shell nào được gộp, shell nào không, bật tắt ở đâu, lệnh nào dùng.
+
+#### UV Max Power: Clean All lên đầu khung Clean Up
+- Nút Clean All nằm trên cùng khung Clean Up như Check All, màu xanh (bỏ đỏ); vẫn hỏi lại trước khi xoá.
+
+### 2026-12-15
+
+#### UV Max Power: Fit into Free Space (tab Layout > Auto)
+- Nút mới dưới nút Layout: nhét các shell đang chọn vào chỗ trống của tile 0-1, mọi shell khác của các mesh đang hiện trong UV Editor (chọn hoặc highlight) đứng yên. Giữ nguyên kích thước (texel), khối lớn trước, chỗ trống thấp nhất trước; khe >= Shell padding, cách mép >= Tile padding. Checkbox Rotate bật: thử thêm xoay 90°. Group / pin / stack đi nguyên khối theo 2 checkbox đầu panel, Lock pins: khối có pin khoá đứng yên.
+- Khối không có chỗ thì để nguyên, Layout Result báo số khối không vừa; dòng Shells, Coverage, + Padding đo lại cả tile. 1 lần Ctrl+Z.
+- Chạy cả Maya 2018 / 2019 (không cần numpy): cả tile là 1 số nguyên Python, chỗ trống của 1 hình trên cả tile = vài phép dịch bit cho mỗi hình chữ nhật của nó. Vẽ dư để không bao giờ hụt padding (khe thực tế 8-10 px với padding 8).
+- Tìm nhiều cách (16/12), trong Layout Time, xong sớm khi đã vào hết, Esc giữ kết quả tốt nhất: thứ tự (diện tích / cao / rộng / cạnh dài), chỗ đặt (thấp nhất, hoặc lỗ chật nhất vừa khối: lỗ nhỏ lấp trước, chỗ rộng để cho khối to), khối không vừa thì gỡ khối nhỏ hơn ra nhét khối to vào rồi đặt lại khối nhỏ, gỡ 1-4 khối rồi xếp lại (ruin & recreate). Lưới ~2 px cho nhiều lượt thử, rồi lưới 1 px cho lỗ vừa khít. Khối không vừa được chọn sẵn sau khi chạy.
+- Xoay (16/12): Fit dùng chung checkbox Rotate + menu bước của Layout settings; menu bước có thêm "Free": Fit thử mỗi 15° cộng góc đưa từng shell vào hộp nhỏ nhất (và 3 góc vuông của nó); Layout Smart / Maya xoay theo bước 15°; bộ MAX vẫn xoay mỗi khối về hộp nhỏ nhất rồi theo góc vuông.
+- Ô Padding + trong Layout settings (16/12), dùng chung cho Layout và Fit: cộng / trừ vào Shell padding cho khe 2 nút này để lại (ví dụ -2 để nhét lỗ sát hơn), nhớ khi mở lại. Check Padding vẫn có ô riêng.
+- Chưa có: dời bớt shell xung quanh để lấy chỗ (Allow nudging).
+
+#### UV Max Power: Auto Group Overlapping chỉ gộp shell đặt chồng cố ý
+- Checkbox "Select + move whole Auto Group Overlapping" (giữ tên) giờ chỉ gộp thành 1 khối: shell cùng hình chồng lên nhau (như Stack Similar, cả bản mirror; lệch dưới 1% khung), hoặc shell nằm trọn trong viền ngoài của shell lớn hơn (nằm trên mặt nó hay trong lỗ của nó) và nhỏ hơn rõ (dưới 95% diện tích). Shell lỡ đè một phần (thò ra ngoài viền, hoặc 2 hình khác nhau cùng viền chồng nhau) không gộp nữa: Layout / Unstack tách ra, tab Check báo ở dòng Overlap.
+- Unstack luôn giữ shell nằm trong shell lớn đi chung với nó (như stack cùng hình), dù checkbox bật hay tắt.
+- Một chỗ cho luật này: `build_clusters` (UVMaxPower_Shells.py). Chọn theo khối, Layout, Unstack, Align, Snap to Padding, nút Select overlapping shells đều theo; các phép đo (tab Check, Selection Info) vẫn thấy mọi chỗ đè để báo được chỗ lỡ đè.
+
+#### UV Max Power: tab Check mới (Clean Up + Check)
+- Tab thứ 5 sau Layout. Mọi dòng làm trên selection, không chọn gì thì cả scene. Mỗi dòng có đèn (đỏ: còn / có lỗi, xanh: sạch, xám: chưa check), số đếm và nút Select (Clean Up: Delete).
+- **Clean Up**: Groups, Pins, Straighten list (danh sách Straighten Edges), mỗi dòng nút Delete, thêm nút đỏ **Clean All** (hỏi trước, 1 lần Ctrl+Z trả lại hết). Set chứa cả mesh khác chỉ bỏ phần của mesh đang chọn. Heatmap không nằm ở đây: xoá bằng Delete Heatmap ở tab Texel.
+- Tab Group & Pin đổi tên thành **Group** cho 5 tab vừa panel 300 px (không còn mũi tên cuộn); tab đã nhớ tên cũ vẫn mở đúng.
+- **Check**: nút **Check All** trên cùng (chạy hết, không đổi selection), rồi ô Padding + / Tiny <. Dòng có nút **Fix** ở trên: Loose stack (cùng hình chồng lệch; Fix đặt từng UV lên UV cặp như Stack Similar), Hard edge (cạnh hard không phải đường cắt UV; Fix = Soften Inner Edges trên các shell đó, seam vẫn hard), Zero UV (face không có diện tích UV, face không có UV; Fix chiếu planar riêng các face đó, unfold, dời vào giữa ô U -1 V 1 và chọn để đặt tay). Dưới vạch là dòng chỉ có Select: Padding (chuyển từ tab Layout, ô offset giữ nguyên), Overlap (khác hình đè nhau), Self-overlap (shell tự gập lên mình), Tiny UV (dưới N px, mặc định 2), Flipped (shell lật mà không nằm lên bản không lật của nó), Outside (ngoài 0-1 hoặc vắt qua mép tile), UV set (nhiều hơn 1 set hoặc set hiện tại không phải map1). Select check lại rồi chọn; Fix 1 lần Ctrl+Z, xong tự check lại dòng đó.
+- Tab Layout chỉ còn Snap to Padding. Tab Texel giữ nguyên khung Check (Select in Range, Show / Delete Heatmap, bảng màu).
+- Padding, Overlap, Loose stack dùng chung phần tính với Check Padding cũ (`find_padding`); "cùng hình" dùng `UVMaxPower_Similar.py`.
+
+#### UV Max Power: nhận diện shell cùng hình (1 chỗ dùng chung)
+- File mới `UVMaxPower_Similar.py`: 2 shell cùng hình khi ghép được từng face theo lưới (mỗi UV đúng 1 UV, không ghép theo điểm gần nhất) và sau khi dời (+ scale nếu cho) mọi UV lệch dưới 1% khung. Dùng cho Stack Similar, bước 10 Auto Unwrap và Check Padding.
+
+#### UV Max Power: Stack Similar khớp từng UV, thêm Scale to fit
+- Trước đây chỉ dời tâm nên các điểm lệch nhẹ (đến 1%); giờ mỗi UV đặt đúng lên UV cặp của nó, chi tiết nhỏ không bị nhập như Match UV của Maya.
+- Checkbox mới "Stack Similar: scale to fit (up to 10%)" ở khung Stack / Pack: shell cùng hình to / nhỏ hơn đến 10% cũng được chồng. Nút Stack Similar và bước 10 Auto Unwrap dùng chung checkbox này.
+- Checkbox mới "Stack Similar: mirrored too" (mặc định tắt): shell là hình soi gương của shell kia (lật theo U hoặc V, ví dụ tai trái / phải unwrap riêng) được lật rồi chồng khít lên. Texture trên shell đó bị ngược, nên chỉ bật khi muốn mirror UV.
+- Khung Stack / Pack: 2 cột, Unstack | Stack Similar ở hàng 1, Pack Meshes xuống hàng 2.
+- Bấm Stack Similar xong chỉ còn chọn các shell vừa được chồng (shell bị dời và shell nó nằm lên); không chồng được gì thì selection giữ nguyên.
+- Nút Stack Similar không xoay shell nữa: trước đây sau khi chồng còn chạy bước 11 của Auto Unwrap (xoay mỗi chồng về hướng thẳng), làm UV đã xếp tay bị xoay lung tung. Giờ nút chỉ dời / khớp điểm; Auto Unwrap vẫn có bước 11.
+
+#### UV Max Power: Check Padding không bắt nhầm stack
+- Shell đè nhau giờ được phân loại, không theo checkbox Auto Group Overlapping nữa: stack khít (cả bản mirror) không báo; stack lệch nhẹ báo riêng "not exactly on each other"; shell khác hình đè nhau luôn báo "overlap another shape". Trước đây tắt checkbox thì stack cố ý cũng bị chọn, bật thì shell khác hình đè nhau bị bỏ qua.
+
+#### UV Max Power: Delete Heatmap
+- Nút Hide Heatmap đổi thành **Delete Heatmap** (shader / shading group heat vốn đã bị xoá).
+- Mesh mà mọi face về cùng 1 material thì được gán lại cả object như trước khi tô (trước đây thành gán theo face), nên history còn ít `groupId` / `groupParts` hơn.
+- Bản đầu hôm nay có xoá luôn `groupId` / `groupParts`: mesh mất shader (màu xanh lá) và Ctrl+Z / Ctrl+Y làm Maya crash, nên đã bỏ. Còn lại vài `groupId` trống, vô hại (Maya tự gán material cũng để lại như vậy).
+
+#### UV Max Power: Selection Info đủ dòng trên Maya 2018 / 2019
+- + Padding và Gap trước cần numpy nên Maya 2018 / 2019 không hiện; giờ có cách tính bằng Python thường (lưới thô hơn, lệch vài phần mười %, chậm hơn: 257 shell khoảng 1.8 s).
+- Dòng Outside luôn hiện, ghi "0" khi không có shell ngoài tile.
+
+#### UV Max Power: 2 checkbox Select + Move xám ở tab Unwrap
+- Tab Unwrap không chọn theo group, nên 2 checkbox "Select + move whole ..." xám và không bấm được ở đó; qua tab khác thì bật lại, giữ giá trị.
+
 ### 2026-12-13
 
 #### UV Max Power: icon Cut / Sew

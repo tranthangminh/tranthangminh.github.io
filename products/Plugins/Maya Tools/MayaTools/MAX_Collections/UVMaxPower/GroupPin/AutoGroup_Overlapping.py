@@ -18,7 +18,8 @@ from UVMaxPower.UVMaxPower_Shells import _read_all, _selected_meshes, _uv_compon
 
 
 def select_overlaps():
-    """Select the UVs of shells that really overlap another shell (what Auto group will join)."""
+    """Select the UVs of the shells Auto group joins (build_clusters auto: the same shape stacked, or
+    a shell wholly inside a bigger one; 15/12: a partly overlapping shell is not joined)."""
     meshes = _selected_meshes()
     if not meshes:
         return "Select the mesh(es) to check."

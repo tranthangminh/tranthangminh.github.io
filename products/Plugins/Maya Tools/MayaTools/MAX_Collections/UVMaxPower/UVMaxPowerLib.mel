@@ -90,7 +90,8 @@ global proc UVMP_LoadParts()
                        "Layout/Layout_CheckPadding.mel", "Layout/Layout_MoveSnap.mel", "Layout/Layout_Align.mel",
                        "Layout/LayoutResult_Choices.mel", "Layout/SelectionInfo_Measure.mel",
                        "UVChecker/UVChecker.mel",
-                       "Texel/Texel_Tab.mel", "Texel/Texel_Transform.mel", "Texel/Texel_Check.mel"};
+                       "Texel/Texel_Tab.mel", "Texel/Texel_Transform.mel", "Texel/Texel_Check.mel",
+                       "Check/Check_Tab.mel"};
     //Maya 2018 / 2019: their texel density proc fails (progress bar); MAX Collections loads the same fix
     if (getApplicationVersionAsFloat() < 2020) $parts[size($parts)] = "Texel/Texel_Maya2018Fix.mel";
     //while they load, a part does not source this file again (its own run-alone line, at its end)

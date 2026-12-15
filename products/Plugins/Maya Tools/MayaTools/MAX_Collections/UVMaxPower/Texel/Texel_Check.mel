@@ -149,16 +149,16 @@ global proc UVMP_TexelHeatHide()
         UVMP_Status("No heatmap in this scene.");
         return;
     }
-    undoInfo -openChunk -chunkName "Hide Texel Heatmap";
+    undoInfo -openChunk -chunkName "Delete Texel Heatmap";
     string $lost[];
     int $failed = catch($lost = MAXUVC_HeatRemoveWork());
     undoInfo -closeChunk;
     string $left[] = MAXUVC_HeatMeshes();
     if ($failed || size($left))
-        UVMP_Status("Error: the heatmap was not hidden everywhere, see Script Editor." + (size($left) ? (" Left on: " + stringArrayToString($left, ", ")) : ""));
+        UVMP_Status("Error: the heatmap was not deleted everywhere, see Script Editor." + (size($left) ? (" Left on: " + stringArrayToString($left, ", ")) : ""));
     else if (size($lost))
-        warning ("UV Max Power: Heatmap hidden. The old material is not known any more (its link is gone), lambert1 now on: " + stringArrayToString($lost, ", "));
-    else UVMP_Status("Heatmap hidden: the old materials are back.");
+        warning ("UV Max Power: Heatmap deleted. The old material is not known any more (its link is gone), lambert1 now on: " + stringArrayToString($lost, ", "));
+    else UVMP_Status("Heatmap deleted: the old materials are back, no heatmap node left.");
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.

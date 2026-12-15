@@ -160,6 +160,7 @@ global proc UVMP_OnSelection()
     global int $gUVMP_Quiet;
     UVMP_InfoLater();
     UVMP_TexelLater();         //Texel tab: live rows
+    UVMP_CleanLater();         //Check tab: Clean Up counts of the selection
     if ($gUVMP_Quiet) return;
     UVMP_SyncSelection(1);
     UVMP_KeepLight();          //Keep Straight rows of the UV shells selected whole
@@ -172,6 +173,7 @@ global proc UVMP_SceneChanged()
     UVMP_DeleteEmpty();
     UVMP_Refresh();
     UVMP_SyncSelection(0);
+    UVMP_CleanLater();
     UVMP_Status("");
 }
 
@@ -182,6 +184,7 @@ global proc UVMP_UndoRedo()
     UVMP_SyncSelection(0);
     UVMP_InfoLater();          //UVs may have moved back
     UVMP_TexelLater();
+    UVMP_CleanLater();
 }
 
 //Run on its own (pasted in the Script Editor, or sourced alone): load the whole tool and open it.
