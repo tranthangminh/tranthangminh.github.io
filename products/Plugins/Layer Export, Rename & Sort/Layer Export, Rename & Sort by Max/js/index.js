@@ -4,18 +4,15 @@ const MESSAGE_SELECT_FILE_TYPE = "Please select at least one file type.";
 const PANEL_SETTINGS_STORAGE_KEY = "saveAsLayerName.panelSettings.v3";
 const DEFAULT_RENAME_START = "1";
 const DEFAULT_RENAME_STEP = "1";
-const DEFAULT_RENAME_DIGITS = "1";
+const DEFAULT_RENAME_DIGITS = "2";
 
 // Runtime State
 let previewTimer = null;
 let sliderInputTimer = null;
 let lastSignature = "";
-let lastRenameLayersPreviewSignature = "";
-let lastPrefixSuffixPreviewSignature = "";
-let lastRemoveReplacePreviewSignature = "";
+const lastRenamePreviewTexts = {};
 let isExporting = false;
 let runtimeCache = null;
-let locationInputDirty = false;
 
 // Slider + Format Helpers
 function roundToStep(value, min, max, step) {
@@ -117,10 +114,6 @@ function getRenameTargetLayers(doc) {
   return shouldRenameAllLayers()
     ? getAllRenameableLayersTopToBottom(doc)
     : getOrderedLayersTopToBottom(doc);
-}
-
-function getRenamePreviewLayers(doc) {
-  return getOrderedLayersTopToBottom(doc);
 }
 
 function getSortScopeValue() {
@@ -384,6 +377,7 @@ function collectPersistedPanelSettings() {
     renameMode: getRenameModeValue(),
     prefix: getElement("prefixInput").value || "",
     suffix: getElement("suffixInput").value || "",
+    outputFolderPath: getLocationInputValue(),
     sortScope: getSortScopeValue(),
     sortOrder: getSortOrderValue(),
     renameAllLayers: shouldRenameAllLayers(),
@@ -508,6 +502,9 @@ function applySavedPanelSettings() {
   }
   if (typeof savedSettings.suffix === "string") {
     getElement("suffixInput").value = savedSettings.suffix;
+  }
+  if (typeof savedSettings.outputFolderPath === "string") {
+    setLocationInputValue(savedSettings.outputFolderPath);
   }
   getElement("sortScopeRecursive").checked = savedSettings.sortScope === "recursive";
   getElement("sortScopeWithinGroup").checked = savedSettings.sortScope === "within-group";
@@ -660,12 +657,8 @@ function getLocationInputValue() {
   return input ? String(input.value || "").trim() : "";
 }
 
-function setLocationInputValue(value, markDirty) {
-  const input = getElement("locationInput");
-  if (input) {
-    input.value = value || "";
-  }
-  locationInputDirty = !!markDirty;
+function setLocationInputValue(value) {
+  getElement("locationInput").value = value || "";
 }
 
 function getResolvedOutputFolderPath(doc) {
@@ -691,18 +684,6 @@ function getEffectiveOutputFolderPath(doc, settings) {
   }
 
   return getDocumentOutputFolderPath(doc);
-}
-
-function syncLocationInputFromDocument(forceOverwrite) {
-  const input = getElement("locationInput");
-  if (!input) {
-    return;
-  }
-
-  if (forceOverwrite || !locationInputDirty || !getLocationInputValue()) {
-    input.value = "";
-    locationInputDirty = false;
-  }
 }
 
 function getFormatDescriptions(settings) {
@@ -774,142 +755,48 @@ function collectRenameSettings() {
   };
 }
 
-function formatPreviewLinesFromNames(orderedLayers, previewNames) {
-  const lines = [];
-  for (let index = 0; index < orderedLayers.length; index += 1) {
-    lines.push((index + 1) + ". " + previewNames[index]);
-  }
-  return lines.join("\n");
-}
-
-function collectRenameLayersPreviewData() {
-  const runtime = getRuntime();
-  const app = runtime.app;
-  const settings = collectRenameSettings();
-
-  if (!app.documents.length) {
-    return {
-      signature: JSON.stringify({ mode: runtime.mode, state: "no-document", type: "rename-layers", settings: settings }),
-      preview: "No document is open."
-    };
-  }
-
-  const doc = app.activeDocument;
-  const orderedLayers = getRenamePreviewLayers(doc);
-  if (!orderedLayers.length) {
-    return {
-      signature: JSON.stringify({ mode: runtime.mode, state: "no-layers", type: "rename-layers", settings: settings }),
-      preview: "No layers selected."
-    };
-  }
-
-  const previewNames = [];
-  for (let index = 0; index < orderedLayers.length; index += 1) {
-    const currentName = String((orderedLayers[index] && orderedLayers[index].name) || "");
-    const baseName = settings.baseName || currentName;
-    const sequenceNumber = settings.start + index * settings.step;
-    previewNames.push(baseName + formatSequenceNumber(sequenceNumber, settings.digits));
-  }
-
+// One name rule per rename mode, shared by the previews and the rename actions so both always match
+function getRenameNameBuilders(settings) {
   return {
-    signature: JSON.stringify({
-      mode: runtime.mode,
-      type: "rename-layers",
-      state: "ready",
-      targetCount: orderedLayers.length,
-      layers: previewNames
-    }),
-    preview: formatPreviewLinesFromNames(orderedLayers, previewNames)
+    sequence: function (name, index) {
+      return (settings.baseName || name) + formatSequenceNumber(settings.start + index * settings.step, settings.digits);
+    },
+    affix: function (name) {
+      return settings.prefix + name + settings.suffix;
+    },
+    replace: function (name) {
+      return settings.target ? name.split(settings.target).join(settings.replaceWith) : name;
+    }
   };
 }
 
-function collectPrefixSuffixPreviewData() {
-  const runtime = getRuntime();
-  const app = runtime.app;
-  const settings = collectRenameSettings();
-
-  if (!app.documents.length) {
-    return {
-      signature: JSON.stringify({ mode: runtime.mode, state: "no-document", type: "prefix-suffix", settings: settings }),
-      preview: "No document is open."
-    };
+function renameLayersWith(targetLayers, buildName) {
+  for (let index = 0; index < targetLayers.length; index += 1) {
+    targetLayers[index].name = buildName(String(targetLayers[index].name || ""), index);
   }
-
-  const orderedLayers = getRenamePreviewLayers(app.activeDocument);
-  if (!orderedLayers.length) {
-    return {
-      signature: JSON.stringify({ mode: runtime.mode, state: "no-layers", type: "prefix-suffix", settings: settings }),
-      preview: "No layers selected."
-    };
-  }
-
-  const previewNames = [];
-  for (let index = 0; index < orderedLayers.length; index += 1) {
-    const currentName = String((orderedLayers[index] && orderedLayers[index].name) || "");
-    previewNames.push(settings.prefix + currentName + settings.suffix);
-  }
-
-  return {
-    signature: JSON.stringify({
-      mode: runtime.mode,
-      type: "prefix-suffix",
-      state: "ready",
-      targetCount: orderedLayers.length,
-      layers: previewNames
-    }),
-    preview: formatPreviewLinesFromNames(orderedLayers, previewNames)
-  };
 }
 
-function collectRemoveReplacePreviewData() {
-  const runtime = getRuntime();
-  const app = runtime.app;
-  const settings = collectRenameSettings();
-
-  if (!app.documents.length) {
-    return {
-      signature: JSON.stringify({ mode: runtime.mode, state: "no-document", type: "remove-replace", settings: settings }),
-      preview: "No document is open."
-    };
-  }
-
-  const orderedLayers = getRenamePreviewLayers(app.activeDocument);
-  if (!orderedLayers.length) {
-    return {
-      signature: JSON.stringify({ mode: runtime.mode, state: "no-layers", type: "remove-replace", settings: settings }),
-      preview: "No layers selected."
-    };
-  }
-
-  const previewNames = [];
-  for (let index = 0; index < orderedLayers.length; index += 1) {
-    const currentName = String((orderedLayers[index] && orderedLayers[index].name) || "");
-    previewNames.push(settings.target
-      ? currentName.split(settings.target).join(settings.replaceWith || "")
-      : currentName);
-  }
-
-  return {
-    signature: JSON.stringify({
-      mode: runtime.mode,
-      type: "remove-replace",
-      state: "ready",
-      targetCount: orderedLayers.length,
-      layers: previewNames
-    }),
-    preview: formatPreviewLinesFromNames(orderedLayers, previewNames)
-  };
-}
-
+// Previews list the same layers the rename buttons will change, including "Rename all layers"
 function renderRenamePreviews() {
-  const renameLayersData = collectRenameLayersPreviewData();
-  lastRenameLayersPreviewSignature = renderSharedPreview("renameLayersPreview", renameLayersData.preview, renameLayersData.signature, lastRenameLayersPreviewSignature);
+  const app = getRuntime().app;
+  const settings = collectRenameSettings();
+  const builders = getRenameNameBuilders(settings);
+  const targetLayers = app.documents.length ? getRenameTargetLayers(app.activeDocument) : [];
+  let emptyMessage = "No layers selected.";
+  if (!app.documents.length) {
+    emptyMessage = "No document is open.";
+  } else if (settings.renameAllLayers) {
+    emptyMessage = "No renamable layers found in the current document.";
+  }
 
-  const prefixSuffixData = collectPrefixSuffixPreviewData();
-  lastPrefixSuffixPreviewSignature = renderSharedPreview("prefixSuffixPreview", prefixSuffixData.preview, prefixSuffixData.signature, lastPrefixSuffixPreviewSignature);
-
-  const removeReplaceData = collectRemoveReplacePreviewData();
-  lastRemoveReplacePreviewSignature = renderSharedPreview("removeReplacePreview", removeReplaceData.preview, removeReplaceData.signature, lastRemoveReplacePreviewSignature);
+  const previews = { sequence: "renameLayersPreview", affix: "prefixSuffixPreview", replace: "removeReplacePreview" };
+  Object.keys(previews).forEach(function (mode) {
+    const lines = targetLayers.map(function (layer, index) {
+      return (index + 1) + ". " + builders[mode](String(layer.name || ""), index);
+    });
+    const text = lines.length ? lines.join("\n") : emptyMessage;
+    lastRenamePreviewTexts[mode] = renderSharedPreview(previews[mode], text, text, lastRenamePreviewTexts[mode]);
+  });
 }
 
 function collectPreviewData() {
@@ -975,7 +862,6 @@ function renderPreview() {
   }
 
   try {
-    syncLocationInputFromDocument(false);
     renderRenamePreviews();
 
     const data = collectPreviewData();
@@ -1043,6 +929,30 @@ function formatError(error) {
   return String(error);
 }
 
+// Runs actionFn as one named history step; inside executeAsModal only
+async function runWithSuspendedHistory(executionContext, doc, commandName, actionFn) {
+  const hostControl = executionContext && executionContext.hostControl;
+  if (!hostControl || typeof hostControl.suspendHistory !== "function" || typeof hostControl.resumeHistory !== "function") {
+    await actionFn();
+    return;
+  }
+
+  const suspensionID = await hostControl.suspendHistory({
+    documentID: doc.id,
+    name: commandName
+  });
+
+  try {
+    await actionFn();
+  } catch (error) {
+    await hostControl.resumeHistory(suspensionID, false);
+    throw error;
+  }
+
+  suspensionID.finalName = commandName;
+  await hostControl.resumeHistory(suspensionID);
+}
+
 async function showPopupMessage(runtime, message) {
   if (runtime && runtime.mode === "photoshop" && runtime.core && typeof runtime.core.showAlert === "function") {
     await runtime.core.showAlert({ message: message });
@@ -1064,7 +974,7 @@ async function handleExportMenuInfoClick() {
     "3. Shows one selected layer at a time.",
     "4. Exports the visible result using the enabled file types.",
     "5. Hides that layer again, then continues to the next one.",
-    "6. Restores the top selected layer to visible at the end.",
+    "6. Restores every selected layer's original visibility at the end.",
     "",
     "Notes:",
     "- File names use Prefix + Layer Name + Suffix.",
@@ -1237,7 +1147,7 @@ async function saveTiff(doc, runtime, folderEntry, outputFolderPath, fileName, c
       lowerCase: true,
       saveStage: {
         _enum: "saveStageType",
-        _value: "saveBegin"
+        _value: "saveSucceeded"
       },
       _options: {
         dialogOptions: "dontDisplay"
@@ -1274,6 +1184,7 @@ async function exportSelectedLayers(runtime, doc, outputFolderPath, orderedLayer
     throw new Error("Could not open the export folder: " + outputFolderPath);
   }
 
+  const visibilitySnapshot = captureLayerVisibilityState(orderedLayers);
   try {
     for (let index = 0; index < orderedLayers.length; index += 1) {
       orderedLayers[index].visible = false;
@@ -1331,44 +1242,12 @@ async function exportSelectedLayers(runtime, doc, outputFolderPath, orderedLayer
       }
     }
   } finally {
-    if (orderedLayers.length) {
-      orderedLayers[0].visible = true;
-    }
+    restoreLayerVisibilityState(visibilitySnapshot);
   }
 
   return {
     exportedFiles: exportedFiles
   };
-}
-
-function renameLayersSequentially(targetLayers, settings) {
-  for (let index = 0; index < targetLayers.length; index += 1) {
-    const currentName = String((targetLayers[index] && targetLayers[index].name) || "");
-    const baseName = settings.baseName || currentName;
-    const sequenceNumber = settings.start + index * settings.step;
-    targetLayers[index].name = baseName + formatSequenceNumber(sequenceNumber, settings.digits);
-  }
-}
-
-function applyPrefixSuffixToLayers(targetLayers, prefix, suffix) {
-  for (let index = 0; index < targetLayers.length; index += 1) {
-    const currentName = String(targetLayers[index].name || "");
-    targetLayers[index].name = prefix + currentName + suffix;
-  }
-}
-
-function removeTargetTextFromLayers(targetLayers, targetText) {
-  for (let index = 0; index < targetLayers.length; index += 1) {
-    const currentName = String(targetLayers[index].name || "");
-    targetLayers[index].name = currentName.split(targetText).join("");
-  }
-}
-
-function replaceTargetTextInLayers(targetLayers, targetText, replaceWithText) {
-  for (let index = 0; index < targetLayers.length; index += 1) {
-    const currentName = String(targetLayers[index].name || "");
-    targetLayers[index].name = currentName.split(targetText).join(replaceWithText);
-  }
 }
 
 function captureLayerVisibilityState(layers) {
@@ -1417,30 +1296,14 @@ async function runRenameAction(commandName, actionFn) {
             : "Select at least one layer before renaming.");
         }
 
-        const hostControl = executionContext && executionContext.hostControl;
-        if (!hostControl || typeof hostControl.suspendHistory !== "function" || typeof hostControl.resumeHistory !== "function") {
-          await actionFn(modalTargetLayers);
-          return;
-        }
-
-        const suspensionID = await hostControl.suspendHistory({
-          documentID: doc.id,
-          name: commandName
-        });
-
-        try {
+        await runWithSuspendedHistory(executionContext, doc, commandName, async function () {
           const visibilitySnapshot = captureLayerVisibilityState(modalTargetLayers);
           try {
             await actionFn(modalTargetLayers);
           } finally {
             restoreLayerVisibilityState(visibilitySnapshot);
           }
-          suspensionID.finalName = commandName;
-          await hostControl.resumeHistory(suspensionID);
-        } catch (error) {
-          await hostControl.resumeHistory(suspensionID, false);
-          throw error;
-        }
+        });
       }, {
         commandName: commandName
       });
@@ -1471,8 +1334,8 @@ async function handleRenameLayersClick() {
   settings.step = stepValue;
   settings.digits = digitsValue;
 
-  await runRenameAction("Rename Layers", async function (targetLayers) {
-    renameLayersSequentially(targetLayers, settings);
+  await runRenameAction("Rename Layers", function (targetLayers) {
+    renameLayersWith(targetLayers, getRenameNameBuilders(settings).sequence);
   });
 }
 
@@ -1485,8 +1348,8 @@ async function handleApplyPrefixSuffixClick() {
     return;
   }
 
-  await runRenameAction("Add Prefix / Suffix", async function (targetLayers) {
-    applyPrefixSuffixToLayers(targetLayers, settings.prefix, settings.suffix);
+  await runRenameAction("Add Prefix / Suffix", function (targetLayers) {
+    renameLayersWith(targetLayers, getRenameNameBuilders(settings).affix);
   });
 }
 
@@ -1499,8 +1362,9 @@ async function handleRemoveTextClick() {
     return;
   }
 
-  await runRenameAction("Remove Text from Layers", async function (targetLayers) {
-    removeTargetTextFromLayers(targetLayers, settings.target);
+  settings.replaceWith = "";
+  await runRenameAction("Remove Text from Layers", function (targetLayers) {
+    renameLayersWith(targetLayers, getRenameNameBuilders(settings).replace);
   });
 }
 
@@ -1513,8 +1377,8 @@ async function handleReplaceTextClick() {
     return;
   }
 
-  await runRenameAction("Replace Text in Layers", async function (targetLayers) {
-    replaceTargetTextInLayers(targetLayers, settings.target, settings.replaceWith);
+  await runRenameAction("Replace Text in Layers", function (targetLayers) {
+    renameLayersWith(targetLayers, getRenameNameBuilders(settings).replace);
   });
 }
 
@@ -1556,8 +1420,7 @@ async function handleSortLayersClick() {
 
   try {
     await runtime.core.executeAsModal(async function (executionContext) {
-      const hostControl = executionContext && executionContext.hostControl;
-      if (!hostControl || typeof hostControl.suspendHistory !== "function" || typeof hostControl.resumeHistory !== "function") {
+      await runWithSuspendedHistory(executionContext, doc, "Sort Layers", function () {
         if (scope === "recursive") {
           sortLayersRecursivelyInDocument(doc, descending);
         } else if (scope === "within-group") {
@@ -1565,29 +1428,7 @@ async function handleSortLayersClick() {
         } else {
           sortTopLevelLayersInDocument(doc, descending);
         }
-        return;
-      }
-
-      const suspensionID = await hostControl.suspendHistory({
-        documentID: doc.id,
-        name: "Sort Layers"
       });
-
-      try {
-        if (scope === "recursive") {
-          sortLayersRecursivelyInDocument(doc, descending);
-        } else if (scope === "within-group") {
-          sortWithinSelectedGroupInDocument(doc, descending);
-        } else {
-          sortTopLevelLayersInDocument(doc, descending);
-        }
-
-        suspensionID.finalName = "Sort Layers";
-        await hostControl.resumeHistory(suspensionID);
-      } catch (error) {
-        await hostControl.resumeHistory(suspensionID, false);
-        throw error;
-      }
     }, {
       commandName: "Sort Layers"
     });
@@ -1633,8 +1474,10 @@ async function handleExportClick() {
   updateButtonState();
 
   try {
-    await runtime.core.executeAsModal(async function () {
-      await exportSelectedLayers(runtime, doc, outputFolderPath, orderedLayers, settings);
+    await runtime.core.executeAsModal(async function (executionContext) {
+      await runWithSuspendedHistory(executionContext, doc, "Export Selected Layers", function () {
+        return exportSelectedLayers(runtime, doc, outputFolderPath, orderedLayers, settings);
+      });
     }, {
       commandName: "Export Selected Layers"
     });
@@ -1650,8 +1493,8 @@ async function handleExportClick() {
 async function handleChangeLocationClick() {
   const runtime = getRuntime();
   if (runtime.mode !== "photoshop") {
-    const mockPath = "D:\\Preview\\Custom Export";
-    setLocationInputValue(mockPath, true);
+    setLocationInputValue("D:\\Preview\\Custom Export");
+    savePanelSettings();
     renderPreview();
     return;
   }
@@ -1662,7 +1505,8 @@ async function handleChangeLocationClick() {
       return;
     }
 
-    setLocationInputValue(folder.nativePath || folder.name || "", true);
+    setLocationInputValue(folder.nativePath || folder.name || "");
+    savePanelSettings();
     renderPreview();
   } catch (error) {
     await showPopupMessage(runtime, "Location change failed: " + formatError(error));
@@ -1670,7 +1514,8 @@ async function handleChangeLocationClick() {
 }
 
 function handleDefaultLocationClick() {
-  syncLocationInputFromDocument(true);
+  setLocationInputValue("");
+  savePanelSettings();
   renderPreview();
 }
 
@@ -1835,7 +1680,7 @@ async function bootstrapApp() {
     savePanelSettings();
   });
   getElement("locationInput").addEventListener("input", function () {
-    locationInputDirty = true;
+    savePanelSettings();
     renderPreview();
   });
   getElement("renameLayersBtn").addEventListener("click", handleRenameLayersClick);
@@ -1869,7 +1714,6 @@ async function bootstrapApp() {
   updateWebPMode();
   updateBmpDepth();
   syncSharedChoiceControls();
-  syncLocationInputFromDocument(true);
   updateButtonState();
   renderPreview();
   startAutoRefresh();

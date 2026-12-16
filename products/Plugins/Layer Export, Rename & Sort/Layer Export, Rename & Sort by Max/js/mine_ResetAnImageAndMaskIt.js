@@ -1,21 +1,21 @@
 async function mine_ResetAnImageAndMaskIt(runtime) {
   if (!runtime || runtime.mode !== "photoshop") {
-    await showMineMessage("This command only works inside the Photoshop panel.");
+    await showPopupMessage(runtime,"This command only works inside the Photoshop panel.");
     return;
   }
 
   if (!runtime.core || typeof runtime.core.executeAsModal !== "function") {
-    await showMineMessage("This Photoshop runtime does not support modal commands.");
+    await showPopupMessage(runtime,"This Photoshop runtime does not support modal commands.");
     return;
   }
 
   if (!runtime.action || typeof runtime.action.batchPlay !== "function") {
-    await showMineMessage("This Photoshop runtime does not support batchPlay.");
+    await showPopupMessage(runtime,"This Photoshop runtime does not support batchPlay.");
     return;
   }
 
   if (!runtime.app || !runtime.app.documents || !runtime.app.documents.length) {
-    await showMineMessage("No document is open.");
+    await showPopupMessage(runtime,"No document is open.");
     return;
   }
 
@@ -25,7 +25,13 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
   const runPartFour = getMinePartEnabled("minePart4Enabled");
 
   if (!runPartOne && !runPartTwo && !runPartThree && !runPartFour) {
-    await showMineMessage("Please enable at least one part.");
+    await showPopupMessage(runtime,"Please enable at least one part.");
+    return;
+  }
+
+  // Part 4 crops, saves and closes the active document; without Part 1 that could be the user's main PSD
+  if (runPartFour && !runPartOne && !/\.psb$/i.test(runtime.app.activeDocument.title || "")) {
+    await showPopupMessage(runtime,"Without Part 1, Part 4 only runs inside smart object contents (.psb), so it never crops and saves your main document. Turn on Part 1, or open the smart object contents first.");
     return;
   }
 
@@ -36,7 +42,7 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
   try {
     await runtime.core.executeAsModal(async function () {
       const hostDocument = runtime.app.activeDocument;
-      const hostLayers = getMineIndexedItems(hostDocument && hostDocument.activeLayers);
+      const hostLayers = getIndexedItems(hostDocument && hostDocument.activeLayers);
 
       if (!hostLayers.length) {
         throw new Error("Select at least one layer before running this command.");
@@ -69,7 +75,7 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
               await runtime.action.batchPlay(buildMinePartOneBaseCommands(), {});
 
               const smartObjectDocument = runtime.app.activeDocument;
-              const smartObjectLayers = getMineIndexedItems(smartObjectDocument && smartObjectDocument.activeLayers);
+              const smartObjectLayers = getIndexedItems(smartObjectDocument && smartObjectDocument.activeLayers);
               const currentLayer = smartObjectLayers.length ? smartObjectLayers[0] : null;
 
               if (!smartObjectDocument || typeof smartObjectDocument.id === "undefined" || !currentLayer || typeof currentLayer.id === "undefined") {
@@ -95,7 +101,7 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
             if (runPartThree) {
               const partThreeCommands = buildMinePartThreeCommands();
               await runtime.action.batchPlay([partThreeCommands[0]], {});
-              const copyLayers = getMineIndexedItems(runtime.app.activeDocument && runtime.app.activeDocument.activeLayers);
+              const copyLayers = getIndexedItems(runtime.app.activeDocument && runtime.app.activeDocument.activeLayers);
               invertedCopyLayerId = copyLayers.length ? copyLayers[0].id : null;
               try {
                 await runtime.action.batchPlay([partThreeCommands[1]], {});
@@ -116,7 +122,7 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
               }
 
               // Try to find the layer with the mask and select it first
-              const layers = getMineIndexedItems(smartObjectDoc.layers);
+              const layers = getIndexedItems(smartObjectDoc.layers);
               let foundMaskLayer = null;
               for (let index = 0; index < layers.length; index += 1) {
                 const hasMask = await checkLayerHasMask(runtime, layers[index].id);
@@ -158,20 +164,10 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
                 throw new Error("No active selection to crop. Ensure the mask is not empty.");
               }
 
-              const getVal = function (val) {
-                if (val && typeof val === "object" && typeof val._value === "number") {
-                  return val._value;
-                }
-                if (val && typeof val === "object" && typeof val.value === "number") {
-                  return val.value;
-                }
-                return Number(val) || 0;
-              };
-
-              const left = getVal(selectionBounds.left);
-              const right = getVal(selectionBounds.right);
-              const top = getVal(selectionBounds.top);
-              const bottom = getVal(selectionBounds.bottom);
+              const left = getBoundsNumber(selectionBounds.left);
+              const right = getBoundsNumber(selectionBounds.right);
+              const top = getBoundsNumber(selectionBounds.top);
+              const bottom = getBoundsNumber(selectionBounds.bottom);
 
               if (right - left <= 0 || bottom - top <= 0) {
                 throw new Error("Invalid selection bounds for crop.");
@@ -195,7 +191,7 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
           } catch (layerError) {
             errors.push({
               name: layerInfo.name,
-              message: formatMineError(layerError)
+              message: formatError(layerError)
             });
 
             // Cleanup: if we opened a temporary document but failed later, try to close it without saving
@@ -226,13 +222,13 @@ async function mine_ResetAnImageAndMaskIt(runtime) {
           reportMessage += "- " + errors[e].name + ": " + errors[e].message + "\n";
         }
       }
-      await showMineMessage(reportMessage);
+      await showPopupMessage(runtime,reportMessage);
     }
   } catch (error) {
     if (totalCount <= 1 && errors.length === 1) {
-      await showMineMessage("Reset an Image & Mask Subject failed for '" + errors[0].name + "': " + errors[0].message);
+      await showPopupMessage(runtime,"Reset an Image & Mask Subject failed for '" + errors[0].name + "': " + errors[0].message);
     } else {
-      await showMineMessage("Reset an Image & Mask Subject failed: " + formatMineError(error));
+      await showPopupMessage(runtime,"Reset an Image & Mask Subject failed: " + formatError(error));
     }
   }
 }

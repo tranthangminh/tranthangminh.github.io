@@ -74,12 +74,5 @@
         "https"
       ]
     }
-  },
-  "permissions": {
-    "launchProcess": {
-      "schemes": [
-        "https"
-      ]
-    }
   }
 }

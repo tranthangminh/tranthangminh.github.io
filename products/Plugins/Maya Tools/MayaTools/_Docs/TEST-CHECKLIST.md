@@ -73,6 +73,9 @@ Mục nào sai thì ghi lại 3 thứ: tên mục, dòng lỗi đỏ trong Scrip
 
 ### 2.5 Tab Model
 - [ ] 4 nút đầu, Combine / Detach / Clone, Freeze T/R/S, FCC chạy; chuột phải Optimize / Freeze có Options.
+- [ ] Normal Check (16/12): Bake > Tools có nút Normal Check (icon quả cầu normal + vòng đỏ), mở cửa sổ; chọn low poly có material gắn normal, bấm Check Normal Map không cần chọn file (ô Normal map tự điền / Find điền đúng file); thanh tiến trình bấm Esc huỷ được; dòng kết quả ghi số vertex, bấm chọn đúng mấy vertex đó ngay chỗ lỗi (không chọn cả shell), Ctrl / Shift chọn nhiều, chuột phải list có Select all từng loại; kéo cửa sổ cao thì list dài theo.
+- [ ] Normal Check UV Editor (16/12, lưu scene trước khi thử lần đầu): Map in UV Editor mở UV Editor (nếu đóng) và hiện tấm normal; Errors in UV Editor hiện map tối kèm vạch màu trùng chỗ dòng kết quả chọn; bấm lại nhiều lần không lỗi, không crash (2019 và 2027); Clear trả lại ảnh cũ của UV Editor.
+- [ ] Normal Check (16/12): cây Python (map 2K) báo Tilt ở viền báng / khung ô nhám, không báo vòng lỗ ổ đạn và rãnh nòng; tắt từng loại ở Look for thì loại đó không ra; Save error map ghi `_check.png` cạnh map; chạy trên Maya 2019 công ty (không numpy) cũng ra kết quả, khoảng vài giây.
 - [ ] Model > Tools (16/12): không còn nút UV Set List (tab UV vẫn có), lưới icon tự dàn cột, không cuộn ngang.
 - [ ] Swap Tool (16/12): 3 tab theo thứ tự Swap Tool, Swap 2 Objects, Layer Management; mọi nút trong từng tab chạy như trước (Get / Show All / list, Store / Swap, Update / Show All Layer / Layers Settings); đóng mở lại nhớ tab cuối; mở từ tab Bake cũng vậy; mở ra đã đủ chữ 3 tab, không có mũi tên cuộn tab; kéo cửa sổ cao lên thì list ở tab Swap Tool và Layer Management dài theo tới đáy, bấm Get / Store không làm cửa sổ co lại.
 - [ ] Transform Constraint Edge / Surface / None đổi đúng.

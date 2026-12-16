@@ -544,6 +544,16 @@ def _selected_meshes():
     return out
 
 
+_WARNED = set()
+
+
+def _warn_once(text):
+    """A warning shown once per Maya session (group reads run often)."""
+    if text not in _WARNED:
+        _WARNED.add(text)
+        cmds.warning(text)
+
+
 def _group_faces(group_sets):
     """[[(mesh transform full path, face index), ...] per group set]."""
     groups = []
@@ -555,8 +565,9 @@ def _group_faces(group_sets):
             for m in members:
                 try:
                     sel.add(m)
-                except RuntimeError:
-                    pass
+                except RuntimeError:    # gone, or a name 2 objects share: say so (once), skip it
+                    _warn_once("UV Max Power: %s holds %s, which Maya cannot find (gone, or a name two "
+                               "objects share): left out of the group." % (set_name, m))
             for i in range(sel.length()):
                 try:
                     dag, comp = sel.getComponent(i)

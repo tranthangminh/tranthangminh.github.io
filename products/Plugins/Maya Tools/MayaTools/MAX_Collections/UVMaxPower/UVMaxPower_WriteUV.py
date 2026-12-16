@@ -13,7 +13,6 @@ if __name__ == "__main__":
         _sys.path.append(_root)
     _mel.eval('source "' + _root + '/UVMaxPower/UVMaxPowerLib.mel"')
 
-import math
 
 import maya.cmds as cmds
 import maya.api.OpenMaya as om

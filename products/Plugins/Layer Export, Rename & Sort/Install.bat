@@ -5,13 +5,12 @@ rem Copies the Layer Export, Rename & Sort UXP panel into the per-user UXP plugi
 rem which Photoshop scans at startup. No admin rights, .ccx or UXP Developer Tools needed.
 
 set "PLUGIN_ID=com.max.layerxrs"
-set "SRC=%~dp0"
-set "SRC=%SRC:~0,-1%"
+set "SRC=%~dp0Layer Export, Rename & Sort by Max"
 set "DST=%APPDATA%\Adobe\UXP\Plugins\External\%PLUGIN_ID%"
 
 if not exist "%SRC%\manifest.json" (
-  echo [!] manifest.json was not found next to Install.bat.
-  echo [!] Extract the whole plugin folder before running this file.
+  echo [!] The "Layer Export, Rename & Sort by Max" folder was not found next to Install.bat.
+  echo [!] Extract the whole zip before running this file.
   goto fail
 )
 
@@ -25,12 +24,8 @@ goto check_photoshop_closed
 :install
 echo Installing to: "%DST%"
 if exist "%DST%" rd /s /q "%DST%"
-robocopy "%SRC%" "%DST%" manifest.json index.html /R:1 /W:1 >nul
+robocopy "%SRC%" "%DST%" /E /R:1 /W:1 >nul
 if errorlevel 8 goto copy_failed
-for %%f in (css js icons) do (
-  robocopy "%SRC%\%%f" "%DST%\%%f" /E /XF *.ai /R:1 /W:1 >nul
-  if errorlevel 8 goto copy_failed
-)
 echo [OK] Installed.
 
 if exist "%APPDATA%\Adobe\UXP\PluginsInfo\v1\PS.json" goto warn_plugins_info

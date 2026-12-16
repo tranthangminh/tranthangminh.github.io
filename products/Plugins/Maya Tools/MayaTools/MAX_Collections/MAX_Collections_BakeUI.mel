@@ -20,6 +20,11 @@ global proc MAX_BakeTabUI()
                 iconTextButton -h 70 -l "Assign\nTextures"
                     -c "eval(\"source \\\"\" + `internalVar -uad` + \"scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.mel\\\"\")"
                     -i (`internalVar -uad` + "scripts/MayaTools/ToolsAroundTheWorld/AssignTexture.png") -style "iconAndTextVertical" -ann "";
+                //16/12: Normal Check (MAX_Collections/NormalCheck): bake errors on the normal map, found through the UVs
+                iconTextButton -h 70 -l "Normal\nCheck"
+                    -c "MAX_RunPythonModuleCMD(\"MAX_Collections/NormalCheck\", \"max_normal_check\", \"open_normal_check()\")"
+                    -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/NormalCheck/normal-check.png") -style "iconAndTextVertical"
+                    -ann "Normal Check: find bake errors on the normal map through the low poly's UVs (triangle imprint, hard edges in a shell, extreme tilt, odd spots); a row selects the vertices there";
             setParent ..; maxFormLayout($bakeTools, "-columns 3 -responsive 72"); //columns follow the width
         setParent ..;
         setParent ..;

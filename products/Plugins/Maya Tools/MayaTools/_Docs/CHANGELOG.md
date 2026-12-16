@@ -8,6 +8,22 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ### 2026-12-16
 
+#### UV Max Power: soát theo Master Code Review Checklist
+- Scale theo texel (Texel), Fit into Free Space và Auto Unwrap: mọi lệnh giữa mở và đóng undo chunk đều nằm trong `catch`, lỗi giữa chừng (mesh khoá, reference) không còn để chunk mở làm undo của Maya chập chờn. Scale lỗi thì báo warning.
+- Move snaps to padding grid: bỏ `eval` của Python, tham số đọc bằng `ast.literal_eval` (chỉ nhận số, chuỗi, list, True/False).
+- Đèn xám của tab Check lấy màu `bgControl` của THEME thay vì màu viết cứng.
+- Group set chứa thành viên Maya không tìm thấy (đã xoá, trùng tên): báo warning một lần thay vì bỏ qua im lặng.
+- Bỏ các import thừa (math, random, numpy, _poly_area).
+
+#### MAX Collections: Normal Check (tool mới, tab Bake > Tools)
+- Chọn low poly rồi bấm Check Normal Map: đọc tấm normal (tự lấy từ material: bump2d Tangent Space Normals, aiNormalMap, StingrayPBS...; hoặc chọn file), xem qua UV của mesh và liệt kê chỗ nghi lỗi bake. Mỗi dòng ghi số vertex ngay chỗ lỗi (VD `BakeSet_4_Low vtx 438, 509`), bấm là chọn đúng các vertex đó: Triangle = 2 đầu các cạnh bị hằn, Hard edge = 2 đầu edge, Tilt / Spot = vertex nằm sát pixel lỗi trong UV (8 px trên map 2K), không có thì vertex gần nhất; không chọn cả face / shell (cây Python: trung bình 2.4 vertex một dòng). Thư mục `MAX_Collections/NormalCheck/`.
+- Nút **Map in UV Editor** (hiện tấm normal trong UV Editor), **Errors in UV Editor** (tấm normal tối đi, lỗi tô màu lên: Triangle vàng, Hard edge xanh lơ, Tilt đỏ, Spot cam), **Clear** (gỡ ảnh, trả ảnh cũ của UV Editor). Nạp bằng `textureWindow -loadImage` nên hiện được cả khi material không có texture đó; bản sao tối đa 1024 px trong thư mục temp của Maya, tên mới mỗi lần, tắt quản lý màu cho ảnh này (Maya 2027 từng crash trong OCIO với ảnh 2048 nạp kiểu này).
+- 4 loại: **Triangle** (màu đổi bậc ngang một cạnh low poly / đường chéo quad dọc gần hết chiều dài, 2 bên phẳng và vẫn khác màu cách 6 px: hằn tam giác; bevel dạng dốc mượt và rãnh highpoly nằm đúng trên cạnh không tính), **Hard edge** (hard edge nằm giữa UV shell, chỉ đọc mesh), **Tilt** (pixel nghiêng quá 70° thành mảng rộng từ 5 px, hoặc quay ngược quá 90°: chỗ nhìn đen trong viewport, tia bake hụt highpoly / thiếu cage; thành dựng đứng mảnh của lỗ / panel không tính), **Spot** (đốm nhỏ tròn nghiêng hẳn một phía giữa vùng phẳng; rivet, lỗ, vạch bevel đứt khúc, vùng nhám không tính).
+- Không cần numpy (chạy được 2018 / 2019): lọc pixel bằng thao tác byte chạy trong C. Map 2K + 10k tam giác (cây Python) khoảng 2 giây. Không phân biệt OpenGL / DirectX (chỉ dùng độ nghiêng và độ chênh màu). Chỉ xét UV trong tile 0-1 (báo số face nằm ngoài).
+- Setting (optionVar `MAXNC_*`): góc Tilt, góc Spot, bậc màu Triangle, bật / tắt từng loại, Save error map (`<tên map>_check.png` cạnh map: mỗi loại một màu trên nền shell xám).
+- Maya 2027 đọc ảnh có alpha thì nhân sẵn alpha vào màu (alpha 0 thành đen): map có pixel alpha < 255 được đọc lại bằng Qt để lấy đúng màu.
+- Không bắt được chỗ tia trượt mà baker tô màu phẳng (128, 128, 255): nhìn map giống hệt mặt phẳng thật.
+
 #### Marking menu: Separate nhiều object một lúc
 - Mục Separate gọi `MAX_Collections/Separate.mel` thay cho `SeparatePolygon` của Maya (báo lỗi khi chọn nhiều object): tách từng mesh đang chọn (chọn component thì lấy object của nó), mesh chỉ 1 phần thì bỏ qua, xong chọn hết các phần, 1 lần Ctrl+Z. Cần cài prefs (Install.bat chọn 3, đóng Maya trước).
 

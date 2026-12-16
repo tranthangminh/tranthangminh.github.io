@@ -149,13 +149,24 @@ def _undo(flag):
         return ""
 
 
+def _literal_args(text):
+    """'8, 2048, groups=[...], stacks=True' (UVMP_MoveSnapArgs) -> (positional, keyword) values.
+    Only literals are read (numbers, strings, lists, True / False): no code is run."""
+    import ast
+    call = ast.parse("f(%s)" % text, mode="eval").body
+    return ([ast.literal_eval(a) for a in call.args],
+            dict((k.arg, ast.literal_eval(k.value)) for k in call.keywords))
+
+
 def release():
     """A drag of the Move tool ended: the moved shells on the grid, one undo step with the drag.
     Run from Python, not inside a MEL command: Maya refuses undo while a command runs."""
     args = mel.eval("UVMP_MoveSnapArgs()")
     if not args:
         return "0"
-    r = eval("move_snap(%s, merge=True)" % args, {"move_snap": move_snap})
+    pos, kw = _literal_args(args)
+    kw["merge"] = True
+    r = move_snap(*pos, **kw)
     if r != "0":
         mel.eval("UVMP_InfoLater")
     return r

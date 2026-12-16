@@ -15,8 +15,6 @@ if __name__ == "__main__":
         _sys.path.append(_root)
     _mel.eval('source "' + _root + '/UVMaxPower/UVMaxPowerLib.mel"')
 
-import math
-import random
 import time
 
 import numpy as np

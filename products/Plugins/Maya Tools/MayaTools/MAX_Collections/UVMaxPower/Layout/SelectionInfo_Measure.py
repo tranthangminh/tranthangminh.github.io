@@ -20,7 +20,7 @@ import time
 
 import maya.cmds as cmds
 
-from UVMaxPower.UVMaxPower_Shells import (_faces_of, _mesh_transforms, _plural, _poly_area, _read_all,
+from UVMaxPower.UVMaxPower_Shells import (_faces_of, _mesh_transforms, _plural, _read_all,
                                  _selected_meshes, _triangles, _unique_shells, build_clusters,
                                  texel_density, texel_text)
 

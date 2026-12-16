@@ -2,15 +2,6 @@ function getElement(id) {
   return document.getElementById(id);
 }
 
-function extractSharedHtmlBody(markup) {
-  const text = String(markup || "");
-  const bodyMatch = text.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
-  if (bodyMatch && typeof bodyMatch[1] === "string") {
-    return bodyMatch[1].replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-  }
-  return text.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-}
-
 async function readSharedPluginTextFileFromIframe(relativePath) {
   if (typeof document === "undefined" || !document.createElement || !document.body) {
     throw new Error("Iframe loading is unavailable.");
@@ -144,17 +135,6 @@ async function readSharedPluginTextFile(relativePath) {
   }
 
   throw new Error("Could not load fragment: " + relativePath);
-}
-
-async function loadSharedHtmlFragmentInto(containerId, relativePath) {
-  const container = getElement(containerId);
-  if (!container) {
-    throw new Error("Missing fragment container: " + containerId);
-  }
-
-  const markup = await readSharedPluginTextFile(relativePath);
-  container.innerHTML = extractSharedHtmlBody(markup);
-  return container;
 }
 
 // Shared Icons: the only place that names UI icons. HTML uses <span class="shared-icon" data-icon="name">.

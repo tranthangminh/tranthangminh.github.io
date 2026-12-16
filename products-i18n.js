@@ -71,7 +71,7 @@
             photoshopPlugin: {
                 title: 'Layer Export, Rename & Sort',
                 desc: 'Panel tiện ích tự động hóa quy trình xuất layer hàng loạt, đổi tên thông minh theo số thứ tự và sắp xếp cấu trúc layer chuẩn xác trong Photoshop.',
-                downloadTitle: 'Tải về Layer Export, Rename & Sort (.ccx)',
+                downloadTitle: 'Tải về Layer Export, Rename & Sort (.zip)',
                 downloadAria: 'Tải về Layer Export, Rename & Sort'
             },
             mayaPlugin: {
@@ -190,7 +190,7 @@
             photoshopPlugin: {
                 title: 'Layer Export, Rename & Sort',
                 desc: 'Utility panel automating batch layer export, smart sequential renaming, and accurate layer structuring in Photoshop.',
-                downloadTitle: 'Download Layer Export, Rename & Sort (.ccx)',
+                downloadTitle: 'Download Layer Export, Rename & Sort (.zip)',
                 downloadAria: 'Download Layer Export, Rename & Sort'
             },
             mayaPlugin: {

@@ -42,8 +42,9 @@ global proc string[] UVMP_CheckKeys()
 global proc UVMP_CheckLine(string $key, string $label, string $ann, string $btLabel, string $btCmd,
     string $fixAnn, string $fixCmd, int $wide)
 {
+    float $off[] = UVMP_CheckOff();
     string $form = `formLayout -h 24 ("UVMP_ChkRow_" + $key)`;
-        string $light = `text -l "" -w 10 -h 12 -bgc 0.32 0.32 0.32 -ann $ann ("UVMP_ChkLight_" + $key)`;
+        string $light = `text -l "" -w 10 -h 12 -bgc $off[0] $off[1] $off[2] -ann $ann ("UVMP_ChkLight_" + $key)`;
         string $name = `text -l $label -al "left" -w 84 -h 22 -fn "boldLabelFont" -ann $ann`;
         string $count = `text -l "-" -al "left" -w 40 -h 22 -ann $ann ("UVMP_ChkCount_" + $key)`;
         string $bt = `button -l $btLabel -w ($wide ? 94 : 52) -h 22 -c $btCmd -ann $ann`;
@@ -57,13 +58,21 @@ global proc UVMP_CheckLine(string $key, string $label, string $ann, string $btLa
     if ($fix != "") formLayout -e -af $fix "right" 0 -af $fix "top" 1 $form;
     UVMP_OneLine({$count});
 }
+//Grey of a light not checked: the theme's plain control colour (bgControl)
+global proc float[] UVMP_CheckOff()
+{
+    global float $gMAX_bgControl[];
+    float $c[] = {0.365, 0.365, 0.365};         //#5d5d5d, the theme's bgControl
+    if (size($gMAX_bgControl) >= 3) $c = $gMAX_bgControl;
+    return $c;
+}
 //$state: 1 red (found / still there), 0 green (clean), -1 grey (not checked / failed)
 global proc UVMP_CheckLight(string $key, int $state, string $count)
 {
     global float $gMAX_cRed[], $gMAX_cGreen[];
     string $light = "UVMP_ChkLight_" + $key;
     if (!`text -exists $light`) return;
-    float $c[] = {0.32, 0.32, 0.32};
+    float $c[] = UVMP_CheckOff();
     if ($state > 0)
     {
         $c = {0.914, 0.349, 0.361};             //#e9595c, the theme's red

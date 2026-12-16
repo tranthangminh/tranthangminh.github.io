@@ -96,7 +96,7 @@ global proc UVMP_FitFree()
     tokenize $msg "\n" $lines;
     for ($line in $lines)
         if (`gmatch $line "Picked\t*"`) tokenize (substitute("^Picked\t", $line, "")) " " $picked;
-    if (size($picked)) UVMP_SelectAs($picked);
+    if (size($picked)) catch(UVMP_SelectAs($picked));     //in catch: the chunk always closes
     undoInfo -closeChunk;
     waitCursor -state off;
     if ($msg == "") $msg = "Error\tFit into Free Space failed, see Script Editor.";

@@ -151,11 +151,13 @@ global proc int UVMP_TxScaleBy(float $factor, string $chunk)
         }
         $pivot = {0.5 * ($lo[0] + $hi[0]), 0.5 * ($lo[1] + $hi[1])};
     }
+    //every step in catch: an error (locked / referenced mesh) must never leave the undo chunk open
     undoInfo -openChunk -chunkName $chunk;
-    polyEditUV -pu $pivot[0] -pv $pivot[1] -su $factor -sv $factor $uvs;
-    UVMP_TexelAfter();
+    int $failed = catch(`polyEditUV -pu $pivot[0] -pv $pivot[1] -su $factor -sv $factor $uvs`);
+    if (!$failed) catch(UVMP_TexelAfter());
     undoInfo -closeChunk;
-    return 1;
+    if ($failed) warning "UV Max Power: the UVs could not be scaled, see Script Editor.";
+    return !$failed;
 }
 
 //Scale: the selection as one block to the texel of $pct

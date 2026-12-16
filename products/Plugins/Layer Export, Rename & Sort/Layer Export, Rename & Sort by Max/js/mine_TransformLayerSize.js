@@ -1,21 +1,21 @@
 async function mine_TransformLayerSize(runtime) {
   if (!runtime || runtime.mode !== "photoshop") {
-    await showMineMessage("This command only works inside the Photoshop panel.");
+    await showPopupMessage(runtime,"This command only works inside the Photoshop panel.");
     return;
   }
 
   if (!runtime.core || typeof runtime.core.executeAsModal !== "function") {
-    await showMineMessage("This Photoshop runtime does not support modal commands.");
+    await showPopupMessage(runtime,"This Photoshop runtime does not support modal commands.");
     return;
   }
 
   if (!runtime.action || typeof runtime.action.batchPlay !== "function") {
-    await showMineMessage("This Photoshop runtime does not support batchPlay.");
+    await showPopupMessage(runtime,"This Photoshop runtime does not support batchPlay.");
     return;
   }
 
   if (!runtime.app || !runtime.app.documents || !runtime.app.documents.length) {
-    await showMineMessage("No document is open.");
+    await showPopupMessage(runtime,"No document is open.");
     return;
   }
 
@@ -26,7 +26,7 @@ async function mine_TransformLayerSize(runtime) {
   const initialHeightVal = heightInput ? parseInt(heightInput.value, 10) : 0;
 
   if (isNaN(initialWidthVal) || initialWidthVal <= 0 || isNaN(initialHeightVal) || initialHeightVal <= 0) {
-    await showMineMessage("Please enter valid width and height values greater than 0.");
+    await showPopupMessage(runtime,"Please enter valid width and height values greater than 0.");
     return;
   }
 
@@ -37,7 +37,7 @@ async function mine_TransformLayerSize(runtime) {
   try {
     await runtime.core.executeAsModal(async function () {
       const hostDocument = runtime.app.activeDocument;
-      const hostLayers = getMineIndexedItems(hostDocument && hostDocument.activeLayers);
+      const hostLayers = getIndexedItems(hostDocument && hostDocument.activeLayers);
 
       if (!hostLayers.length) {
         throw new Error("Select at least one layer before running this command.");
@@ -65,7 +65,7 @@ async function mine_TransformLayerSize(runtime) {
             await selectLayerById(runtime, layerInfo.id);
 
             // Get the active layer to compute bounds
-            const currentLayers = getMineIndexedItems(hostDocument.activeLayers);
+            const currentLayers = getIndexedItems(hostDocument.activeLayers);
             activeLayer = currentLayers.length ? currentLayers[0] : null;
             if (!activeLayer) {
               throw new Error("Could not target the layer.");
@@ -82,23 +82,8 @@ async function mine_TransformLayerSize(runtime) {
             let currentHeight = 0;
 
             if (bounds) {
-              const getVal = function (val) {
-                if (val && typeof val === "object" && typeof val._value === "number") {
-                  return val._value;
-                }
-                if (val && typeof val === "object" && typeof val.value === "number") {
-                  return val.value;
-                }
-                return Number(val) || 0;
-              };
-
-              const left = getVal(bounds.left);
-              const right = getVal(bounds.right);
-              const top = getVal(bounds.top);
-              const bottom = getVal(bounds.bottom);
-
-              currentWidth = right - left;
-              currentHeight = bottom - top;
+              currentWidth = getBoundsNumber(bounds.right) - getBoundsNumber(bounds.left);
+              currentHeight = getBoundsNumber(bounds.bottom) - getBoundsNumber(bounds.top);
             }
 
             if (currentWidth <= 0 || currentHeight <= 0) {
@@ -191,7 +176,7 @@ async function mine_TransformLayerSize(runtime) {
             }
             errors.push({
               name: layerInfo.name,
-              message: formatMineError(layerError)
+              message: formatError(layerError)
             });
           }
         }
@@ -214,13 +199,13 @@ async function mine_TransformLayerSize(runtime) {
           reportMessage += "- " + errors[e].name + ": " + errors[e].message + "\n";
         }
       }
-      await showMineMessage(reportMessage);
+      await showPopupMessage(runtime,reportMessage);
     }
   } catch (error) {
     if (totalCount <= 1 && errors.length === 1) {
-      await showMineMessage("Transform Layer Size failed for '" + errors[0].name + "': " + errors[0].message);
+      await showPopupMessage(runtime,"Transform Layer Size failed for '" + errors[0].name + "': " + errors[0].message);
     } else {
-      await showMineMessage("Transform Layer Size failed: " + formatMineError(error));
+      await showPopupMessage(runtime,"Transform Layer Size failed: " + formatError(error));
     }
   }
 }

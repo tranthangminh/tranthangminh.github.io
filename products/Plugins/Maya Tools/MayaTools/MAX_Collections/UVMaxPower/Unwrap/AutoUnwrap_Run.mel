@@ -59,9 +59,10 @@ global proc UVMP_AutoUnwrap(){
     UVMP_UnwrapProgress(1, $meshes);
     undoInfo -openChunk -chunkName "MAX Auto Unwrap";
     int $failed = catch(UVMP_AutoUnwrapSteps($meshes));
-    UVMP_UnwrapStep("");                                  //time of the last step
-    UVMP_UnwrapProgress(0, $meshes);
-    polySelectConstraint -m 0;                              //never leave the constraint on
+    //each in catch: whatever happens, the chunk below closes
+    catch(UVMP_UnwrapStep(""));                           //time of the last step
+    catch(UVMP_UnwrapProgress(0, $meshes));
+    catch(`polySelectConstraint -m 0`);                   //never leave the constraint on
     undoInfo -closeChunk;
     selectMode -object;
     select -r $meshes;

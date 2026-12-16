@@ -18,7 +18,6 @@ import math
 import random
 import time
 
-import numpy as np
 
 from UVMaxPower.Layout import Layout_MaxRaster as _base
 
