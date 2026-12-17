@@ -6,7 +6,21 @@ Bản đang chạy: `SYS_Version.mel` = `20240411`. Bản đầy đủ cũ của
 
 ## [Unreleased]
 
+### 2026-12-17
+
+#### MAX Collections: Hold Edges (tool mới, Model > Tools sau View Flatten)
+- Chặn cạnh cho highpoly. Bảng 5 dòng, mỗi dòng: Get (độ dài trung bình cạnh đang chọn), Width, Hold 2, Hold 4, Set Length; 5 giá trị nhớ qua lần mở sau (mặc định 0.1 / 0.2 / 0.5 / 1 / 2).
+- Hold 2: thêm 1 cạnh mỗi bên cạnh đang chọn, cách đúng Width (world, theo scene unit), cạnh gốc đứng yên. Hold 4: thêm 2 cạnh support cách 2 × Width. Làm bằng Bevel chamfer off nên loop kín, đoạn hở, góc chữ L đều chạy. Width quá nửa cạnh bên ngắn nhất thì tự giảm còn nửa cạnh đó và báo; mặt mỏng cạnh loop có sẵn và face không phải tứ giác (đầu hở, góc) cũng báo.
+- Adjust last Hold: kéo thanh Width để đổi độ dày lần Hold vừa rồi ngay trên node bevel, mỗi lần kéo 1 bước undo.
+- Set Length: chọn các cạnh ngang qua phần chặn → đặt dài đúng Width, 1 đầu đứng yên. Tự giữ bên có góc gắt hơn; chọn thêm 1 cạnh của bên muốn giữ, hoặc Keep side > Flip để đổi. Preserve UVs. Không phân biệt được bên nào thì báo.
+- Settings > Smooth preview: phím 1 / 3 cho mesh đang chọn. Dòng đầu cửa sổ: số cụm (cam đậm), số cạnh, max width. Mỗi nút 1 Ctrl+Z, G lặp lại đúng nút + đúng Width. File kéo vào shelf: `HoldEdges/_Drag to Maya to install.mel`.
+
 ### 2026-12-16
+
+#### MAX Collections: View Flatten squash hàng loạt theo cạnh
+- Squash onto Line (Horizontal / Perpendicular / Vertical) khi chỉ chọn cạnh: mỗi cụm cạnh nối nhau (chung một điểm) squash lên đường riêng theo 2 đầu của nó, nhiều cụm một lần, 1 Ctrl+Z. Cụm chỉ 1 cạnh (2 điểm) đứng yên, các cụm khác vẫn ép; viewport báo số cụm đã ép và số cụm bỏ qua. Chọn điểm, mặt hoặc lẫn lộn: 1 squash như cũ. Point / Multi Point không đổi. Slide Edge / Surface tính theo từng cụm.
+- Dòng đầu cửa sổ: số squash sẽ làm và cái đang chọn (`3 squashes · 24 edges (27 points)`, `8 faces (15 points) · 1 squash`), cụm quá nhỏ ghi màu cam; tự cập nhật khi đổi selection. Dưới nó là ghi chú xám "Batch squash: select edges, one squash per piece".
+- Settings > Each edge piece (mặc định bật, optionVar `MAXVF_eachPiece`): tắt thì cạnh rời nhau ép chung 1 đường như trước.
 
 #### UV Max Power: soát theo Master Code Review Checklist
 - Scale theo texel (Texel), Fit into Free Space và Auto Unwrap: mọi lệnh giữa mở và đóng undo chunk đều nằm trong `catch`, lỗi giữa chừng (mesh khoá, reference) không còn để chunk mở làm undo của Maya chập chờn. Scale lỗi thì báo warning.

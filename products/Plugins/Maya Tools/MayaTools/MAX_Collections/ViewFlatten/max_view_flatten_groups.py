@@ -65,18 +65,29 @@ def _within(flat, dist):
                         yield d, i, j
 
 
-def groups(flat, dist=0.0):
-    """Lists of point numbers, a point near nobody is a list of 1. dist: cm, 0 = found from the gaps."""
-    top = list(range(len(flat)))
+def _join(items, pairs):
+    """Lists of items: 2 items of a pair (also through others) end up in the same list."""
+    top = dict((i, i) for i in items)
 
     def find(i):
         while top[i] != i:
             top[i] = top[top[i]]
             i = top[i]
         return i
-    for _, i, j in (_within(flat, dist) if dist > 0 else _auto(flat)):
+    for i, j in pairs:
         top[find(i)] = find(j)
     out = {}
-    for i in range(len(flat)):
+    for i in items:
         out.setdefault(find(i), []).append(i)
     return list(out.values())
+
+
+def groups(flat, dist=0.0):
+    """Lists of point numbers, a point near nobody is a list of 1. dist: cm, 0 = found from the gaps."""
+    return _join(range(len(flat)), ((i, j) for _, i, j in (_within(flat, dist) if dist > 0 else _auto(flat))))
+
+
+def edge_pieces(fn, edge_ids):
+    """Edges sharing a point are one piece: [sorted vertex numbers] per piece. fn: the MFnMesh."""
+    pairs = [fn.getEdgeVertices(e) for e in set(edge_ids)]
+    return [sorted(p) for p in _join(sorted(set(v for ab in pairs for v in ab)), pairs)]

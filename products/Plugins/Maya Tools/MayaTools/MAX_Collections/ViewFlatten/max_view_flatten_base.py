@@ -86,17 +86,20 @@ class Mesh(object):
         self.fn = om.MFnMesh(sel.getDagPath(0))
         self.node, self.ids = node, ids
         self.pts = [(p.x, p.y, p.z) for p in self.fn.getPoints(om.MSpace.kWorld)]
+        self._links = None
 
     def neighbours(self):
-        """{selected vertex: the vertices it shares an edge with}"""
-        out = dict((v, []) for v in self.ids)
-        for e in range(self.fn.numEdges):
-            a, b = self.fn.getEdgeVertices(e)
-            if a in out:
-                out[a].append(b)
-            if b in out:
-                out[b].append(a)
-        return out
+        """{selected vertex: the vertices it shares an edge with} (read once: each edge piece asks)"""
+        if self._links is None:
+            out = dict((v, []) for v in self.ids)
+            for e in range(self.fn.numEdges):
+                a, b = self.fn.getEdgeVertices(e)
+                if a in out:
+                    out[a].append(b)
+                if b in out:
+                    out[b].append(a)
+            self._links = out
+        return self._links
 
     def triangles(self):
         ids = list(self.fn.getTriangles()[1])
@@ -133,6 +136,43 @@ def selected():
             shape = cmds.listRelatives(node, shapes=True, type='mesh', noIntermediate=True, fullPath=True)[0]
         out.append(Mesh(shape, node, sorted(by_node[node])))
     return out
+
+
+KINDS = {om.MFn.kMeshVertComponent: 'points', om.MFn.kMeshEdgeComponent: 'edges',
+         om.MFn.kMeshPolygonComponent: 'faces'}
+
+
+def picked():
+    """What is picked, read fast (the window's count line runs on every selection change):
+    ({'points' / 'edges' / 'faces' / 'other': count}, {mesh shape: [edge ids]}, {mesh shape: [face ids]})."""
+    counts, edges, faces = {}, {}, {}
+    # item by item: Maya's active list holds edges + points of one mesh as ONE item (only the edges read)
+    for item in cmds.ls(sl=True, long=True) or []:
+        if '.' not in item:
+            continue
+        try:
+            sel = om.MSelectionList()
+            sel.add(item)
+            dag, comp = sel.getComponent(0)
+        except RuntimeError:
+            continue
+        if comp.isNull():
+            continue
+        kind = KINDS.get(comp.apiType(), 'other')
+        ids = om.MFnSingleIndexedComponent(comp).getElements() if kind != 'other' else []
+        counts[kind] = counts.get(kind, 0) + (len(ids) or 1)
+        if kind in ('edges', 'faces'):
+            if dag.apiType() != om.MFn.kMesh:
+                dag.extendToShape()
+            (edges if kind == 'edges' else faces).setdefault(dag.fullPathName(), []).extend(ids)
+    return counts, edges, faces
+
+
+def shape_of(path):
+    """MFnMesh of a mesh shape path."""
+    sel = om.MSelectionList()
+    sel.add(path)
+    return om.MFnMesh(sel.getDagPath(0))
 
 
 def place(node, v, p):

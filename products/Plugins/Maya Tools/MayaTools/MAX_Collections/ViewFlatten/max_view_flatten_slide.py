@@ -19,15 +19,18 @@ FLAT = 0.1          # an edge / surface this close to parallel with the target (
 FAR = 1.0 / FLAT    # a slide is at most this many times as long as the straight move
 
 
-def along_edges(mesh, t):
+def along_edges(mesh, t, ids=None):
     """Each point along one of its edges that leave the selection: the one that reaches the plane
     before its other end, nearest first; else an edge made longer (the open end of a tube). Points with
     only selected ones around (the middle of a cap) go the way their neighbours go.
+    ids: the points going to this plane (an edge piece), default all selected ones; the other selected
+    points still count as the selection (no slide along an edge to them).
     Returns ({vertex: place}, how many moved straight, how many went past the next point)."""
+    ids = mesh.ids if ids is None else ids
     inside = set(mesh.ids)
     links = mesh.neighbours()
     way, past = {}, 0               # way: the move per 1 cm towards the plane
-    for v in mesh.ids:
+    for v in ids:
         p = mesh.pts[v]
         gap = t.c - dot(t.n, p)
         best = None
@@ -45,7 +48,7 @@ def along_edges(mesh, t):
         if best:
             way[v] = best[2]
             past += best[1] >= 0.999
-    todo = [v for v in mesh.ids if v not in way]
+    todo = [v for v in ids if v not in way]
     while todo:
         found = {}
         for v in todo:
@@ -57,7 +60,7 @@ def along_edges(mesh, t):
         way.update(found)
         todo = [v for v in todo if v not in found]
     straight = tuple(x / dot(t.n, t.move) for x in t.move)
-    out = dict((v, add(mesh.pts[v], way.get(v, straight), t.c - dot(t.n, mesh.pts[v]))) for v in mesh.ids)
+    out = dict((v, add(mesh.pts[v], way.get(v, straight), t.c - dot(t.n, mesh.pts[v]))) for v in ids)
     return out, len(todo), past
 
 
@@ -122,15 +125,16 @@ def _hits(mesh, tris, spots, axes):
 
 
 def along_surface(mesh, goals, axes):
-    """goals: {vertex: its Target}, one line for all or any points. Each vertex to the place on the mesh
-    nearest to its straight move. Where the surface ends, the surface is taken as going on flat.
-    Returns ({vertex: place}, how many moved straight)."""
+    """goals: {vertex: its Target}: one line or point for all, a line per edge piece, or a point per
+    group. Each vertex to the place on the mesh nearest to its straight move. Where the surface ends,
+    the surface is taken as going on flat. Returns ({vertex: place}, how many moved straight)."""
     if not goals:
         return {}, 0
     tris = mesh.triangles()
     normals = mesh.normals(tris)
     spots = set(t.spot for t in goals.values() if t.spot)
-    found = _hits(mesh, tris, spots, axes) if spots else _cut(mesh, tris, list(goals.values())[0])
+    found = _hits(mesh, tris, spots, axes) if spots else None
+    cuts = {}                       # the mesh cut by each line's plane, once per line
     out, plain = {}, 0
     for v, t in goals.items():
         p, normal = mesh.pts[v], normals[v]
@@ -142,7 +146,9 @@ def along_surface(mesh, goals, axes):
             if hits:
                 q = min(hits, key=lambda h: length(sub(h, p)))
         else:
-            near = _nearest(found, goal, normal)
+            if t not in cuts:
+                cuts[t] = _cut(mesh, tris, t)
+            near = _nearest(cuts[t], goal, normal)
             if near and (not near[2] or near[0] < 1e-6) and length(sub(near[1], p)) <= limit:
                 q = near[1]
             else:

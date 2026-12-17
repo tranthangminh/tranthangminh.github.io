@@ -114,6 +114,9 @@ separator -h 20 -style "in";
             iconTextButton -h 70 -l "View\nFlatten"
                 -c "MAX_RunPythonModuleCMD(\"MAX_Collections/ViewFlatten\", \"max_view_flatten\", \"open_view_flatten()\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/ViewFlatten/view-flatten.png") -style "iconAndTextVertical" -ann "View Flatten: press the selected points onto a line or one point as seen in the view, like squashing a lattice";
+            iconTextButton -h 70 -l "Hold\nEdges"
+                -c "MAX_RunPythonModuleCMD(\"MAX_Collections/HoldEdges\", \"max_hold_edges\", \"open_hold_edges()\")"
+                -i (`internalVar -uad` + "scripts/MayaTools/MAX_Collections/HoldEdges/hold-edges.png") -style "iconAndTextVertical" -ann "Hold Edges: support edges for a highpoly model at a width you pick (Hold 2 / Hold 4), ring edges to one length (Set Length)";
             iconTextButton -h 70 -l "Rapid\nPlace\nv2.66"
                 -c "MAX_RunPythonFileCMD(\"Im3dJoe/rapidPlace2_66.py\")"
                 -i (`internalVar -uad` + "scripts/MayaTools/Im3dJoe/rapidPlace2_66.png") -style "iconAndTextVertical" -ann "";
