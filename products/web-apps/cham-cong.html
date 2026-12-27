@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Chấm Công - Harry Perfume</title>
+<link rel="stylesheet" href="./cham-cong/cham-cong.css?v=3">
+</head>
+<body>
+<!-- Trang chấm công cho điện thoại nhân viên Harry Perfume, mở bằng mã QR cố định. Chỉ tiếng Việt (công cụ nội bộ).
+     Mỗi lúc chỉ hiện 1 .screen (cham-cong/cham-cong.js) -->
+<main class="card">
+  <h1>Chấm Công</h1>
+
+  <section id="screenMessage" class="screen">
+    <p id="messageText" class="message">Đang mở...</p>
+  </section>
+
+  <form id="screenLogin" class="screen" hidden>
+    <p class="note">Lần đầu trên điện thoại này: đăng nhập bằng tài khoản Harry Perfume của chính mình. Điện thoại sẽ được gắn với tài khoản đó, những lần sau không cần đăng nhập nữa.</p>
+    <label>Tài khoản <input id="inputName" type="text" autocomplete="username" autocapitalize="none" required></label>
+    <label>Mật khẩu <input id="inputPassword" type="password" autocomplete="current-password" required></label>
+    <p id="loginError" class="error" role="alert"></p>
+    <button id="btnLogin" type="submit" class="btn">Đăng nhập</button>
+  </form>
+
+  <section id="screenPunch" class="screen" hidden>
+    <p id="punchName" class="name"></p>
+    <p id="punchSince" class="note"></p>
+    <!-- Bị từ chối quyền: hiện khung này thay cho camera + nút chấm công -->
+    <div id="permissionBox" class="permission" role="alert" hidden>
+      <p id="permissionTitle" class="permission-title"></p>
+      <ol id="permissionSteps"></ol>
+      <button id="btnRetryPermission" type="button" class="btn">Thử lại</button>
+    </div>
+    <div id="cameraBox" class="camera"><video id="video" autoplay playsinline muted></video></div>
+    <p id="cameraStatus" class="error" role="alert"></p>
+    <p id="gpsStatus" class="note"></p>
+    <p id="punchError" class="error" role="alert"></p>
+    <button id="btnPunch" type="button" class="btn" disabled></button>
+    <p class="note small">Dữ liệu chấm công được gửi cho chủ shop. Ảnh tự xóa sau 60 ngày.</p>
+  </section>
+
+  <section id="screenDone" class="screen" hidden>
+    <p id="doneTitle" class="done-title"></p>
+    <p id="doneTime" class="done-time"></p>
+  </section>
+</main>
+<script src="./cham-cong/cham-cong.js?v=4"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+.surface-card {
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-lg);
+    padding: 22px 20px;
+    background: var(--bg-primary);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-primary);
+}
+
+.surface-card--scroll {
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+.surface-card--scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.surface-card--dark {
+    border: 1px solid var(--border-color);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-lg);
+    color: var(--text-primary);
+}

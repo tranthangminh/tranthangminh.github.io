@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title data-i18n="brand.documentTitle">52 Cards Tracker - Đếm &amp; Theo Dõi Bài 52 Lá | Trần Thắng Minh</title>
+    <meta name="description" content="52 Cards Tracker: Ứng dụng web đếm bài 52 lá trực tuyến, theo dõi tiến trình rút bài và tính xác suất chuẩn xác phát triển bởi Trần Thắng Minh.">
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+    <link rel="canonical" href="https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html">
+    <meta property="og:title" content="52 Cards Tracker - Đếm &amp; Theo Dõi Bài 52 Lá | Trần Thắng Minh">
+    <meta property="og:description" content="Ứng dụng web đếm bài 52 lá trực tuyến, theo dõi tiến trình rút bài và tính xác suất chuẩn xác phát triển bởi Trần Thắng Minh.">
+    <meta property="og:image" content="https://tranthangminh.github.io/products/web-apps/52-cards-tracker.png">
+    <meta property="og:image:alt" content="Biểu tượng ứng dụng 52 Cards Tracker">
+    <meta property="og:locale" content="vi_VN">
+    <meta property="og:site_name" content="Trần Thắng Minh Portfolio">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html">
+    <meta name="twitter:title" content="52 Cards Tracker - Đếm &amp; Theo Dõi Bài 52 Lá | Trần Thắng Minh">
+    <meta name="twitter:description" content="Ứng dụng web đếm bài 52 lá trực tuyến, theo dõi tiến trình rút bài và tính xác suất chuẩn xác phát triển bởi Trần Thắng Minh.">
+    <meta name="twitter:image" content="https://tranthangminh.github.io/products/web-apps/52-cards-tracker.png">
+
+    <!-- Favicon & App Icons -->
+    <link rel="icon" type="image/svg+xml" href="../../svg/logo-MAX-favicon.svg">
+    <link rel="alternate icon" href="../../favicon.ico">
+    <link rel="apple-touch-icon" href="../../svg/logo-MAX-favicon.svg">
+
+    <!-- Schema.org JSON-LD -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          "@id": "https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html",
+          "name": "52 Cards Tracker",
+          "url": "https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html",
+          "description": "Ứng dụng web đếm bài 52 lá trực tuyến, theo dõi tiến trình rút bài và tính xác suất chuẩn xác phát triển bởi Trần Thắng Minh.",
+          "applicationCategory": "UtilitiesApplication",
+          "operatingSystem": "All",
+          "browserRequirements": "Requires JavaScript. Requires HTML5.",
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "VND"
+          },
+          "author": {
+            "@type": "Person",
+            "name": "Trần Thắng Minh"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": "https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html#breadcrumb",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Trang Chủ",
+              "item": "https://tranthangminh.github.io/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Sản Phẩm",
+              "item": "https://tranthangminh.github.io/products.html"
+            },
+            {
+              "@type": "ListItem",
+              "position": 3,
+              "name": "52 Cards Tracker",
+              "item": "https://tranthangminh.github.io/products/web-apps/52-cards-tracker.html"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&display=swap" rel="stylesheet">
+
+    <!-- Design System & Shared SSO Styles -->
+    <link rel="stylesheet" href="../../common/theme.css?v=20261028-2">
+    <link rel="stylesheet" href="../../common/shared-auth.css?v=20261103-1">
+    <!-- Shared Web App Header Component -->
+    <link rel="stylesheet" href="./common/web-app-header.css?v=20261103-1">
+    <link rel="stylesheet" href="./common/web-app-icons.css?v=20261103-1">
+    <link rel="stylesheet" href="./52-cards-tracker/52-cards-tracker.css?v=20261027-1">
+    <link rel="stylesheet" href="./52-cards-tracker/game-panels.css?v=20261026-2">
+</head>
+
+<body>
+    <!-- Top App Header -->
+    <header class="app-header">
+        <div class="header-brand">
+            <div class="brand-icon" aria-hidden="true">🃏</div>
+            <h1 class="brand-title" data-i18n="brand.title">52 Cards Tracker</h1>
+        </div>
+
+        <!-- Header Actions: Right-to-Left (SSO -> Lang -> Sound) -->
+        <div class="header-actions">
+            <!-- Sound Toggle Button -->
+            <button type="button" class="icon-btn" id="soundToggleBtn" aria-label="Toggle Sound">🔊</button>
+            <!-- Privacy Policy Link (this app's section) -->
+            <a class="icon-btn" href="../../privacy.html#app-52-cards-tracker" target="_blank" rel="noopener noreferrer" aria-label="Quyền riêng tư" data-i18n-attr="aria-label:brand.privacy"><span class="icon-mask icon-privacy" aria-hidden="true"></span></a>
+
+            <!-- Bilingual Switcher (Sticky Header Pure CSS Flag Style) -->
+            <div class="lang-switch">
+                <button type="button" class="lang-btn lang-btn--toggle" id="langToggleBtn" data-lang="en" aria-label="Chuyển sang Tiếng Anh">
+                    <span class="lang-flag lang-flag--en" aria-hidden="true"></span>
+                    <span class="lang-code">EN</span>
+                </button>
+            </div>
+
+            <!-- Shared SSO Auth Slot -->
+            <div id="sharedAuthSlot"></div>
+        </div>
+    </header>
+
+    <!-- Main Container (Original Layout) -->
+    <div class="app">
+        <!-- Top Bar: Game Select & Counter -->
+        <div class="top-bar">
+            <select id="gameSelect">
+                <option value="tienlen" selected data-i18n="gameModes.tienlen">Tiến Lên</option>
+                <option value="blackjack" data-i18n="gameModes.blackjack">Blackjack</option>
+                <option value="poker" data-i18n="gameModes.poker">Poker</option>
+            </select>
+            <div class="counter" id="counter">0 / 52🃏</div>
+        </div>
+
+        <!-- 52 Cards Grid (13 Columns - Text Size Preserved at 45px / 20px) -->
+        <div class="cards" id="cards"></div>
+
+        <!-- History Panel -->
+        <div class="history-panel">
+            <div class="history-title" data-i18n="history.title">History</div>
+            <div id="history"></div>
+        </div>
+
+        <!-- Tiến Lên Panel (Heo Radar, Tứ Quý Alert & 13 Cards Hand) -->
+        <div class="game-panel" id="tienlen-panel">
+            <div class="panel-header">
+                <div class="panel-title" data-i18n="tienlen.title">Tiến Lên Hand (13 cards)</div>
+            </div>
+
+            <!-- Radar 4 Con Heo -->
+            <div class="heo-radar" id="heoRadar"></div>
+
+            <!-- Tứ Quý Alert Banner -->
+            <div class="tuquy-alert is-safe" id="tuQuyAlert" data-i18n="tienlen.tuQuySafe">
+                ✅ An toàn: Không còn bộ Tứ Quý nguyên vẹn
+            </div>
+
+            <!-- 13 Hand Slots -->
+            <div id="tienlen-hand">
+                <div class="hand-card"><span class="hand-slot-num">1</span></div>
+                <div class="hand-card"><span class="hand-slot-num">2</span></div>
+                <div class="hand-card"><span class="hand-slot-num">3</span></div>
+                <div class="hand-card"><span class="hand-slot-num">4</span></div>
+                <div class="hand-card"><span class="hand-slot-num">5</span></div>
+                <div class="hand-card"><span class="hand-slot-num">6</span></div>
+                <div class="hand-card"><span class="hand-slot-num">7</span></div>
+                <div class="hand-card"><span class="hand-slot-num">8</span></div>
+                <div class="hand-card"><span class="hand-slot-num">9</span></div>
+                <div class="hand-card"><span class="hand-slot-num">10</span></div>
+                <div class="hand-card"><span class="hand-slot-num">11</span></div>
+                <div class="hand-card"><span class="hand-slot-num">12</span></div>
+                <div class="hand-card"><span class="hand-slot-num">13</span></div>
+            </div>
+
+            <!-- Tiến Lên Action Buttons -->
+            <div class="tienlen-controls">
+                <button type="button" id="addModeBtn" data-i18n="tienlen.addModeBtn">
+                    <span aria-hidden="true">🃏</span>
+                    <span data-i18n="tienlen.addModeBtn">Add Mode</span>
+                </button>
+                <button type="button" id="sortTienLenBtn">
+                    <span aria-hidden="true">📶</span>
+                    <span data-i18n="tienlen.sortBtn">Sort Hand</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Blackjack Panel (5 Cards Hand & Soft Ace Odds) -->
+        <div class="game-panel" id="blackjack-panel" style="display:none;">
+            <div class="panel-header">
+                <div class="panel-title" data-i18n="blackjack.title">Blackjack Hand (5 cards)</div>
+                <button type="button" class="panel-action-btn" id="newBlackjackHandBtn">
+                    <span aria-hidden="true">🔄</span>
+                    <span data-i18n="blackjack.newHandBtn">Ván Mới</span>
+                </button>
+            </div>
+
+            <div id="blackjack-hand">
+                <div class="hand-card"><span class="hand-slot-num">1</span></div>
+                <div class="hand-card"><span class="hand-slot-num">2</span></div>
+                <div class="hand-card"><span class="hand-slot-num">3</span></div>
+                <div class="hand-card"><span class="hand-slot-num">4</span></div>
+                <div class="hand-card"><span class="hand-slot-num">5</span></div>
+            </div>
+
+            <div id="blackjack-info">
+                <div id="blackjack-total">Total: 0</div>
+                <div id="blackjack-chance">
+                    <div class="chance-pill chance-neutral">Safe (≤21): --%</div>
+                    <div class="chance-pill chance-neutral">Bust (>21): --%</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Texas Hold'em Poker Panel (Hole & Community Cards Outs) -->
+        <div class="game-panel" id="poker-panel" style="display:none;">
+            <div class="panel-header">
+                <div class="panel-title" data-i18n="poker.title">Poker Texas Hold'em</div>
+                <button type="button" class="panel-action-btn" id="newPokerHandBtn">
+                    <span aria-hidden="true">🔄</span>
+                    <span data-i18n="poker.newHandBtn">Ván Mới</span>
+                </button>
+            </div>
+
+            <div class="poker-sections">
+                <!-- Hole Cards (2) -->
+                <div>
+                    <div class="poker-group-title" data-i18n="poker.holeTitle">Bài Tẩy (2 lá)</div>
+                    <div id="poker-hole">
+                        <div class="hand-card"><span class="hand-slot-num">H1</span></div>
+                        <div class="hand-card"><span class="hand-slot-num">H2</span></div>
+                    </div>
+                </div>
+
+                <!-- Community Cards (5) -->
+                <div>
+                    <div class="poker-group-title" data-i18n="poker.communityTitle">Bài Chung (5 lá)</div>
+                    <div id="poker-community">
+                        <div class="hand-card"><span class="hand-slot-num">Flop 1</span></div>
+                        <div class="hand-card"><span class="hand-slot-num">Flop 2</span></div>
+                        <div class="hand-card"><span class="hand-slot-num">Flop 3</span></div>
+                        <div class="hand-card"><span class="hand-slot-num">Turn</span></div>
+                        <div class="hand-card"><span class="hand-slot-num">River</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Poker Outs & Unseen Info -->
+            <div id="poker-info"></div>
+        </div>
+
+        <!-- Fixed Bottom Controls -->
+        <div class="bottom-controls">
+            <div class="bottom-controls-inner">
+                <button type="button" class="control hide" id="hideBtn">
+                    <span aria-hidden="true">🙈</span>
+                    <span data-i18n="controls.hideAll">Hide</span>
+                </button>
+                <button type="button" class="control show" id="showBtn">
+                    <span aria-hidden="true">👁️</span>
+                    <span data-i18n="controls.showAll">Show</span>
+                </button>
+                <button type="button" class="control undo" id="undoBtn">
+                    <span aria-hidden="true">↩️</span>
+                    <span data-i18n="controls.undo">Undo</span>
+                </button>
+                <button type="button" class="control redo" id="redoBtn">
+                    <span aria-hidden="true">↪️</span>
+                    <span data-i18n="controls.redo">Redo</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs for Shared SSO & Realtime Cloud Sync -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+    <!-- Universal Shared SSO Engine -->
+    <script src="../../common/shared-auth-config.js?v=20261026-2"></script>
+    <script src="../../common/shared-auth.js?v=20261103-1"></script>
+
+    <!-- 52 Cards Tracker Submodules -->
+    <script src="./52-cards-tracker/52-cards-tracker-i18n.js?v=20261103-1"></script>
+    <script src="./52-cards-tracker/audio.js?v=20261026-2"></script>
+    <script src="./52-cards-tracker/deck.js?v=20261026-2"></script>
+    <script src="./52-cards-tracker/history.js?v=20261026-2"></script>
+    <script src="./52-cards-tracker/game-modes.js?v=20261026-2"></script>
+    <script src="./52-cards-tracker/app.js?v=20261026-2"></script>
+
+    <!-- Shared Web App Visit Counter -->
+    <script src="../../common/shared-webapp-counter.js?v=20261026-2" data-webapp-id="webapp-52cardstracker"></script>
+</body>
+
+</html>

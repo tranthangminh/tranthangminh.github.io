@@ -1,0 +1,120 @@
+body {
+    background: var(--bg-100);
+    background-color: var(--bg-100);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+.artist-page-main {
+    padding: calc(var(--header-h) + 18px) 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.artist-hero {
+    display: grid;
+    gap: 14px;
+}
+
+.artist-intro-card {
+    display: grid;
+    gap: 18px;
+    padding: 22px 20px;
+    background: var(--bg-primary);
+    box-shadow: var(--shadow-lg);
+}
+
+.artist-section-title {
+    margin: 0 0 10px;
+    font-weight: 700;
+}
+
+.artist-summary {
+    margin: 0;
+    line-height: 1.7;
+    color: var(--text-primary);
+}
+
+.artist-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.artist-switch-btn {
+    width: 100%;
+    border: 1px solid var(--border-color);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    min-height: var(--btn-height-lg);
+    padding: 10px 18px;
+    border-radius: var(--border-radius-full);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform var(--transition-normal), background-color var(--transition-normal), color var(--transition-normal), border-color var(--transition-normal);
+}
+
+.artist-switch-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--border-hover);
+}
+
+.artist-switch-btn.is-active {
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+    border-color: var(--accent-primary);
+}
+
+.artist-gallery {
+    column-width: 225px;
+    column-gap: 14px;
+}
+
+.artist-card {
+    break-inside: avoid;
+    margin: 0 0 14px;
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-md);
+    cursor: zoom-in;
+}
+
+.artist-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.35s ease, filter 0.35s ease;
+}
+
+.artist-card:hover img {
+    transform: scale(1.02);
+    filter: saturate(1.04);
+}
+
+@media (max-width: 768px) {
+    .artist-page-main {
+        padding: calc(var(--header-h) + 16px) 0 18px;
+        gap: 12px;
+    }
+
+    .artist-intro-card {
+        padding: 18px 16px;
+        gap: 14px;
+    }
+
+    .artist-gallery {
+        column-width: auto;
+        column-count: 2;
+        column-gap: 7px;
+    }
+
+    .artist-card,
+    .masonry-card {
+        margin-bottom: 7px;
+    }
+}

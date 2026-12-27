@@ -1,0 +1,205 @@
+:root {
+  --bg: #f4f1ea;
+  --card: #ffffff;
+  --text: #1c1c1c;
+  --muted: #5f5b52;
+  --line: #d8d2c4;
+  --accent: #8a6a14;
+  --accent-text: #ffffff;
+  --ok: #17784a;
+  --error: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --card: #1c1c1c;
+    --text: #f8f8f8;
+    --muted: #c4c4c4;
+    --line: #555555;
+    --accent: #e5c158;
+    --accent-text: #121214;
+    --ok: #34d399;
+    --error: #ff8a80;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 16px;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.card {
+  width: 100%;
+  max-width: 420px;
+  padding: 20px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+
+h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  text-align: center;
+  color: var(--accent);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.screen[hidden] {
+  display: none;
+}
+
+p {
+  margin: 0;
+}
+
+p:empty {
+  display: none;
+}
+
+.message {
+  padding: 24px 0;
+  text-align: center;
+  font-size: 18px;
+}
+
+.note {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.small {
+  font-size: 13px;
+}
+
+.error {
+  color: var(--error);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+input {
+  padding: 12px;
+  font: inherit; /* 16px trở lên thì iPhone không tự phóng to trang khi bấm vào ô */
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.btn {
+  padding: 16px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 0;
+  border-radius: 12px;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+}
+
+.name {
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+}
+
+#punchSince {
+  text-align: center;
+}
+
+.camera {
+  aspect-ratio: 1;
+  max-height: 45vh;
+  margin: 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  background: #000000;
+  border-radius: 12px;
+}
+
+.camera video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1); /* như soi gương */
+}
+
+.permission[hidden],
+.camera[hidden],
+.btn[hidden] {
+  display: none;
+}
+
+.permission {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--error);
+  border-radius: 12px;
+}
+
+.permission-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--error);
+}
+
+.permission ol {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 15px;
+}
+
+.permission li + li {
+  margin-top: 8px;
+}
+
+#screenDone {
+  padding: 16px 0;
+  text-align: center;
+}
+
+.done-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ok);
+}
+
+.done-time {
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.1;
+}

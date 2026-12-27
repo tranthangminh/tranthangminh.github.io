@@ -1,0 +1,7 @@
+/_SOURCE
+
+# Knowledge graph built by graphify: local only
+graphify-out/
+
+# App source lives in its own repo; only release files belong here
+node_modules/

@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 800 600">
+  <!-- Generator: Adobe Illustrator 30.8.2, SVG Export Plug-In . SVG Version: 2.1.4 Build 7)  -->
+  <defs>
+    <style>
+      .st0, .st1, .st2, .st3 {
+        stroke-width: 2px;
+      }
+
+      .st0, .st4 {
+        fill: #fcfbf8;
+        stroke: #e0dad0;
+      }
+
+      .st5 {
+        fill: #141414;
+      }
+
+      .st6 {
+        fill: url(#radial-gradient);
+        stroke: #112d21;
+        stroke-width: 6px;
+      }
+
+      .st1, .st7 {
+        fill: #dad2c5;
+        stroke: #bfb6a8;
+      }
+
+      .st4, .st8, .st7 {
+        stroke-miterlimit: 3.6;
+        stroke-width: 1.8px;
+      }
+
+      .st9 {
+        fill: none;
+      }
+
+      .st2, .st8 {
+        fill: #eae4da;
+        stroke: #cfc7bc;
+      }
+
+      .st10 {
+        fill: #222;
+      }
+
+      .st11 {
+        fill: url(#linear-gradient);
+        stroke: #5d3524;
+        stroke-width: 4px;
+      }
+
+      .st12 {
+        opacity: .04;
+      }
+
+      .st12, .st13 {
+        fill: #fff;
+      }
+
+      .st12, .st13, .st14 {
+        isolation: isolate;
+      }
+
+      .st3 {
+        stroke: #34d399;
+      }
+
+      .st15 {
+        fill: #d62828;
+      }
+
+      .st13 {
+        font-family: Arial-BoldMT, Arial;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: .08em;
+      }
+
+      .st14 {
+        opacity: .45;
+      }
+    </style>
+    <linearGradient id="linear-gradient" x1="373.48" y1="307.15" x2="374.48" y2="306.15" gradientTransform="translate(-268866 159758.0866) scale(720 -520)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4a2a1d"/>
+      <stop offset="1" stop-color="#25130b"/>
+    </linearGradient>
+    <radialGradient id="radial-gradient" cx="373.94" cy="306.71" fx="373.94" fy="306.71" r=".6" gradientTransform="translate(-250890 145065.7402) scale(672 -472)" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#235c43"/>
+      <stop offset=".7" stop-color="#153829"/>
+      <stop offset="1" stop-color="#0c2219"/>
+    </radialGradient>
+  </defs>
+  <rect class="st5" y="0" width="800" height="600"/>
+  <rect class="st11" x="40" y="40" width="720" height="520" rx="24" ry="24"/>
+  <rect class="st6" x="64" y="64" width="672" height="472" rx="16" ry="16"/>
+  <rect class="st9" x="64" y="64" width="672" height="472" rx="16" ry="16"/>
+  <ellipse class="st12" cx="400" cy="300" rx="280" ry="180"/>
+  <ellipse class="st14" cx="330" cy="380" rx="85" ry="35"/>
+  <g>
+    <polygon class="st0" points="320 185 400 225 320 265 240 225 320 185"/>
+    <ellipse class="st15" cx="320" cy="225" rx="18" ry="11"/>
+    <polygon class="st2" points="240 225 320 265 320 360 240 320 240 225"/>
+    <circle class="st10" cx="270" cy="260" r="7"/>
+    <circle class="st10" cx="290" cy="325" r="7"/>
+    <polygon class="st1" points="320 265 400 225 400 320 320 360 320 265"/>
+    <circle class="st10" cx="359.74" cy="292.8" r="7"/>
+    <circle class="st10" cx="338.17" cy="276.8" r="7"/>
+    <circle class="st10" cx="381.3" cy="308.8" r="7"/>
+  </g>
+  <ellipse class="st14" cx="510" cy="350" rx="75" ry="30"/>
+  <g>
+    <polygon class="st4" points="500 173.5 572 209.5 500 245.5 428 209.5 500 173.5"/>
+    <polygon class="st8" points="428 209.5 500 245.5 500 331 428 295 428 209.5"/>
+    <g>
+      <circle class="st15" cx="450.5" cy="245.5" r="6.3"/>
+      <circle class="st15" cx="477.5" cy="259" r="6.3"/>
+      <circle class="st15" cx="450.5" cy="281.5" r="6.3"/>
+      <circle class="st15" cx="477.5" cy="295" r="6.3"/>
+    </g>
+    <polygon class="st7" points="500 245.5 572 209.5 572 295 500 331 500 245.5"/>
+    <circle class="st10" cx="555.14" cy="237.72" r="5.4"/>
+    <circle class="st10" cx="519.14" cy="258.4" r="5.4"/>
+    <circle class="st10" cx="536" cy="270.25" r="5.4"/>
+    <circle class="st10" cx="555.14" cy="282.72" r="5.4"/>
+    <circle class="st10" cx="519.14" cy="303.4" r="5.4"/>
+    <g>
+      <g>
+        <circle class="st10" cx="484.2" cy="217.42" r="5.4"/>
+        <circle class="st10" cx="465.54" cy="207.68" r="5.4"/>
+        <circle class="st10" cx="502.85" cy="227.16" r="5.4"/>
+      </g>
+      <g>
+        <circle class="st10" cx="515.8" cy="201.58" r="5.4"/>
+        <circle class="st10" cx="497.15" cy="191.84" r="5.4"/>
+        <circle class="st10" cx="534.46" cy="211.32" r="5.4"/>
+      </g>
+    </g>
+  </g>
+  <g>
+    <path class="st3" d="M282,478h236c12.15,0,22,9.85,22,22h0c0,12.15-9.85,22-22,22h-236c-12.15,0-22-9.85-22-22h0c0-12.15,9.85-22,22-22Z"/>
+    <text class="st13" transform="translate(314.49 507)"><tspan x="0" y="0">3D DICE ROLLER</tspan></text>
+  </g>
+</svg>

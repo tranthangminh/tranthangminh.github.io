@@ -1,0 +1,36 @@
+/* ==========================================================================
+   AUTO CLICKER BY MAX STYLESHEET (products/auto-clicker.css)
+   Only what is unique to this page. Shared parts: Windows Apps/common/windows-app-page.css
+   ========================================================================== */
+
+/* Asian Mode Layout (actions alongside a sticky window preview) */
+.app-asian-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.4fr) minmax(320px, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: 14px;
+}
+
+.app-asian-media {
+    position: sticky;
+    top: calc(var(--header-h, 56px) + 70px);
+}
+
+.app-actions-grid--asian {
+    margin-top: 0;
+    grid-template-columns: repeat(2, 1fr);
+}
+
+@media (max-width: 960px) {
+    .app-asian-layout {
+        grid-template-columns: 1fr;
+    }
+    .app-asian-media {
+        position: static;
+        order: -1;
+    }
+    .app-actions-grid--asian {
+        grid-template-columns: 1fr;
+    }
+}

@@ -1,0 +1,243 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: var(--font-primary);
+}
+
+:root {
+    --content-max: 1024px;
+    --content-pad: 24px;
+    --header-h: 56px;
+}
+
+html {
+    scrollbar-gutter: stable;
+    background-color: var(--bg-100);
+}
+
+@supports not (scrollbar-gutter: stable) {
+    html {
+        overflow-y: scroll;
+    }
+}
+
+body {
+    background: var(--bg-100);
+    background-color: var(--bg-100);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+.content-wrap {
+    width: min(var(--content-max), calc(100% - (var(--content-pad) * 2)));
+    margin: 0 auto;
+}
+
+/* ==========================================================================
+   Full-Width Accent Page Breadcrumb Bar
+   ========================================================================== */
+.page-breadcrumb-bar {
+    width: 100%;
+    background-color: var(--accent-primary);
+    padding: 8px 0;
+    margin-top: -18px;
+    margin-bottom: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    position: relative;
+    z-index: 10;
+}
+
+.page-breadcrumb {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-family: var(--font-secondary);
+    font-size: var(--font-sm);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.85);
+    user-select: none;
+    line-height: 1.4;
+}
+
+.page-breadcrumb-link {
+    color: rgba(255, 255, 255, 0.85);
+    text-decoration: none;
+    transition: color var(--transition-fast), opacity var(--transition-fast);
+}
+
+.page-breadcrumb-link:hover {
+    color: #ffffff;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.page-breadcrumb-sep,
+.page-breadcrumb-separator {
+    margin: 0 6px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 11px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    user-select: none;
+}
+
+.page-breadcrumb-current,
+.page-breadcrumb span:not(.page-breadcrumb-sep):not(.page-breadcrumb-separator):last-child {
+    color: #ffffff;
+    font-weight: 700;
+}
+
+@media (max-width: 768px) {
+    .page-breadcrumb-bar {
+        margin-top: -16px;
+        margin-bottom: 18px;
+        padding: 7px 0;
+    }
+
+    .page-breadcrumb {
+        font-size: 11px;
+        letter-spacing: 0.04em;
+    }
+
+    .page-breadcrumb-sep,
+    .page-breadcrumb-separator {
+        margin: 0 4px;
+        font-size: 10px;
+    }
+}
+
+/* Base interactive button polish */
+button,
+a.product-card-action,
+.product-category-tab {
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Reusable Section Title Bar Component
+   ========================================================================== */
+.section-title-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    margin-bottom: 20px;
+    box-sizing: border-box;
+}
+
+.section-title-bar-heading {
+    margin: 0;
+    font-family: var(--font-secondary);
+    font-size: var(--font-2xl);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.section-title-bar-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+    min-width: 24px;
+    opacity: 0.8;
+}
+
+.section-title-bar-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-secondary);
+    font-size: var(--font-md);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-secondary);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--transition-fast);
+    line-height: 1;
+}
+
+.section-title-bar-link:hover {
+    color: var(--accent-primary);
+}
+
+.section-title-bar-arrow {
+    font-size: var(--font-md);
+    line-height: 1;
+    transition: transform var(--transition-fast);
+}
+
+.section-title-bar-link:hover .section-title-bar-arrow {
+    transform: translateX(4px);
+}
+
+@media (max-width: 768px) {
+    .section-title-bar {
+        gap: 12px;
+        margin-bottom: 16px;
+    }
+
+    .section-title-bar-heading {
+        font-size: var(--font-xl);
+        letter-spacing: 0.04em;
+    }
+
+    .section-title-bar-link {
+        font-size: var(--font-sm);
+    }
+}
+
+/* Screen-reader & SEO heading utility */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ==========================================================================
+   Universal Scroll Reveal Animation (.reveal-up)
+   Áp dụng đồng bộ cho toàn bộ website khi cuộn trang
+   ========================================================================== */
+.reveal-up {
+    opacity: 0;
+    transform: translateY(24px);
+    transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    will-change: opacity, transform;
+}
+
+.reveal-up.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reveal-up {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+}
+
+

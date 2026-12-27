@@ -1,0 +1,756 @@
+/* Products Showcase Page */
+
+body {
+    background: var(--bg-100);
+    background-color: var(--bg-100);
+    color: var(--text-primary);
+    min-height: 100vh;
+}
+
+.products-page-main {
+    padding: calc(var(--header-h) + 18px) 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.products-hero {
+    display: grid;
+    gap: 14px;
+}
+
+.products-intro-card {
+    display: grid;
+    gap: 18px;
+    padding: 22px 20px;
+    background: var(--bg-primary);
+    box-shadow: var(--shadow-lg);
+}
+
+.products-section-title {
+    margin: 0 0 10px;
+    font-weight: 700;
+}
+
+.products-summary {
+    margin: 0;
+    line-height: 1.7;
+    color: var(--text-primary);
+}
+
+/* ==========================================================================
+   Sticky Products Switch Navigator
+   Cố định thanh điều hướng danh mục khi cuộn qua danh sách sản phẩm dài
+   ========================================================================== */
+.products-switch-container {
+    position: sticky;
+    top: var(--header-h, 56px);
+    z-index: 30;
+    background: var(--bg-100);
+    padding: 10px 0;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-theme="light"] .products-switch-container,
+.light-theme .products-switch-container {
+    box-shadow: 0 4px 12px var(--bg-100);
+}
+
+/* ==========================================================================
+   Full-Width Products Switch Navigator (Chuẩn hóa theo auto-clicker.html)
+   Dàn đều 100% bề ngang, chia đều 5 cột danh mục sản phẩm trên Desktop
+   ========================================================================== */
+@media (min-width: 681px) {
+    .products-switch {
+        width: 100%;
+        max-width: 100%;
+        display: inline-flex;
+        box-sizing: border-box;
+    }
+
+    .products-switch-nav {
+        width: 100%;
+        display: inline-flex;
+        gap: 4px;
+    }
+
+    .products-switch-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        padding: 10px 14px;
+        font-size: var(--font-md);
+    }
+
+    .products-switch-text {
+        font-size: var(--font-md);
+    }
+}
+
+
+/* ==========================================================================
+   Category Switch Icons (Product Specific SVG Masks)
+   Component layout & interaction styles are handled by common/shared-tabs.css
+   ========================================================================== */
+.products-switch-icon--all {
+    mask-image: url('svg/all.svg');
+    -webkit-mask-image: url('svg/all.svg');
+}
+
+.products-switch-icon--windows {
+    mask-image: url('svg/windows.svg');
+    -webkit-mask-image: url('svg/windows.svg');
+}
+
+.products-switch-icon--chrome {
+    mask-image: url('svg/chrome.svg');
+    -webkit-mask-image: url('svg/chrome.svg');
+}
+
+.products-switch-icon--books {
+    mask-image: url('svg/books.svg');
+    -webkit-mask-image: url('svg/books.svg');
+}
+
+.products-switch-icon--plugins {
+    mask-image: url('svg/plugins.svg');
+    -webkit-mask-image: url('svg/plugins.svg');
+}
+
+.products-switch-icon--web-apps {
+    mask-image: url('svg/web-apps.svg');
+    -webkit-mask-image: url('svg/web-apps.svg');
+}
+
+.products-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 48px;
+}
+
+.products-category-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.products-category-section.is-hidden {
+    display: none;
+}
+
+.products-category-section .section-title-bar {
+    margin-top: 20px;
+    margin-bottom: 6px;
+}
+
+.products-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 18px;
+}
+
+.product-card {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--border-radius-md);
+    overflow: hidden;
+    border: 1px solid var(--border-color);
+    background: var(--bg-primary);
+    box-shadow: var(--shadow-md);
+    display: flex;
+    flex-direction: column;
+    text-decoration: none;
+    color: inherit;
+    transition: transform var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal);
+    cursor: pointer;
+}
+
+.product-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-lg);
+}
+
+.product-card-media {
+    position: relative;
+    width: 100%;
+    height: 60%;
+    flex: 3 1 60%;
+    min-height: 0;
+    background: var(--bg-primary);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.product-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: scale-down;
+    object-position: center;
+    display: block;
+    margin: auto;
+    transition: transform var(--transition-slow);
+}
+
+.product-card:hover .product-card-media img {
+    transform: scale(1.05);
+}
+
+[data-product-section="windows-apps"] .product-card-media img,
+[data-product-section="plugins"] .product-card-media img {
+    width: auto;
+    height: 75%;
+    max-width: 75%;
+    max-height: 75%;
+    object-fit: contain;
+}
+
+.product-card-body {
+    height: 40%;
+    flex: 2 1 40%;
+    min-height: 0;
+    padding: 12px 16px;
+    border-top: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+}
+
+.product-card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.product-card-badge {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--accent-primary);
+    font-family: var(--font-secondary);
+    font-size: 32px;
+    font-weight: 400;
+    padding: 0;
+    border-radius: 0;
+    box-shadow: none;
+    letter-spacing: -0.02em;
+    line-height: 1;
+    box-sizing: border-box;
+}
+
+.product-card-meta {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+}
+
+.product-card-title {
+    font-size: var(--font-md);
+    font-weight: 700;
+    color: var(--text-primary);
+    text-transform: uppercase;
+    margin: 0;
+    line-height: 1.25;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.product-card-tag {
+    font-size: var(--font-xs);
+    font-weight: 600;
+    color: var(--accent-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 2px 0 0;
+    line-height: 1.2;
+}
+
+.product-card-link {
+    font-size: var(--font-xs);
+    font-weight: 600;
+    color: var(--accent-primary);
+    text-transform: lowercase;
+    letter-spacing: normal;
+    margin: 2px 0 0;
+    line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.product-card-desc {
+    font-size: var(--font-sm);
+    line-height: 1.45;
+    color: var(--text-primary);
+    margin: 4px 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.product-card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 4px;
+    gap: 8px;
+}
+
+/* Product Download Action Button (Footer - Left Aligned) */
+.product-download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 8px 0 6px;
+    background: var(--text-primary);
+    border: 1px solid var(--text-primary);
+    border-radius: var(--border-radius-sm);
+    color: var(--bg-primary);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    user-select: none;
+    transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+    text-decoration: none;
+    line-height: 1;
+}
+
+.product-download-btn:hover {
+    border-color: var(--accent-primary);
+    background: var(--accent-primary);
+    color: var(--text-on-accent);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 10px var(--accent-glow, rgba(229, 9, 20, 0.3));
+}
+
+.product-download-btn:active {
+    transform: translateY(0);
+}
+
+/* Category Pill Badge (Footer - Left Aligned) */
+.product-category-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    padding: 0 10px;
+    background: var(--pill-color, var(--accent-primary));
+    border: 1px solid var(--pill-color, var(--accent-primary));
+    border-radius: 9999px;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    line-height: 1;
+    user-select: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    white-space: nowrap;
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: transform var(--transition-fast), box-shadow var(--transition-fast), filter var(--transition-fast);
+}
+
+.product-card:hover .product-category-pill {
+    transform: translateY(-1px);
+    filter: brightness(1.18);
+    box-shadow: 0 2px 10px var(--pill-glow, rgba(229, 9, 20, 0.35));
+}
+
+.product-download-icon {
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    min-height: 15px;
+    display: inline-block;
+    background-color: currentColor;
+    mask-image: url('svg/download.svg');
+    -webkit-mask-image: url('svg/download.svg');
+    mask-size: 15px 15px;
+    -webkit-mask-size: 15px 15px;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-position: center;
+    -webkit-mask-position: center;
+    transition: transform var(--transition-fast);
+}
+
+.product-download-btn:hover .product-download-icon {
+    transform: translateY(1px);
+}
+
+.product-download-icon--web-app {
+    mask-image: url('svg/web-apps.svg');
+    -webkit-mask-image: url('svg/web-apps.svg');
+}
+
+.product-download-count {
+    font-family: var(--font-primary);
+    font-size: var(--font-sm);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+}
+
+.product-download-unit {
+    font-size: var(--font-xs);
+    font-weight: 600;
+    line-height: 1;
+    color: inherit;
+    opacity: 0.85;
+    margin-left: 1px;
+}
+
+.product-card-arrow {
+    color: var(--accent-primary);
+    font-size: var(--font-lg);
+    font-weight: 700;
+    line-height: 1;
+    transition: transform var(--transition-normal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: auto;
+}
+
+.product-card:hover .product-card-arrow {
+    transform: translateX(4px);
+}
+
+/* ==========================================================================
+   Books Category: 4 Columns on PC & Vertical 2:1 Aspect Ratio Card
+   ========================================================================== */
+[data-product-section="books"] .products-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+[data-product-section="books"] .product-card {
+    aspect-ratio: 1 / 2;
+}
+
+[data-product-section="books"] .product-card-media {
+    width: 100%;
+    aspect-ratio: 1525 / 2157;
+    height: auto;
+    flex: 0 0 auto;
+    background: var(--bg-primary);
+    padding: 0;
+}
+
+[data-product-section="books"] .product-card-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform var(--transition-slow);
+}
+
+[data-product-section="books"] .product-card:hover .product-card-media img {
+    transform: scale(1.04);
+}
+
+[data-product-section="books"] .product-card-body {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 0;
+    padding: 12px 14px;
+}
+
+/* ==========================================================================
+   Web Apps Category: 4 Columns on PC, 3 on Tablet, 2 on Mobile (Square 1:1)
+   ========================================================================== */
+[data-product-section="web-apps"] .products-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+[data-product-section="web-apps"] .product-card {
+    aspect-ratio: 1 / 1;
+}
+
+[data-product-section="web-apps"] .product-card-body {
+    padding: 10px 14px;
+}
+
+[data-product-section="web-apps"] .product-card-badge {
+    font-size: 26px;
+    width: 26px;
+    height: 26px;
+    min-width: 26px;
+    min-height: 26px;
+}
+
+[data-product-section="web-apps"] .product-card-title {
+    font-size: var(--font-sm);
+}
+
+[data-product-section="web-apps"] .product-card-tag {
+    font-size: 11px;
+}
+
+/* ==========================================================================
+   Curated External Web Apps Divider & Disclaimer Box
+   ========================================================================== */
+.webapps-curated-divider {
+    grid-column: 1 / -1;
+    width: 100%;
+    margin: 28px 0 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-sizing: border-box;
+}
+
+.webapps-curated-divider-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+}
+
+.webapps-curated-divider-line {
+    flex: 1;
+    height: 1px;
+    background: var(--border-color);
+    opacity: 0.8;
+}
+
+.webapps-curated-divider-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+}
+
+.webapps-curated-icon {
+    width: 20px;
+    height: 20px;
+    color: var(--accent-primary);
+    flex-shrink: 0;
+}
+
+.webapps-curated-heading {
+    margin: 0;
+    font-family: var(--font-secondary);
+    font-size: var(--font-xl);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-primary);
+    line-height: 1;
+}
+
+.webapps-curated-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-secondary);
+    font-size: var(--font-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 3px 10px;
+    border-radius: var(--border-radius-full);
+    background: var(--accent-subtle);
+    border: 1px solid var(--accent-primary);
+    color: var(--accent-primary);
+    line-height: 1;
+}
+
+.webapps-curated-note-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 18px;
+    border-radius: var(--border-radius-md);
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    box-sizing: border-box;
+}
+
+.webapps-curated-note-icon {
+    width: 18px;
+    height: 18px;
+    color: var(--accent-primary);
+    flex-shrink: 0;
+    margin-top: 1px;
+}
+
+.webapps-curated-desc {
+    margin: 0;
+    font-size: var(--font-sm);
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.webapps-curated-desc strong {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+@media (max-width: 1024px) {
+    [data-product-section="books"] .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    [data-product-section="web-apps"] .products-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+    }
+}
+
+@media (max-width: 768px) {
+    .products-page-main {
+        padding: calc(var(--header-h) + 16px) 0 18px;
+        gap: 12px;
+    }
+
+    .products-intro-card {
+        padding: 18px 16px;
+        gap: 14px;
+    }
+
+    .products-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    [data-product-section="books"] .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    [data-product-section="books"] .product-card {
+        aspect-ratio: auto;
+    }
+
+    [data-product-section="books"] .product-card-body {
+        padding: 10px 10px;
+    }
+
+    [data-product-section="books"] .product-card-title {
+        font-size: var(--font-sm);
+    }
+
+    [data-product-section="books"] .product-card-desc {
+        font-size: var(--font-xs);
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+
+    /* Web Apps: 2 Cột trên Mobile nhưng GIỮ NGUYÊN LAYOUT VUÔNG 1:1 */
+    [data-product-section="web-apps"] .products-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    [data-product-section="web-apps"] .product-card {
+        aspect-ratio: 1 / 1;
+    }
+
+    [data-product-section="web-apps"] .product-card-body {
+        padding: 8px 10px;
+    }
+
+    [data-product-section="web-apps"] .product-card-head {
+        gap: 6px;
+    }
+
+    [data-product-section="web-apps"] .product-card-badge {
+        font-size: 20px;
+        width: 22px;
+        height: 22px;
+        min-width: 22px;
+        min-height: 22px;
+    }
+
+    [data-product-section="web-apps"] .product-card-title {
+        font-size: 12px;
+    }
+
+    [data-product-section="web-apps"] .product-card-tag {
+        font-size: 10px;
+        margin-top: 1px;
+    }
+
+    [data-product-section="web-apps"] .product-card-link {
+        font-size: 10px;
+        margin-top: 1px;
+    }
+
+    [data-product-section="web-apps"] .product-category-pill {
+        height: 22px;
+        padding: 0 7px;
+        font-size: 10px;
+        letter-spacing: 0.03em;
+    }
+
+    /* Ẩn chữ đơn vị dài trên thẻ vuông mobile để không tràn viền */
+    [data-product-section="web-apps"] .product-download-unit {
+        display: none;
+    }
+
+    [data-product-section="web-apps"] .product-download-btn {
+        height: 22px;
+        padding: 0 6px;
+        gap: 4px;
+    }
+
+    [data-product-section="web-apps"] .product-download-icon {
+        width: 12px;
+        height: 12px;
+        min-width: 12px;
+        min-height: 12px;
+        mask-size: 12px 12px;
+        -webkit-mask-size: 12px 12px;
+    }
+
+    [data-product-section="web-apps"] .product-download-count {
+        font-size: 11px;
+    }
+
+    [data-product-section="web-apps"] .product-card-arrow {
+        font-size: 14px;
+    }
+
+    .webapps-curated-divider {
+        margin: 18px 0 6px;
+        gap: 10px;
+    }
+
+    .webapps-curated-divider-bar {
+        gap: 10px;
+    }
+
+    .webapps-curated-heading {
+        font-size: var(--font-lg);
+    }
+
+    .webapps-curated-note-box {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+
+    .webapps-curated-desc {
+        font-size: var(--font-xs);
+    }
+}

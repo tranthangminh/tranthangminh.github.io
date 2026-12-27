@@ -1,0 +1,58 @@
+.mine-part-group {
+  margin: 0 0 10px 0;
+}
+
+.mine-part-group:last-child {
+  margin-bottom: 0;
+}
+
+.mine-part-header {
+  display: flex;
+  align-items: center;
+  margin: 0 0 6px 0;
+}
+
+.mine-part-title {
+  margin: 0 0 0 6px;
+  font-size: var(--font-md);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.mine-step-list {
+  margin: 0 0 0 18px;
+}
+
+.mine-step-item {
+  margin: 0 0 4px 0;
+  color: var(--text-secondary);
+  font-size: var(--font-sm);
+  line-height: 1.35;
+}
+
+.mine-step-item:last-child {
+  margin-bottom: 0;
+}
+
+.mine-part-title-wrapper {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.mine-part-title-wrapper:hover {
+  opacity: 0.8;
+}
+
+.mine-part-icon {
+  width: 10px;
+  height: 10px;
+  margin-left: 6px;
+  color: var(--text-secondary);
+}
+
+.mine-step-list.is-collapsed {
+  display: none;
+}

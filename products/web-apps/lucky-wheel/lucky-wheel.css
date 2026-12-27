@@ -1,0 +1,441 @@
+/* ==========================================================================
+   LUCKY WHEEL - CORE LAYOUT & FOUNDATION STYLES
+   Reuses universal Design System tokens from common/theme.css
+   Layout locked to viewport (0 scrollbar on PC & Tablet)
+   ========================================================================== */
+
+/* Base Reset & Lock Viewport */
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
+}
+
+html, body {
+    height: 100vh;
+    max-height: 100vh;
+    overflow: hidden; /* No page scrollbar on PC & tablet */
+}
+
+/* Fullscreen Confetti Celebration Overlay */
+#confettiCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 40;
+}
+
+body {
+    font-family: var(--font-primary);
+    background-color: var(--bg-primary, #191919);
+    color: var(--text-primary, #ffffff);
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+}
+
+/* Universal Custom Sleek Scrollbars (Dark Theme) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+    margin: 3px 0;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: var(--border-radius-full, 9999px);
+    transition: background 0.2s ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
+*::-webkit-scrollbar-thumb:active {
+    background: var(--c-cyan, #8DF2F2);
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+/* App Header styles are now standardized and imported via common/web-app-header.css */
+
+/* Main Symmetrical Layout: Wheel Stage (Flex Center) + Unified Control Panels (Right) */
+.app-layout {
+    display: flex;
+    max-width: 1680px;
+    width: 100%;
+    margin: 0 auto;
+    flex: 1;
+    min-height: 0; /* Crucial flex child constraint to prevent overflow */
+    height: calc(100vh - 52px);
+    overflow: hidden;
+    align-items: stretch;
+    justify-content: center;
+    position: relative;
+}
+
+/* Wheel Stage Container - Flex Center & Smooth Animation When Centering */
+.wheel-stage {
+    flex: 1 1 calc(100vh - 140px);
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.42s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Unified Control Panels Sidebar (Max 410px, Min 350px, Shrinks Before Wheel) */
+.control-panels {
+    width: 410px;
+    max-width: 410px;
+    min-width: 350px;
+    flex: 0 10 410px;
+    height: calc(100% - 28px);
+    margin: 14px 14px 14px 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: margin-right 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+                transform 0.42s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.35s ease;
+    padding: 14px;
+}
+
+/* When Panel is Hidden: Smooth slide out right & fade, allowing wheel stage to expand and dead-center */
+.app-layout.hide-controls .control-panels {
+    margin-right: -430px;
+    transform: translateX(30px);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Spin Lock: Block ALL editing interactions while the wheel is spinning */
+body.wheel-is-spinning .control-panels {
+    pointer-events: none;
+    opacity: 0.42;
+    cursor: not-allowed;
+    user-select: none;
+    transition: opacity 0.25s ease;
+}
+
+body.wheel-is-spinning .control-panels * {
+    cursor: not-allowed;
+}
+
+.icon-btn.is-active {
+    background: var(--bg-elevated, #464646);
+    color: var(--c-cyan, #8DF2F2);
+    border-color: var(--c-cyan, #8DF2F2);
+    box-shadow: 0 0 8px rgba(141, 242, 242, 0.3);
+}
+
+/* Unified Panel Tabs - Always Visible on Desktop, Tablet & Mobile */
+.unified-panel-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-color, #3a3a3a);
+    flex-shrink: 0;
+}
+
+.unified-tab-btn {
+    flex: 1 1 0;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    background: var(--bg-tertiary, #2c2c2c);
+    border: 1px solid var(--border-color, #3a3a3a);
+    border-radius: var(--border-radius-md, 4px);
+    color: var(--text-secondary, #bbbbbb);
+    font-size: var(--font-sm, 12px);
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition-fast, all 0.15s ease);
+    white-space: nowrap;
+    user-select: none;
+}
+
+.unified-tab-btn:hover {
+    background: var(--bg-elevated, #3a3a3a);
+    color: var(--text-primary, #ffffff);
+}
+
+.unified-tab-btn.is-active {
+    background: var(--c-cyan, #464646);
+    color: var(--bg-primary, #8DF2F2);
+}
+
+.unified-tab-btn .badge {
+    margin-left: 2px;
+}
+
+.tab-pane {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+
+
+.history-card-inner {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+}
+
+/* Badges */
+.badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: var(--border-radius-full, 9999px);
+    background: var(--bg-tertiary, #343434);
+    color: var(--c-cyan, #8DF2F2);
+    font-weight: 700;
+}
+
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-family: inherit;
+    font-size: var(--font-sm, 12px);
+    font-weight: 600;
+    padding: 0 14px;
+    height: var(--btn-height-sm, 30px);
+    border-radius: var(--border-radius-md, 4px);
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: var(--transition-fast, all 0.15s ease);
+    text-decoration: none;
+    white-space: nowrap;
+    user-select: none;
+}
+
+.btn-sm {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+}
+
+.btn-lg {
+    height: 42px;
+    font-size: var(--font-base, 14px);
+    font-weight: 700;
+    padding: 0 20px;
+}
+
+.btn-primary {
+    background: var(--c-cyan, #e50914);
+    color: var(--bg-100, #ffffff);
+    flex: 1.5;
+}
+
+.btn-primary:hover {
+    background: var(--c-purple-bg, #ff2a35);
+}
+
+.btn-secondary {
+    background: var(--bg-tertiary, #343434);
+    border-color: var(--border-color, #3a3a3a);
+    color: var(--text-primary, #ffffff);
+    flex: 1;
+}
+
+.btn-secondary:hover {
+    background: var(--bg-elevated, #464646);
+    border-color: var(--border-hover, #8a8a8a);
+}
+
+.btn-ghost {
+    background: transparent;
+    color: var(--text-secondary, #bbbbbb);
+    border-color: transparent;
+}
+
+.btn-ghost:hover {
+    background: var(--bg-tertiary, #343434);
+    color: var(--text-primary, #ffffff);
+}
+
+.btn-danger {
+    background: var(--c-red, #ef4444);
+    color: #ffffff;
+}
+
+.btn-danger:hover {
+    background: #dc2626;
+}
+
+/* Quick Action Bar Below Wheel */
+.wheel-controls {
+    margin-top: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: 400px;
+    flex-shrink: 0;
+}
+
+.wheel-controls .btn {
+    height: var(--btn-height-lg, 42px);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.wheel-controls .btn.is-panel-hidden {
+    opacity: 0.5;
+    background: var(--bg-primary, #191919);
+    color: var(--text-secondary, #888888);
+    border-color: var(--border-color, #3a3a3a);
+}
+
+.wheel-controls .btn.is-panel-hidden:hover {
+    opacity: 1;
+    background: var(--bg-tertiary, #343434);
+    color: var(--text-primary, #ffffff);
+    border-color: var(--border-hover, #8a8a8a);
+}
+
+/* Responsive Media Queries */
+/* Tablet Mode (700px - 1199px): Unified 2-Tab Panel */
+@media (max-width: 1199px) and (min-width: 700px) {
+
+    .control-panels {
+        width: 410px;
+        max-width: 410px;
+        min-width: 350px;
+        flex: 0 10 410px;
+        height: calc(100% - 28px);
+        padding: 0 14px 14px 14px;
+    }
+
+    .wheel-controls {
+        max-width: 380px;
+    }
+
+    .app-layout.hide-controls .control-panels {
+        margin-right: -430px;
+    }
+}
+
+/* Phones (Narrow screens < 700px): 1 Column, 2 Rows (Wheel Top, Controls Bottom) */
+@media (max-width: 699px) {
+    html, body {
+        height: auto !important;
+        max-height: none !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+    }
+
+    .app-layout {
+        flex-direction: column !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    .wheel-stage {
+        height: 420px;
+        order: 1;
+        width: 100%;
+        flex-shrink: 0;
+        overflow: visible;      /* Allow casino ring to extend beyond stage bounds */
+        padding-bottom: 16px;   /* Visual gap between ring bottom and Xáo Trộn button */
+    }
+
+    .wheel-wrapper {
+        max-height: 340px;
+        max-width: 340px;
+    }
+
+    .control-panels {
+        order: 2;
+        height: auto !important;
+        min-height: 800px !important;
+        min-width: 0 !important;
+        width: calc(100% - 28px) !important;
+        max-width: calc(100% - 28px) !important;
+        margin: 0 14px 28px 14px !important;
+        padding: 14px !important;
+        flex: none !important;
+        align-self: center !important;
+    }
+
+    .tab-pane {
+        min-height: 740px !important;
+    }
+
+    .slices-list-wrapper {
+        min-height: 520px !important;
+        max-height: none !important;
+    }
+
+    .history-list-wrapper {
+        min-height: 620px !important;
+        max-height: none !important;
+    }
+
+    .app-layout.hide-controls .control-panels {
+        display: none !important;
+        margin-right: 0 !important;
+    }
+
+    /* Hide toggle panel button on mobile — panel is always visible below wheel */
+    #togglePanelBtn {
+        display: none !important;
+    }
+
+    /* More breathing room between wheel ring and action buttons */
+    .wheel-controls {
+        margin-top: 14px;
+    }
+
+    .lang-btn {
+        font-size: var(--font-xs, 11px);
+        gap: 3px;
+    }
+
+    .lang-flag {
+        width: 16px;
+        height: 11px;
+    }
+}
