@@ -15,6 +15,7 @@
             f2: 'Tăng tốc thao tác modeling, setup nhanh các bước kỹ thuật hay dùng.',
             f3: 'Giúp quá trình làm việc ổn định hơn khi phải xử lý nhiều asset trong cùng một dự án.',
             downloadLabel: 'Tải Xuống .ZIP',
+            devLabel: 'Bản dev (mới nhất, chưa kiểm tra)',
             releasesLabel: 'Các phiên bản trên GitHub',
             downloadUnit: 'lượt tải'
         }
@@ -30,6 +31,7 @@
             f2: 'Accelerates modeling workflows and quickly sets up recurring technical configurations.',
             f3: 'Maintains pipeline consistency when managing numerous assets across production projects.',
             downloadLabel: 'Download .ZIP',
+            devLabel: 'Dev build (newest, untested)',
             releasesLabel: 'All versions on GitHub',
             downloadUnit: 'downloads'
         }
