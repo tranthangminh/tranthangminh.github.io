@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Chấm Công - Harry Perfume</title>
-<link rel="stylesheet" href="./cham-cong/cham-cong.css?v=3">
+<link rel="stylesheet" href="./cham-cong/cham-cong.css?v=4">
 </head>
 <body>
 <!-- Trang chấm công cho điện thoại nhân viên Harry Perfume, mở bằng mã QR cố định. Chỉ tiếng Việt (công cụ nội bộ).
@@ -46,9 +46,14 @@
   <section id="screenDone" class="screen" hidden>
     <p id="doneTitle" class="done-title"></p>
     <p id="doneTime" class="done-time"></p>
-    <p id="doneClose" class="note small"></p>
+    <div id="doneCountdown" class="countdown">
+      <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="50"/><circle id="doneRing" class="countdown-left" cx="56" cy="56" r="50" pathLength="100"/></svg>
+      <span id="doneSeconds"></span>
+    </div>
+    <p id="doneClose" class="note">Trang tự đóng</p>
+    <button id="btnCloseNow" type="button" class="btn btn-quiet">Đóng ngay</button>
   </section>
 </main>
-<script src="./cham-cong/cham-cong.js?v=6"></script>
+<script src="./cham-cong/cham-cong.js?v=7"></script>
 </body>
 </html>

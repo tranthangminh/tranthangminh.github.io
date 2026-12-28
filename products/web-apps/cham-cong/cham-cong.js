@@ -4,7 +4,7 @@
  * VÀO ca phải cho phép cả Camera lẫn Vị trí, RA ca chỉ cần Vị trí; cho phép rồi mà máy không bắt được GPS thì vẫn chấm được.
  * Không hiện khoảng cách, sai số GPS hay cảnh báo cho nhân viên: chỉ chủ shop thấy trên sheet.
  * Trang này chỉ gửi ảnh, GPS; mọi kiểm tra + giờ giấc nằm ở web app (google-extension.js PHẦN 5).
- * Không có bí mật nào trong file này. Điện thoại lưu: cc_device (mã ngẫu nhiên của máy), cc_phone (phiên chấm công)
+ * Không có bí mật nào trong file này. Điện thoại lưu: cc_device (mã ngẫu nhiên của máy), cc_phone (phiên chấm công), cc_last_out (lần ra ca gần nhất, để nhắc)
  */
 (function () {
   // Giống EXTENSION_API_URL trong repo Harry Perfume Extension: common/api-config.js
@@ -196,10 +196,20 @@
   }
 
   // ---------- Chấm công ----------
+  // Giờ ra ca gần nhất trên máy này (cc_last_out), chỉ tính trong ngày làm việc (từ 4 giờ sáng, giống web app). Chỉ để nhắc khi quét lại
+  const workDay = () => new Date(Date.now() - 4 * 60 * 60 * 1000).toDateString();
+
+  function lastOutToday() {
+    const [day, time] = (localStorage.getItem("cc_last_out") || "").split("|");
+    return day === workDay() ? time : "";
+  }
+
   function setNext(account) {
     nextType = account.next;
     $("punchName").textContent = account.name;
-    $("punchSince").textContent = nextType === "out" ? `Đã vào ca lúc ${account.since}` : "";
+    const lastOut = lastOutToday();
+    $("punchSince").textContent = nextType === "out" ? `Đã vào ca lúc ${account.since}`
+      : lastOut ? `Đã ra ca lúc ${lastOut}. Chụp bên dưới là vào ca mới.` : "";
     $("btnPunch").textContent = nextType === "out" ? "Chấm RA ca" : "Chụp và chấm VÀO ca";
   }
 
@@ -246,6 +256,7 @@
 
   function showDone(data) {
     stopSensors();
+    if (data.type === "out") localStorage.setItem("cc_last_out", `${workDay()}|${data.time}`);
     $("doneTitle").textContent = `Đã chấm ${data.type === "out" ? "RA" : "VÀO"} ca`;
     $("doneTime").textContent = data.time;
     show("screenDone");
@@ -264,13 +275,18 @@
     let left = CLOSE_SECONDS;
     const close = () => {
       clearInterval(timer);
-      $("doneClose").textContent = "";
-      closePage(() => { $("doneClose").textContent = "Xong rồi, đóng trang này được rồi."; });
+      closePage(() => {
+        $("doneCountdown").hidden = $("btnCloseNow").hidden = true;
+        $("doneClose").textContent = "Xong rồi, đóng trang này được rồi.";
+      });
     };
     const tick = () => {
+      $("doneSeconds").textContent = left;
       if (left <= 0) return close();
-      $("doneClose").textContent = `Trang tự đóng sau ${left--} giây.`;
+      left--;
+      $("doneRing").style.strokeDashoffset = 100 - left * 100 / CLOSE_SECONDS; // vơi dần trong đúng 1 giây (transition)
     };
+    $("btnCloseNow").addEventListener("click", close);
     const timer = setInterval(tick, 1000);
     tick();
     // Thoát ra màn hình chính / sang app khác / tắt màn hình: đóng ngay, vì trang chạy ngầm bị điện thoại cho ngủ, không đếm tiếp

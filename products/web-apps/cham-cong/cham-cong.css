@@ -33,8 +33,6 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   display: flex;
-  justify-content: center;
-  align-items: flex-start;
   padding: 16px;
   background: var(--bg);
   color: var(--text);
@@ -44,6 +42,7 @@ body {
 .card {
   width: 100%;
   max-width: 420px;
+  margin: auto; /* giữa màn hình cả 2 chiều; dài hơn màn hình thì cuộn, không bị cắt đầu */
   padding: 20px;
   background: var(--card);
   border: 1px solid var(--line);
@@ -124,6 +123,12 @@ input {
   border-radius: 12px;
 }
 
+.btn-quiet {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
 .btn:disabled {
   opacity: 0.5;
 }
@@ -134,8 +139,13 @@ input {
   text-align: center;
 }
 
-#punchSince {
+#screenPunch > p {
   text-align: center;
+}
+
+#punchSince {
+  font-size: 16px;
+  font-weight: 600;
 }
 
 .camera {
@@ -158,6 +168,7 @@ input {
 
 .permission[hidden],
 .camera[hidden],
+.countdown[hidden],
 .btn[hidden] {
   display: none;
 }
@@ -202,4 +213,42 @@ input {
   font-size: 48px;
   font-weight: 700;
   line-height: 1.1;
+}
+
+/* Vòng đếm ngược tự đóng trang */
+.countdown {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  margin: 12px auto 0;
+}
+
+.countdown svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg); /* bắt đầu vơi từ đỉnh vòng tròn */
+}
+
+.countdown circle {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 8;
+}
+
+.countdown .countdown-left {
+  stroke: var(--accent);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transition: stroke-dashoffset 1s linear;
+}
+
+#doneSeconds {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  font-weight: 700;
 }
