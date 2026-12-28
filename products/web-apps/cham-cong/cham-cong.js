@@ -1,6 +1,7 @@
 /**
  * Trang chấm công trên điện thoại (Harry Perfume). Mở bằng mã QR cố định (extension hoặc bản in dán ở shop).
- * Phải cho phép cả Camera lẫn Vị trí mới bấm chấm công được; cho phép rồi mà máy không bắt được GPS thì vẫn chấm được.
+ * VÀO ca: chụp ảnh rồi gửi. RA ca: không chụp, quét mã là tự chấm; mở lại trang cũ hoặc vừa vào ca thì phải bấm nút.
+ * VÀO ca phải cho phép cả Camera lẫn Vị trí, RA ca chỉ cần Vị trí; cho phép rồi mà máy không bắt được GPS thì vẫn chấm được.
  * Không hiện khoảng cách, sai số GPS hay cảnh báo cho nhân viên: chỉ chủ shop thấy trên sheet.
  * Trang này chỉ gửi ảnh, GPS; mọi kiểm tra + giờ giấc nằm ở web app (google-extension.js PHẦN 5).
  * Không có bí mật nào trong file này. Điện thoại lưu: cc_device (mã ngẫu nhiên của máy), cc_phone (phiên chấm công)
@@ -11,6 +12,7 @@
   const PHOTO_SIZE = 480;
   const GPS_WAIT_MS = 10000;     // bấm chấm công mà chưa có GPS thì chờ thêm tối đa chừng này
   const GPS_GOOD_METERS = 60;
+  const CLOSE_SECONDS = 10;      // chấm xong thì tự đóng trang
 
   const ERRORS = {
     network: "Không kết nối được, kiểm tra mạng rồi thử lại.",
@@ -22,6 +24,10 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  // Đường dẫn trong mã QR không có #. Mở xong thì gắn # vào, nên trang được tải lại / mở lại từ tab cũ không tính là vừa quét
+  let justScanned = location.hash === "";
+  history.replaceState(null, "", "#da-mo");
+  let autoOut = false; // vừa quét + đang trong ca: có vị trí là tự chấm RA
   let nextType = "in";
   let stream = null;
   let position = null; // lần đọc GPS chính xác nhất
@@ -82,6 +88,7 @@
     $("btnLogin").disabled = false;
     if (data.ok) {
       $("inputPassword").value = "";
+      justScanned = false; // vừa đăng nhập: cho xem đang vào hay ra ca rồi tự bấm
       startPunch(data.account);
       return;
     }
@@ -107,18 +114,23 @@
 
   // Vẽ lại phần quyền + nút chấm công theo tình trạng camera, GPS
   function updatePunch() {
-    const denied = [cameraDenied && "Camera", gpsDenied && "Vị trí"].filter(Boolean);
+    const needCamera = nextType === "in";
+    const denied = [needCamera && cameraDenied && "Camera", gpsDenied && "Vị trí"].filter(Boolean);
     const blocked = denied.length > 0;
     $("permissionBox").hidden = !blocked;
-    $("cameraBox").hidden = blocked;
+    $("cameraBox").hidden = blocked || !needCamera;
     $("btnPunch").hidden = blocked;
     if (blocked) {
       $("permissionTitle").textContent = `Cần cho phép ${denied.join(" và ")} mới chấm công được`;
       $("permissionSteps").replaceChildren(...permissionSteps().map((text) => Object.assign(document.createElement("li"), { textContent: text })));
     }
     const waiting = !position && !gpsError;
-    $("btnPunch").disabled = sending || blocked || !cameraReady || waiting;
+    $("btnPunch").disabled = sending || blocked || (needCamera && !cameraReady) || waiting;
     $("gpsStatus").textContent = blocked || position ? "" : gpsError || "Đang chuẩn bị, bấm Cho phép nếu điện thoại hỏi.";
+    if (autoOut && !$("btnPunch").disabled) {
+      autoOut = false;
+      punch();
+    }
   }
 
   $("btnRetryPermission").addEventListener("click", () => location.reload());
@@ -188,25 +200,27 @@
     nextType = account.next;
     $("punchName").textContent = account.name;
     $("punchSince").textContent = nextType === "out" ? `Đã vào ca lúc ${account.since}` : "";
-    $("btnPunch").textContent = nextType === "out" ? "Chụp và chấm RA ca" : "Chụp và chấm VÀO ca";
+    $("btnPunch").textContent = nextType === "out" ? "Chấm RA ca" : "Chụp và chấm VÀO ca";
   }
 
   function startPunch(account) {
     setNext(account);
+    autoOut = justScanned && Boolean(account.auto);
+    justScanned = false;
     show("screenPunch");
-    startCamera();
+    if (nextType === "in") startCamera();
     startGps();
   }
 
-  $("btnPunch").addEventListener("click", async () => {
+  async function punch() {
     const btn = $("btnPunch");
     const label = btn.textContent;
-    const photo = takePhoto();
-    $("punchError").textContent = photo ? "" : ERRORS.photo;
-    if (!photo) return;
+    const photo = nextType === "in" ? takePhoto() : "";
+    $("punchError").textContent = photo || nextType === "out" ? "" : ERRORS.photo;
+    if (!photo && nextType === "in") return;
     sending = true;
     updatePunch();
-    btn.textContent = "Đang gửi...";
+    btn.textContent = nextType === "out" ? "Đang chấm RA ca..." : "Đang gửi...";
     await waitGps();
     const data = await call("cc_punch", { expect: nextType, photo, ...position });
     sending = false;
@@ -218,20 +232,59 @@
       show("screenLogin");
     } else if (data.error === "changed") {
       // Lần gửi trước đã ghi nhưng rớt mạng lúc trả lời
-      setNext(data.account);
+      stopSensors();
+      startPunch(data.account);
       $("punchError").textContent = data.account.next === "out"
         ? `Lượt VÀO đã được ghi lúc ${data.account.since}, không cần chấm lại.`
         : "Lượt RA đã được ghi, không cần chấm lại.";
     } else {
       $("punchError").textContent = ERRORS[data.error] || ERRORS.server;
     }
-  });
+  }
+
+  $("btnPunch").addEventListener("click", punch);
 
   function showDone(data) {
     stopSensors();
     $("doneTitle").textContent = `Đã chấm ${data.type === "out" ? "RA" : "VÀO"} ca`;
     $("doneTime").textContent = data.time;
     show("screenDone");
+    closeSoon();
+  }
+
+  // ---------- Tự đóng, đỡ đầy tab ----------
+  // Trình duyệt chỉ cho đóng tab chưa đi qua trang nào khác (đúng kiểu tab mở từ mã QR). Không cho thì trang vẫn còn, đổi thành câu nhắc
+  function closePage(whenStillOpen) {
+    stopSensors();
+    window.close();
+    setTimeout(whenStillOpen, 500);
+  }
+
+  function closeSoon() {
+    let left = CLOSE_SECONDS;
+    const close = () => {
+      clearInterval(timer);
+      $("doneClose").textContent = "";
+      closePage(() => { $("doneClose").textContent = "Xong rồi, đóng trang này được rồi."; });
+    };
+    const tick = () => {
+      if (left <= 0) return close();
+      $("doneClose").textContent = `Trang tự đóng sau ${left--} giây.`;
+    };
+    const timer = setInterval(tick, 1000);
+    tick();
+    // Thoát ra màn hình chính / sang app khác / tắt màn hình: đóng ngay, vì trang chạy ngầm bị điện thoại cho ngủ, không đếm tiếp
+    document.addEventListener("visibilitychange", () => { if (document.hidden) close(); });
+  }
+
+  // Vừa quét mã: báo các tab chấm công cũ còn mở tự đóng (tab đang gửi dữ liệu thì để yên)
+  function closeOldTabs() {
+    if (!("BroadcastChannel" in window)) return;
+    const channel = new BroadcastChannel("cham-cong");
+    channel.onmessage = () => {
+      if (!sending) closePage(() => showMessage("Trang này đã cũ, đóng lại được rồi. Muốn chấm công thì quét lại mã."));
+    };
+    if (justScanned) channel.postMessage("vua-quet");
   }
 
   // ---------- Bắt đầu ----------
@@ -245,5 +298,6 @@
 
   // Bấm nút Quay lại về trang đã chấm xong: trình duyệt hiện lại trang cũ, phải hỏi lại đang vào hay ra ca
   window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+  closeOldTabs();
   start();
 })();
