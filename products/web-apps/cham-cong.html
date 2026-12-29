@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Chấm Công - Harry Perfume</title>
-<link rel="stylesheet" href="./cham-cong/cham-cong.css?v=4">
+<link rel="stylesheet" href="./cham-cong/cham-cong.css?v=6">
 </head>
 <body>
 <!-- Trang chấm công cho điện thoại nhân viên Harry Perfume, mở bằng mã QR cố định. Chỉ tiếng Việt (công cụ nội bộ).
@@ -29,31 +29,29 @@
   <section id="screenPunch" class="screen" hidden>
     <p id="punchName" class="name"></p>
     <p id="punchSince" class="note"></p>
-    <!-- Bị từ chối quyền: hiện khung này thay cho camera + nút chấm công -->
+    <!-- Bị từ chối quyền: hiện khung này thay cho nút chấm công -->
     <div id="permissionBox" class="permission" role="alert" hidden>
-      <p id="permissionTitle" class="permission-title"></p>
+      <p class="permission-title">Cần cho phép Vị trí mới chấm công được</p>
       <ol id="permissionSteps"></ol>
       <button id="btnRetryPermission" type="button" class="btn">Thử lại</button>
     </div>
-    <div id="cameraBox" class="camera"><video id="video" autoplay playsinline muted></video></div>
-    <p id="cameraStatus" class="error" role="alert"></p>
     <p id="gpsStatus" class="note"></p>
     <p id="punchError" class="error" role="alert"></p>
     <button id="btnPunch" type="button" class="btn" disabled></button>
-    <p class="note small">Dữ liệu chấm công được gửi cho chủ shop. Ảnh tự xóa sau 60 ngày.</p>
+    <p class="note small">Dữ liệu chấm công được gửi cho chủ shop.</p>
   </section>
 
+  <!-- Phủ kín màn hình, màu + icon theo body[data-done]: "in" = vào ca, "out" = ra ca. Icon: Tabler (MIT) -->
   <section id="screenDone" class="screen" hidden>
+    <svg class="done-icon done-icon-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8v-2a2 2 0 0 1 2 -2h7a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-7a2 2 0 0 1 -2 -2v-2"/><path d="M3 12h13l-3 -3"/><path d="M13 15l3 -3"/></svg>
+    <svg class="done-icon done-icon-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2"/><path d="M9 12h12l-3 -3"/><path d="M18 15l3 -3"/></svg>
     <p id="doneTitle" class="done-title"></p>
     <p id="doneTime" class="done-time"></p>
-    <div id="doneCountdown" class="countdown">
-      <svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="50"/><circle id="doneRing" class="countdown-left" cx="56" cy="56" r="50" pathLength="100"/></svg>
-      <span id="doneSeconds"></span>
-    </div>
-    <p id="doneClose" class="note">Trang tự đóng</p>
-    <button id="btnCloseNow" type="button" class="btn btn-quiet">Đóng ngay</button>
+    <p id="doneName" class="done-name"></p>
+    <p id="doneClose" class="done-name"></p>
+    <div id="doneBar" class="done-bar" hidden></div>
   </section>
 </main>
-<script src="./cham-cong/cham-cong.js?v=7"></script>
+<script src="./cham-cong/cham-cong.js?v=9"></script>
 </body>
 </html>

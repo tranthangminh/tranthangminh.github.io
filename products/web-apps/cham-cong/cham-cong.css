@@ -8,6 +8,8 @@
   --accent-text: #ffffff;
   --ok: #17784a;
   --error: #b3261e;
+  --in: #0f6e56;  /* vào ca, chung cho cả 2 giao diện sáng tối */
+  --out: #d85a30; /* ra ca */
 }
 
 @media (prefers-color-scheme: dark) {
@@ -123,10 +125,14 @@ input {
   border-radius: 12px;
 }
 
-.btn-quiet {
-  color: var(--text);
-  background: transparent;
-  border: 1px solid var(--line);
+.btn[data-type="in"] {
+  color: #ffffff;
+  background: var(--in);
+}
+
+.btn[data-type="out"] {
+  color: #ffffff;
+  background: var(--out);
 }
 
 .btn:disabled {
@@ -148,27 +154,7 @@ input {
   font-weight: 600;
 }
 
-.camera {
-  aspect-ratio: 1;
-  max-height: 45vh;
-  margin: 0 auto;
-  max-width: 100%;
-  overflow: hidden;
-  background: #000000;
-  border-radius: 12px;
-}
-
-.camera video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1); /* như soi gương */
-}
-
 .permission[hidden],
-.camera[hidden],
-.countdown[hidden],
 .btn[hidden] {
   display: none;
 }
@@ -198,57 +184,80 @@ input {
   margin-top: 8px;
 }
 
+/* Chấm xong: cả màn hình 1 màu để liếc qua là biết vào hay ra ca. Tô cả body cho phần quanh thanh địa chỉ cùng màu */
+body[data-done="in"] {
+  background: var(--in);
+}
+
+body[data-done="out"] {
+  background: var(--out);
+}
+
 #screenDone {
-  padding: 16px 0;
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px;
+  color: #ffffff;
   text-align: center;
 }
 
-.done-title {
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--ok);
+[data-done="in"] #screenDone {
+  background: var(--in);
 }
 
-.done-time {
-  font-size: 48px;
+[data-done="out"] #screenDone {
+  background: var(--out);
+}
+
+.done-icon {
+  display: none;
+  width: min(56vw, 30vh, 240px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+[data-done="in"] .done-icon-in,
+[data-done="out"] .done-icon-out {
+  display: block;
+}
+
+.done-title {
+  font-size: 72px;
   font-weight: 700;
   line-height: 1.1;
 }
 
-/* Vòng đếm ngược tự đóng trang */
-.countdown {
-  position: relative;
-  width: 112px;
-  height: 112px;
-  margin: 12px auto 0;
-}
-
-.countdown svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  transform: rotate(-90deg); /* bắt đầu vơi từ đỉnh vòng tròn */
-}
-
-.countdown circle {
-  fill: none;
-  stroke: var(--line);
-  stroke-width: 8;
-}
-
-.countdown .countdown-left {
-  stroke: var(--accent);
-  stroke-linecap: round;
-  stroke-dasharray: 100;
-  transition: stroke-dashoffset 1s linear;
-}
-
-#doneSeconds {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 44px;
+.done-time {
+  font-size: 56px;
   font-weight: 700;
+  line-height: 1.2;
+}
+
+.done-name {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* Thanh chạy hết là trang tự đóng, thời gian đặt trong cham-cong.js */
+.done-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 16px;
+  background: #ffffff;
+  transform-origin: left;
+  animation: done-bar 2s linear forwards;
+}
+
+@keyframes done-bar {
+  to {
+    transform: scaleX(0);
+  }
 }
