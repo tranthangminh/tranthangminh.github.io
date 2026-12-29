@@ -1,7 +1,6 @@
-# Finds which step of "Flatten by UV" crashes this Maya, and which other way of doing that step works.
-# Use: Script Editor, Python tab, paste all of it, run. The open Maya and its scene are not touched: every test runs in a
-# Maya of its own, in the background, on a copy of the tool and of the preferences in the temp folder.
-# It takes a few minutes. Some Maya windows open and close by themselves near the end. Then a report opens in Notepad.
+# Second test of "Flatten by UV": the real button in real Maya windows, heavy meshes, and what Maya wrote about its old crashes.
+# Use: pick the mesh that crashes, then Script Editor, Python tab, paste all of it, run. The open Maya and its scene are not
+# touched. Maya windows open and close by themselves for some minutes. Then a report opens in Notepad.
 # The report is also on the clipboard: paste it to Claude.
 import io
 import os
@@ -17,25 +16,32 @@ import hashlib, io, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)).replace('\\', '/')
 APP = HERE + '/app'
 TOOLS = APP + '/scripts/MayaTools/MAX_Collections/'
-LIMIT, STALL, TOGETHER = 240, 90, 2
+LIMIT, STALL = 240, 60
 
 # name: (what it is, [(old text of the tool, new text)])
 WAYS = [
-    ('tool',      'the tool as it is, cylinder', []),
-    ('mesh',      'the tool as it is, a copy of the picked mesh', []),
-    ('no_holes',  'without getHoles', [('if len(fn.getHoles()):', 'if False:')]),
-    ('no_extras', 'without colours, creases, hidden faces, locked normals', [('self._extras(out)', 'pass')]),
-    ('no_edges',  'without soft / hard edges', [('out.setEdgeSmoothings([p[0] for p in pairs], [p[1] for p in pairs])', 'pass'), ('out.cleanupEdgeSmoothing()', 'pass')]),
-    ('no_uvs',    'without clearUVs', [('out.clearUVs(name if i else first)', 'pass')]),
     ('create',    'the mesh made straight under an object, not copyInPlace', [("cmds.ls(cmds.polyPlane(name='MAXFU_tmp', sx=1, sy=1, constructionHistory=False)[0], l=True)[0]", "cmds.ls(cmds.createNode('transform', skipSelect=True), l=True)[0]; om.MFnMesh().create([old_points[v] for v in self.source], self.counts, self.verts, parent=om.MSelectionList().add(plane).getDependNode(0))"), ('out.copyInPlace(data)', 'pass')]),
     ('no_move',   'without polyMoveVertex', [("cmds.polyMoveVertex(shape + '.vtx[0]', constructionHistory=True)\n        fcc.swap", 'pass\n        fcc.swap')]),
     ('no_blend',  'an empty blendShape node', [("cmds.blendShape(temps[1], shape, origin='local', name=name + '_flatten')[0]", "cmds.createNode('blendShape')")]),
 ]
-WINDOWS = [
-    ('window',      'Maya window, as it is', ''),
-    ('window_dg',   'Maya window, evaluation mode DG', "cmds.evaluationManager(mode='off')"),
-    ('window_nogpu', 'Maya window, GPU override off', "cmds.optionVar(iv=('gpuOverride', 0)); cmds.evaluator(name='deformer', enable=False)"),
-    ('window_nocache', 'Maya window, Cached Playback off', "cmds.evaluator(name='cache', enable=False)"),
+# name: (what it is, the scene, settings before)
+SCENES = [
+    ('mesh',      'the picked mesh', 'mesh', ''),
+    ('light',     'cylinder, 800 points', 'light', ''),
+    ('heavy',     'cylinder, 20000 points', 'heavy', ''),
+    ('uv_editor', 'cylinder, UV Editor open', 'light', "mel.eval('TextureViewWindow')"),
+    ('smooth',    'cylinder, smooth preview 3', 'light smooth', ''),
+    ('faces',     'cylinder, all faces picked', 'light faces', ''),
+    ('keys',      'cylinder, Key on the timeline on', 'light', "cmds.optionVar(iv=('MAXFU_keys', 1))"),
+]
+# done again with the first scene that crashed
+TRIES = [
+    ('dg',       'evaluation mode DG', "cmds.evaluationManager(mode='off')"),
+    ('nogpu',    'GPU override off', "cmds.optionVar(iv=('gpuOverride', 0)); cmds.evaluator(name='deformer', enable=False)"),
+    ('nocache',  'Cached Playback off', "cmds.evaluator(name='cache', enable=False)"),
+    ('no_move',  'without polyMoveVertex', ''),
+    ('no_blend', 'an empty blendShape node', ''),
+    ('create',   'without copyInPlace', ''),
 ]
 
 
@@ -49,19 +55,22 @@ def note(name, text):
 
 # ---------------------------------------------------------------- inside a Maya of its own
 
-def one_test(name, before=''):
+def one_test(name):
+    """The steps of one test, a pause for Maya after each yield."""
     import maya.cmds as cmds
+    import maya.mel as mel
     import types
+    way, scene, before = JOBS[name]
     if before:
         try:
-            exec(before, {'cmds': cmds})
+            exec(before, {'cmds': cmds, 'mel': mel})
         except Exception as error:
             note(name, 'setting not changed: %s' % str(error).strip())
     ways = dict((w[0], w[2]) for w in WAYS)
     sys.path.insert(0, TOOLS + 'FCC')
     path = TOOLS + 'FlattenUV/max_flatten_uv.py'
     source = io.open(path, encoding='utf-8').read()
-    for old, new in ways.get(name, []):
+    for old, new in ways.get(way, []):
         if source.count(old) != 1:
             raise RuntimeError('this version of the tool has no: ' + old[:50])
         source = source.replace(old, new)
@@ -87,43 +96,106 @@ def one_test(name, before=''):
             return line
         return line
 
-    if name == 'mesh':
+    sys.modules['max_flatten_uv'] = tool
+    if 'mesh' in scene:
         cmds.file(HERE + '/picked.ma', i=True, ignoreVersion=True, prompt=False)
         shapes = tool.fcc.shapes_of(cmds.ls(type='mesh', l=True, ni=True))[:5]
     else:
-        obj = cmds.polyCylinder(sx=24, sy=30)[0]
+        obj = cmds.polyCylinder(sx=200, sy=100)[0] if 'heavy' in scene else cmds.polyCylinder(sx=24, sy=30)[0]
         cmds.delete(obj, constructionHistory=True)
         shapes = cmds.listRelatives(obj, s=True, f=True)
+    objs = cmds.listRelatives(shapes, p=True, f=True)
+    if 'smooth' in scene:
+        cmds.setAttr(shapes[0] + '.displaySmoothMesh', 2)
+    cmds.select([s + '.f[*]' for s in shapes] if 'faces' in scene else objs)
     note(name, 'at the start, %d mesh, %d points' % (len(shapes), sum(cmds.polyEvaluate(s, vertex=True) for s in shapes)))
-    cmds.select(cmds.listRelatives(shapes, p=True, f=True))
+    try:
+        cmds.viewFit()
+    except RuntimeError:
+        pass
     cmds.undoInfo(state=True)
-    cmds.undoInfo(openChunk=True)       # as the button does
+    note(name, 'at opening the Flatten window')
+    tool.open_flatten_uv()
+    for i in range(3):
+        yield
+    note(name, 'at the button')
     sys.settrace(trace)
-    say = tool.flatten(shapes)
+    say = tool.run()
     sys.settrace(None)
+    if not say:
+        raise RuntimeError('the button did nothing')
     note(name, 'at the end of Flatten: %s' % (say,))
-    if not cmds.about(batch=True):
-        for value in (1, 0.5, 0, 1):
-            cmds.setAttr(cmds.listRelatives(shapes[0], p=True, f=True)[0] + '.flatten', value)
-            note(name, 'at the drawing, Flatten %s' % value)
-            cmds.refresh(force=True)
-        note(name, 'at the timeline')
-        for frame in (1, 5, 10, 1):
-            cmds.currentTime(frame)
+    for i in range(6):
+        yield
+        note(name, 'at the wait after it, %d' % (i + 1))
+    for value in (0.5, 0, 1):
+        note(name, 'at the slider %s' % value)
+        tool.drag(value)
+        yield
+        tool.drop(value)
+        yield
+    note(name, 'at the timeline')
+    for frame in (1, 5, 10, 1):
+        cmds.currentTime(frame)
+        yield
+    note(name, 'at Weld')
+    cmds.select(objs)
+    tool.weld()
+    yield
+    yield
     note(name, 'at Undo')
-    cmds.undoInfo(closeChunk=True)
-    cmds.undo()
+    for i in range(3):
+        cmds.undo()
+        yield
     note(name, 'FINE')
 
+def inside(name):
+    """Every step from Maya's own idle time, so it draws and fills its cache in between."""
+    import threading
+    import maya.cmds as cmds
+    import maya.utils
+    steps = one_test(name)
 
-def inside(name, before=''):
+    def step():
+        try:
+            next(steps)
+            return True
+        except StopIteration:
+            pass
+        except Exception as error:
+            import traceback
+            note(name, 'ERROR %s | %s' % (str(error).strip().replace('\n', ' ')[:300], traceback.format_exc().strip().split('\n')[-3].strip()))
+        os._exit(0)             # no clean goodbye: closing a Maya can crash by itself
+
+    def clock():
+        while True:
+            time.sleep(0.4)
+            maya.utils.executeInMainThreadWithResult(step)
+    if cmds.about(batch=True):
+        while step():
+            pass
+    thread = threading.Thread(target=clock)
+    thread.daemon = True
+    thread.start()
+
+
+def old_crashes():
+    """What Maya and Windows wrote about the last crashes: the start of 4 crash logs, 4 Windows events."""
+    out, folder = [], os.environ.get('TEMP', '')
+    logs = [folder + '/' + f for f in os.listdir(folder) if f.startswith('MayaCrashLog') and f.endswith('.log')] if os.path.isdir(folder) else []
+    for path in sorted(logs, key=os.path.getmtime)[-4:]:
+        text = io.open(path, encoding='utf-8', errors='replace').read().splitlines()
+        out += ['', '%s, %s, %d lines' % (os.path.basename(path), time.strftime('%d/%m %H:%M', time.localtime(os.path.getmtime(path))), len(text))]
+        out += ['    ' + l[:150] for l in text[:70]]
+    if not logs:
+        out.append('no MayaCrashLog files')
     try:
-        one_test(name, before)
+        found = subprocess.Popen(['wevtutil', 'qe', 'Application', "/q:*[System[Provider[@Name='Application Error']]] and *[EventData[Data='maya.exe']]", '/c:4', '/rd:true', '/f:text'],
+                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT).communicate()[0].decode('utf-8', 'replace')
+        out += ['', 'Windows events:'] + ['    ' + l.strip()[:150] for l in found.splitlines() if l.strip() and l.strip()[:4] not in ('Sour', 'Log ', 'Task', 'Leve', 'Opco', 'Keyw', 'User', 'Comp', 'Even')]
     except Exception as error:
-        import traceback
-        note(name, 'ERROR %s | %s' % (str(error).strip().replace('\n', ' ')[:300], traceback.format_exc().strip().split('\n')[-3].strip()))
-    os._exit(0)                 # no clean goodbye: closing a Maya can crash by itself
-
+        out.append('Windows events: ? %s' % error)
+    return out
 
 # ---------------------------------------------------------------- the runner
 
@@ -132,18 +204,19 @@ def log_of(name):
     return io.open(path, encoding='utf-8').read().splitlines() if os.path.isfile(path) else []
 
 
-def start(name, maya, window, before):
+def start(name, maya, window):
     env = dict(os.environ, MAYA_APP_DIR=APP, MAYA_DISABLE_CER='1', MAYA_DISABLE_CIP='1', MAYA_DISABLE_CLIC_IPM='1', PYTHONDONTWRITEBYTECODE='1')
     env.pop('PYTHONHOME', None)
     if window:
         script = '%s/%s.mel' % (HERE, name)
         with io.open(script, 'w') as f:
-            f.write(u'python("import sys; sys.path.insert(0, \'%s\'); import maya.cmds as c; import runner; c.evalDeferred(lambda: runner.inside(\'%s\', runner.BEFORE[\'%s\']), lowestPriority=True)");\n' % (HERE, name, name))
+            f.write(u'python("import sys; sys.path.insert(0, \'%s\'); import maya.cmds as c; import runner; c.evalDeferred(lambda: runner.inside(\'%s\'), lowestPriority=True)");\n' % (HERE, name))
         return subprocess.Popen([maya + '/bin/maya.exe', '-script', script], env=env)
     return subprocess.Popen([maya + '/bin/mayapy.exe', HERE + '/runner.py', 'test', name], env=env, stdout=open('%s/%s.out' % (HERE, name), 'w'), stderr=subprocess.STDOUT)
 
 
-BEFORE = dict((w[0], w[2]) for w in WINDOWS)
+JOBS = dict((s[0], ('', s[2], s[3])) for s in SCENES)          # name: (way, scene, settings before)
+JOBS.update((s[0] + '-' + w[0], (w[0], s[2], s[3] + '\n' + w[2])) for s in SCENES for w in TRIES)
 
 
 def run_all(names, maya, window, together):
@@ -152,7 +225,7 @@ def run_all(names, maya, window, together):
     while waiting or busy:
         while waiting and len(busy) < together:
             name = waiting.pop(0)
-            busy[name] = (start(name, maya, window, ''), time.time())
+            busy[name] = (start(name, maya, window), time.time())
         time.sleep(0.5)
         for name, (process, begun) in list(busy.items()):
             code, log = process.poll(), log_of(name)
@@ -180,9 +253,9 @@ def run_all(names, maya, window, together):
 
 def line_of(name, text, result):
     end, log, code = result
-    out = '%-15s %-8s %s' % (name, end, text)
+    out = '%-18s %-8s %s' % (name, end, text)
     if end != 'fine':
-        out += '\n' + '\n'.join('        ' + l for l in log[-4:]) + '\n        exit code %s' % code
+        out += '\n' + '\n'.join('        ' + l for l in log[-6:]) + '\n        exit code %s' % code
     return out
 
 
@@ -191,14 +264,24 @@ def main(maya, picked):
     report = [io.open(HERE + '/about.txt', encoding='utf-8').read().strip()]
     for part in ('FlattenUV/max_flatten_uv.py', 'FCC/max_fcc.py'):
         report.append('%s %s' % (part, hashlib.md5(open(TOOLS + part, 'rb').read().replace(b'\r\n', b'\n')).hexdigest()[:8]))
-    ways = [w for w in WAYS if w[0] != 'mesh' or picked == '1']
+    window = '-nowindow' not in sys.argv
     try:
-        found = run_all([w[0] for w in ways], maya, False, TOGETHER)
-        report += ['', '--- without a window'] + [line_of(w[0], w[1], found[w[0]]) for w in ways]
-        if found['tool'][0] == 'fine' and '-nowindow' not in sys.argv:
-            report += ['', '--- in a Maya window']
-            for w in WINDOWS:
-                report.append(line_of(w[0], w[1], run_all([w[0]], maya, True, 1)[w[0]]))
+        report += ['', '--- the button']
+        crashed = None
+        for name, text, scene, before in SCENES:
+            if name == 'mesh' and picked != '1':
+                report.append('mesh               no mesh was picked')
+                continue
+            result = run_all([name], maya, window, 1)[name]
+            report.append(line_of(name, text, result))
+            if result[0].startswith('CRASH') and not crashed:
+                crashed = name
+        if crashed:
+            report += ['', '--- again: ' + crashed]
+            for w in TRIES:
+                name = crashed + '-' + w[0]
+                report.append(line_of(name, w[1], run_all([name], maya, window, 1)[name]))
+        report += ['', '--- what Maya and Windows wrote about crashes'] + old_crashes()
     except Exception:
         import traceback
         report += ['the test itself failed', traceback.format_exc()]
@@ -253,13 +336,13 @@ def start_test(options=()):
             picked = '1'
         except Exception as error:
             about.append('picked mesh not copied: %s' % str(error).strip()[:80])
-    for name, text in (('about.txt', '\n'.join(about)), ('out.txt', user + '/MAX_flatten_test.txt'), ('runner.py', RUNNER)):
+    for name, text in (('about.txt', '\n'.join(about)), ('out.txt', user + '/MAX_flatten_test2.txt'), ('runner.py', RUNNER)):
         with io.open(here + '/' + name, 'w', encoding='utf-8') as f:
             f.write(text if isinstance(text, type(u'')) else text.decode('utf-8'))
     maya = os.environ['MAYA_LOCATION'].replace('\\', '/')
     env = dict(os.environ)
     process = subprocess.Popen([maya + '/bin/mayapy.exe', here + '/runner.py', 'main', maya, picked] + list(options), env=env, creationflags=0x08000000)
-    print('Flatten test started, a few minutes. The report opens by itself: ' + user + '/MAX_flatten_test.txt')
+    print('Flatten test started, a few minutes. The report opens by itself: ' + user + '/MAX_flatten_test2.txt')
     return process, here
 
 
