@@ -43,16 +43,17 @@
         return (bytes / 1048576).toFixed(1) + ' MB';
     }
 
-    function toFile(path) {
-        var name = path.slice(ROOT.length);
+    // The commit in the link stops browsers from serving an overwritten file from cache
+    function toFile(item, commit) {
+        var name = item.name;
         var baseName = name.split('/').pop();
         var dot = baseName.lastIndexOf('.');
         return {
             name: name,
             baseName: baseName,
             type: dot > 0 ? baseName.slice(dot + 1).toUpperCase() : '',
-            href: path.split('/').map(encodeURIComponent).join('/'),
-            size: ''
+            href: ROOT + name.split('/').map(encodeURIComponent).join('/') + '?v=' + commit.slice(0, 7),
+            size: formatSize(item.size)
         };
     }
 
@@ -79,31 +80,28 @@
         else statusEl.textContent = shown.length + ' ' + t('count');
     }
 
-    // Compressed responses report the compressed length, so their size is left out.
-    function loadSize(file) {
-        return fetch(file.href, { method: 'HEAD' }).then(function (response) {
-            var length = Number(response.headers.get('Content-Length'));
-            if (response.ok && length && !response.headers.get('Content-Encoding')) {
-                file.size = formatSize(length);
-            }
-        }).catch(function () {});
+    function load() {
+        return fetch(ROOT + 'files-list.json?t=' + Date.now(), { cache: 'no-store' }).then(function (response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        }).then(function (list) {
+            files = list.files.map(function (item) {
+                return toFile(item, list.commit);
+            }).sort(function (a, b) {
+                return a.name.localeCompare(b.name, 'vi', { numeric: true });
+            });
+            state = 'ready';
+            render();
+            return list.commit;
+        });
     }
 
     searchInput.addEventListener('input', render);
     i18n.onChange(render);
     render();
 
-    fetch('files-list.json', { cache: 'no-cache' }).then(function (response) {
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        return response.json();
-    }).then(function (paths) {
-        files = paths.map(toFile).sort(function (a, b) {
-            return a.name.localeCompare(b.name, 'vi', { numeric: true });
-        });
-        state = 'ready';
-        render();
-        return Promise.all(files.map(loadSize)).then(render);
-    }).catch(function (error) {
+    window.filesPage = { load: load };
+    load().catch(function (error) {
         console.error('[files] Could not load the file list:', error);
         state = 'error';
         render();

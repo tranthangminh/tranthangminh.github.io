@@ -1,7 +1,0 @@
----
-# Built by GitHub Pages (Jekyll) on every push: lists every file inside files/
-layout: null
----
-[{% assign separator = "" %}{% for file in site.static_files %}{% assign root = file.path | slice: 0, 7 %}{% if root == "/files/" %}{{ separator }}
-{{ file.path | jsonify }}{% assign separator = "," %}{% endif %}{% endfor %}
-]

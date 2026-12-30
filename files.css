@@ -12,12 +12,18 @@ body {
     max-width: 960px;
     min-height: 60vh;
     margin: 0 auto;
-    padding: 32px 16px 64px;
+    padding: calc(var(--header-h) + 32px) 16px 64px;
     box-sizing: border-box;
+}
+
+.files-main.is-dropping {
+    outline: 2px dashed var(--accent-primary);
+    outline-offset: -8px;
 }
 
 .files-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
@@ -31,6 +37,13 @@ body {
     font-weight: 900;
     line-height: 1.15;
     text-transform: uppercase;
+}
+
+.files-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
 }
 
 .files-search {
@@ -100,7 +113,17 @@ body {
     font-weight: 700;
     text-decoration: none;
     white-space: nowrap;
+    cursor: pointer;
     transition: var(--transition-fast);
+}
+
+.files-btn[hidden] {
+    display: none;
+}
+
+.files-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .files-btn:hover {
@@ -131,6 +154,64 @@ body {
     background-color: var(--text-primary);
     -webkit-mask-image: url('svg/github.svg');
     mask-image: url('svg/github.svg');
+}
+
+.files-btn-icon--upload {
+    -webkit-mask-image: url('svg/upload.svg');
+    mask-image: url('svg/upload.svg');
+}
+
+.files-uploads .files-meta {
+    color: var(--text-primary);
+    white-space: normal;
+}
+
+.files-dialog {
+    width: min(460px, calc(100% - 32px));
+    margin: auto;
+    padding: 24px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius-md);
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    font-size: var(--font-md);
+    line-height: 1.5;
+}
+
+.files-dialog::backdrop {
+    background: var(--bg-overlay);
+}
+
+.files-dialog form {
+    display: grid;
+    gap: 14px;
+}
+
+.files-dialog-title {
+    font-size: var(--font-xl);
+}
+
+.files-dialog-steps {
+    padding-left: 20px;
+}
+
+.files-dialog a {
+    color: var(--text-primary);
+    font-weight: 700;
+}
+
+.files-dialog-remember {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.files-dialog-error {
+    color: var(--accent-danger);
+}
+
+.files-dialog-error:empty {
+    display: none;
 }
 
 @media (max-width: 600px) {

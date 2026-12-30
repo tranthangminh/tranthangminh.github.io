@@ -236,6 +236,7 @@
     - `Windows Apps/`: Ảnh chụp và `common/`.
     - **Source app KHÔNG nằm ở đây.** Mỗi app là một repo riêng trong `D:\Installer\Github\` (`Chrome Extensions/`, `Plugins/`, `Windows Apps/`). File phát hành nằm ở GitHub Releases của repo đó; nút tải trỏ tới `releases/latest/download/<tên file>`, nên tên file phát hành không được đổi và không kèm số version. Icon app đặt trong `svg/`.
   - `svg/`: Thư mục icon vector dùng chung cho toàn website.
+  - `files.html` + `files.js` (danh sách) + `files-upload.js` (tải lên bằng token GitHub của chủ trang): trang Tải File. **File chia sẻ KHÔNG nằm trong repo này** mà ở repo `files` (`D:\Installer\Github\files\public`), GitHub tự đăng lên `/files/` kèm `files-list.json`. Không tạo lại thư mục `files/` ở đây, không ghi token vào code.
 - **Quy tắc Đồng bộ Liên trang (Cross-page Synchronization):**
   - Mọi thay đổi logic về tải file hoặc đếm lượt tải phải cập nhật tập trung trong `common/shared-download-counter.js` để cả trang `products.html` và trang chi tiết sản phẩm tự động đồng bộ.
   - Bộ đếm lượt truy cập toàn trang (Visitor Counter) hoạt động qua `common/shared-contact.js` với session timeout 15 phút, bắt đầu từ mốc 1.000 lượt.
