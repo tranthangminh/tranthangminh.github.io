@@ -14,5 +14,10 @@
     "name": "Book Forge by Max",
     "version": "1.0.2",
     "page_url": "https://tranthangminh.github.io/products/book-forge"
+  },
+  "multimedia-compressor": {
+    "name": "Multimedia Compressor by Max",
+    "version": "1.0.0",
+    "page_url": "https://github.com/tranthangminh/multimedia-compressor/releases/latest"
   }
 }

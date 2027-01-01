@@ -1,0 +1,28 @@
+{
+  "_NOTE": [
+    "What the Info tab of the apps shows. The apps read products/app-info.json on the website when that tab is opened.",
+    "A copy is in each app, for computers without internet. Changes here are seen after about 10 minutes.",
+    "Links: https only, and only to tranthangminh.github.io, fb.me, facebook.com, ko-fi.com, maps.app.goo.gl and github.com/tranthangminh. The apps leave out all others.",
+    "At most 8 links. Name: 40 letters, other texts: 120. \"action\": \"qr\" shows the bank code that is in the app, it cannot be changed from here."
+  ],
+  "format": 1,
+  "vi": {
+    "author": "Sản phẩm này được phát triển bởi Trần Thắng Minh (Max).",
+    "contact": "Góp ý, yêu cầu tính năng hoặc hỗ trợ:",
+    "links": [
+      { "name": "Facebook", "text": "fb.me/maxiechen", "url": "https://fb.me/maxiechen" },
+      { "name": "Sản phẩm khác", "text": "tranthangminh.github.io/products", "url": "https://tranthangminh.github.io/products.html?lang=vi" },
+      { "name": "Ủng hộ tui", "text": "Quét mã QR ngân hàng", "action": "qr" },
+      { "name": "Ủng hộ quán nhà tui", "text": "Bún Giò Heo Minh Nhật", "url": "https://maps.app.goo.gl/uAK6PqGx5X3GuMFF8" }
+    ]
+  },
+  "en": {
+    "author": "This product is developed by Trần Thắng Minh (Max).",
+    "contact": "For feedback, feature requests, or support:",
+    "links": [
+      { "name": "Facebook", "text": "fb.me/maxiechen", "url": "https://fb.me/maxiechen" },
+      { "name": "More products", "text": "tranthangminh.github.io/products", "url": "https://tranthangminh.github.io/products.html?lang=en" },
+      { "name": "Support me", "text": "ko-fi.com/maxiechen96", "url": "https://ko-fi.com/maxiechen96" }
+    ]
+  }
+}
